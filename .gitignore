@@ -1,0 +1,32 @@
+# Dependencias y builds
+node_modules/
+dist/
+.wrangler/
+*.tsbuildinfo
+
+# Secretos: nunca en el repo
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+service-account*.json
+
+# Datos reales del museo (Ley 29733): nunca en el repo
+data/private/
+*.xlsx
+*.xls
+*.xlsm
+*.ods
+
+# Volcados de BD (E6)
+*.dump
+*.sql.gz
+
+# SO / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+internals/

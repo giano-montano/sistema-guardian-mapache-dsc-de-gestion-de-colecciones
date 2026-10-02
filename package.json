@@ -1,0 +1,7 @@
+{
+  "name": "mapache-lab",
+  "private": true,
+  "type": "module",
+  "workspaces": ["tools"],
+  "engines": { "node": ">=22" }
+}

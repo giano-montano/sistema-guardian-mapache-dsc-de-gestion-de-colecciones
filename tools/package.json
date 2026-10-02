@@ -1,0 +1,16 @@
+{
+  "name": "@lab/tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "profile-excel": "tsx src/profile-excel.ts"
+  },
+  "dependencies": {
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.4",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
