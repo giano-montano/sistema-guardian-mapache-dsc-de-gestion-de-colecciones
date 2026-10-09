@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Utilidades comunes de infra/. Carga .env (o ENV_FILE) sin imprimir valores.
 set -euo pipefail
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# pwd -W (Git Bash) da la ruta nativa C:/...: con MSYS_NO_PATHCONV=1, git.exe y node no entienden /c/...
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && { pwd -W 2>/dev/null || pwd; })"
 ENV_FILE="${ENV_FILE:-$ROOT/.env}"
 [ -f "$ENV_FILE" ] || { echo "No existe $ENV_FILE" >&2; exit 1; }
 # Sin `source`: el script se relanza una vez con las variables de .env ya en su entorno
