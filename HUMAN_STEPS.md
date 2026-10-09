@@ -1,6 +1,6 @@
 # Pasos humanos
 
-Actualizado el 2026-10-08 (noche). **Queda un paso de 1 minuto (R1, abajo)**; lo demás lo corre el agente. Lo único que queda es una sesión de ~1 a 1,5 h con la PC encendida mientras corren las mediciones desde Lima (ver "Lo que sigue"). La tarde del paso 7 se reemplazó por el frío provocado (`bench/cold-forced.ts`, DECISIONS).
+Actualizado el 2026-10-08 (noche). **No quedan pasos pendientes**: R1 se hizo el 2026-10-08. Lo demás lo corre el agente desde la PC del arquitecto en Lima. La tarde del paso 7 se reemplazó por el frío provocado (`bench/cold-forced.ts`, DECISIONS).
 
 Reglas:
 - **Los secretos van directo a `.env`**, nunca al chat. Al chat solo va lo marcado como "Devuélveme".
@@ -11,11 +11,11 @@ Ya hechos: H1 (Excel en `data/private/`), H2 (región N. Virginia), H9 (`lab` en
 
 ---
 
-## R1. Dar a Render acceso al repo (1 min, bloquea solo la medición de Render)
-Render respondió *"passed in repository URL is invalid or unfetchable"*: su GitHub App no ve el repo privado.
-1. github.com → avatar → **Settings** → **Applications** → **Installed GitHub Apps** → **Render** → **Configure**.
-2. **Repository access** → agrega `sistema-guardian-mapache-dsc-de-gestion-de-colecciones` → **Save**.
-- **Devuélveme:** "listo". **Verificación:** `bash infra/render/create.sh` imprime `RENDER_SERVICE_ID=srv-…`.
+## R1. Dar a Render acceso al repo (hecho el 2026-10-08)
+Render respondió *"passed in repository URL is invalid or unfetchable"*. La GitHub App ya tenía acceso al repo: lo que faltaba se resolvió **del lado de Render**, creando un servicio desde su dashboard, y con eso quedó vinculado GitHub.
+1. github.com → avatar → **Settings** → **Applications** → **Installed GitHub Apps** → **Render** → **Configure** → **Repository access**: el repo tiene que figurar ahí.
+2. Si `create.sh` sigue respondiendo *"unfetchable"*: dashboard.render.com → **New** → **Web Service** → conecta GitHub y elige el repo. Con eso, la API ya puede leerlo. El servicio creado así **no se usa** (queda en otra región y rama): el del lab lo crea `create.sh`.
+- **Verificación:** `bash infra/render/create.sh` imprime `RENDER_SERVICE_ID=srv-…` (2026-10-08: `srv-db46jtrbc2fs73aq7eeg`, Virginia).
 
 ---
 
