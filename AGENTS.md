@@ -10,7 +10,7 @@ Datos del museo: sin personal de TI, 3 a 7 usuarios reales (se prueba con 10 con
 
 ## Preguntas que el lab responde
 
-Desde el 2026-10-08 (D-10), el stack sale **por descarte** (`DECISIONS.md` § Stack propuesto): Neon + pgvector + Workers AI + **Backblaze B2** (D-12; R2 pidió tarjeta) + Worker de medios + respaldo por GitHub Actions. El runtime va a **Vercel Hobby si E1 lo confirma**, con Render Free como plan B con el mismo código (D-11; P-05 = A). El umbral de RNF-04 es **5 s** (D-08). El lab **verifica** y mide lo que reabriría cada decisión.
+Desde el 2026-10-08 (D-10), el stack sale **por descarte** (`DECISIONS.md` § Stack propuesto): Neon + pgvector + Workers AI + **Backblaze B2** (D-12; R2 pidió tarjeta) + Worker de medios + respaldo por GitHub Actions. El runtime es **Vercel Hobby** (D-11, cerrada el 2026-10-08 con E1 medido en los dos runtimes), con Render Free como plan B medido y con el mismo código (P-05 = A). Sin keep-alive. El umbral de RNF-04 es **5 s** (D-08). El lab **verifica** y mide lo que reabriría cada decisión.
 
 1. Runtime: **Vercel Hobby** (importación dentro del request, retoma al consultar) y **Render Free** (con `worker_thread` y keep-alive) cumplen RNF-04 (5 s), RNF-05 y RNF-19. El frío se provoca por API (`bench/cold-forced.ts`). Cloud Run quedó descartado (D-10).
 2. PostgreSQL: **Neon** pasa el filtro excluyente y su frío no tumba RNF-04. Supabase (E2b) solo si eso falla.

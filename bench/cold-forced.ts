@@ -52,7 +52,7 @@ async function suspendNeon(): Promise<number> {
   throw new Error("Neon no llegó a idle en 2 min");
 }
 
-async function freshInstance(t: string, base: string): Promise<number> {
+async function freshInstance(t: string, base: string, before: string): Promise<number> {
   const t0 = Date.now();
   if (t === "vercel") {
     const npx = process.platform === "win32" ? "npx.cmd" : "npx";
@@ -65,7 +65,13 @@ async function freshInstance(t: string, base: string): Promise<number> {
     const H = { authorization: `Bearer ${need("RENDER_API_KEY")}`, accept: "application/json" };
     const r = await request(`https://api.render.com/v1/services/${need("RENDER_SERVICE_ID")}/restart`, { method: "POST", headers: H });
     if (!r.ok) throw new Error(`Render restart ${r.status}`);
-    await sleep(5000); // la instancia anterior sigue respondiendo unos segundos
+    // El restart es sin corte: la instancia vieja responde hasta que la nueva pasa el health check.
+    for (let i = 0; ; i++) {
+      if (i >= 90) throw new Error("Render: la instancia no cambió en 3 min");
+      await sleep(2000);
+      const h = await request(`${base}/health`, { agent: "fresh" }).catch(() => null);
+      if (h?.ok && json<{ instance: { id: string } }>(h).instance.id !== before) break;
+    }
   } else throw new Error(`--runtime-cold no sabe reiniciar "${t}"`);
   return Date.now() - t0;
 }
@@ -77,7 +83,7 @@ for (let i = 1; i <= count; i++) {
     const api = new Api(base);
     await api.login(need("BENCH_USER_EMAIL"), need("BENCH_USER_PASSWORD"));
     const before = json<{ instance: { id: string } }>(await request(`${base}/health`)).instance.id;
-    const restartMs = runtimeCold ? await freshInstance(t, base) : 0;
+    const restartMs = runtimeCold ? await freshInstance(t, base, before) : 0;
     const suspendMs = await suspendNeon();
     const cfg = { forced: runtimeCold ? "runtime+neon" : "neon", neonBefore: "idle" };
     const w = (metrica: string, valor: number | string, unidad: string) => csv.write({ experimento: "E1", objetivo: t, config: cfg, metrica, muestra: i, valor, unidad });

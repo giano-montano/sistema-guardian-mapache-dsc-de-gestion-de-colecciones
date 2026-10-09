@@ -1,0 +1,157 @@
+{
+  "runId": "E1-import-render-20261009T042326-e9be",
+  "startedAt": "2026-10-09T04:24:33.877Z",
+  "argv": [
+    "--target",
+    "render",
+    "--files",
+    "data/synth/import-4380.xlsx,data/synth/import-4380.xls",
+    "--repeat",
+    "2"
+  ],
+  "envFile": ".env",
+  "git": {
+    "sha": "ec938a0",
+    "dirty": false
+  },
+  "machine": {
+    "os": "Windows_NT 10.0.19045",
+    "cpus": 6,
+    "node": "v22.14.0"
+  },
+  "target": "render",
+  "mode": "inline",
+  "health": {
+    "ok": true,
+    "instance": {
+      "id": "c718e537",
+      "seq": 1635,
+      "uptimeMs": 517791,
+      "bootMs": 5269
+    },
+    "rssMb": 135,
+    "node": "v22.23.3",
+    "config": {
+      "runtime": "render",
+      "gitSha": "ec938a0",
+      "platform": {
+        "renderServiceId": "srv-db46jtrbc2fs73aq7eeg",
+        "renderInstanceId": "srv-db46jtrbc2fs73aq7eeg-hibernate-56f45855d-4xlbv",
+        "region": "us-east4"
+      },
+      "importMode": "worker_thread",
+      "parseInWorker": true,
+      "chunkSize": 500,
+      "dbPoolMax": 5,
+      "dbNamedStatements": false,
+      "authCookieCache": false,
+      "compress": true,
+      "audit": true,
+      "embeddings": "cloudflare::0",
+      "vector": "pgvector",
+      "s3Host": "s3.us-east-005.backblazeb2.com",
+      "dbHost": "ep-super-waterfall-b7mza0hz-pooler.c-13.us-east-1.aws.neon.tech",
+      "envFile": null
+    }
+  },
+  "origin": {
+    "city": "San Isidro",
+    "region": "Lima region",
+    "asn": "AS265691",
+    "org": "AS265691 WI-NET TELECOM S.A.C.",
+    "ip_hash": "f32ae220",
+    "label": "SanIsidro(AS265691)"
+  },
+  "results": [
+    {
+      "file": "import-4380.xlsx",
+      "r": 2,
+      "stats": {
+        "sheet": "Inventario",
+        "copy_ms": 1633,
+        "parse_ms": 5403,
+        "analyze_ms": 74,
+        "receive_ms": 105,
+        "stage_rows": 4380,
+        "upload_via": "s3",
+        "classify_ms": 79,
+        "apply_runner": "render:ca509dcb",
+        "apply_thread": "main",
+        "load_file_ms": 384,
+        "parse_thread": "worker_thread",
+        "stage_cpu_ms": 1199,
+        "upload_bytes": 2170132,
+        "map_normalize_ms": 404,
+        "apply_ms_last_run": 1365,
+        "apply_rss_peak_mb": 137,
+        "stage_rss_peak_mb": 171.4,
+        "stage_rss_delta_mb": 13.2,
+        "apply_chunks_last_run": 9,
+        "apply_cpu_ms_last_run": 34
+      },
+      "counts": {
+        "new": 4380
+      }
+    },
+    {
+      "file": "import-4380.xls",
+      "r": 1,
+      "stats": {
+        "sheet": "Inventario",
+        "copy_ms": 1563,
+        "parse_ms": 4994,
+        "analyze_ms": 79,
+        "receive_ms": 413,
+        "stage_rows": 4380,
+        "upload_via": "s3",
+        "classify_ms": 91,
+        "apply_runner": "render:ca509dcb",
+        "apply_thread": "main",
+        "load_file_ms": 902,
+        "parse_thread": "worker_thread",
+        "stage_cpu_ms": 1221,
+        "upload_bytes": 4908032,
+        "map_normalize_ms": 500,
+        "apply_ms_last_run": 1870,
+        "apply_rss_peak_mb": 174.9,
+        "stage_rss_peak_mb": 237,
+        "stage_rss_delta_mb": 65.7,
+        "apply_chunks_last_run": 9,
+        "apply_cpu_ms_last_run": 46
+      },
+      "counts": {
+        "new": 4380
+      }
+    },
+    {
+      "file": "import-4380.xls",
+      "r": 2,
+      "stats": {
+        "sheet": "Inventario",
+        "copy_ms": 1433,
+        "parse_ms": 4996,
+        "analyze_ms": 80,
+        "receive_ms": 401,
+        "stage_rows": 4380,
+        "upload_via": "s3",
+        "classify_ms": 97,
+        "apply_runner": "render:ca509dcb",
+        "apply_thread": "main",
+        "load_file_ms": 808,
+        "parse_thread": "worker_thread",
+        "stage_cpu_ms": 1250,
+        "upload_bytes": 4908032,
+        "map_normalize_ms": 998,
+        "apply_ms_last_run": 1759,
+        "apply_rss_peak_mb": 179,
+        "stage_rss_peak_mb": 241.4,
+        "stage_rss_delta_mb": 42,
+        "apply_chunks_last_run": 9,
+        "apply_cpu_ms_last_run": 30
+      },
+      "counts": {
+        "new": 4380
+      }
+    }
+  ]
+}

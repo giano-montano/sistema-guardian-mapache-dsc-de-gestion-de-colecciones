@@ -1,0 +1,116 @@
+{
+  "runId": "E1-latency-fts-20261009T041915-d111",
+  "startedAt": "2026-10-09T04:19:19.942Z",
+  "argv": [
+    "--targets",
+    "render,vercel",
+    "--scenario",
+    "fts",
+    "--n",
+    "100",
+    "--warmup",
+    "10"
+  ],
+  "envFile": ".env",
+  "git": {
+    "sha": "ec938a0",
+    "dirty": false
+  },
+  "machine": {
+    "os": "Windows_NT 10.0.19045",
+    "cpus": 6,
+    "node": "v22.14.0"
+  },
+  "scenario": "fts",
+  "n": 100,
+  "warmup": 10,
+  "user": "bench-admin@lab.local",
+  "targets": {
+    "render": {
+      "health": {
+        "ok": true,
+        "instance": {
+          "id": "c718e537",
+          "seq": 412,
+          "uptimeMs": 267803,
+          "bootMs": 5269
+        },
+        "rssMb": 96.9,
+        "node": "v22.23.3",
+        "config": {
+          "runtime": "render",
+          "gitSha": "ec938a0",
+          "platform": {
+            "renderServiceId": "srv-db46jtrbc2fs73aq7eeg",
+            "renderInstanceId": "srv-db46jtrbc2fs73aq7eeg-hibernate-56f45855d-4xlbv",
+            "region": "us-east4"
+          },
+          "importMode": "worker_thread",
+          "parseInWorker": true,
+          "chunkSize": 500,
+          "dbPoolMax": 5,
+          "dbNamedStatements": false,
+          "authCookieCache": false,
+          "compress": true,
+          "audit": true,
+          "embeddings": "cloudflare::0",
+          "vector": "pgvector",
+          "s3Host": "s3.us-east-005.backblazeb2.com",
+          "dbHost": "ep-super-waterfall-b7mza0hz-pooler.c-13.us-east-1.aws.neon.tech",
+          "envFile": null
+        }
+      },
+      "origin": {
+        "city": "San Isidro",
+        "region": "Lima region",
+        "asn": "AS265691",
+        "org": "AS265691 WI-NET TELECOM S.A.C.",
+        "ip_hash": "f32ae220",
+        "label": "SanIsidro(AS265691)"
+      }
+    },
+    "vercel": {
+      "health": {
+        "ok": true,
+        "instance": {
+          "id": "40f5a545",
+          "seq": 346,
+          "uptimeMs": 235922,
+          "bootMs": 915
+        },
+        "rssMb": 119.2,
+        "node": "v22.23.2",
+        "config": {
+          "runtime": "vercel",
+          "gitSha": "ec938a0",
+          "platform": {
+            "vercelEnv": "production",
+            "vercelDeploymentId": "dpl_5AyGicRxSoonP8TtzimMprysbyDa",
+            "region": "us-east4"
+          },
+          "importMode": "inline",
+          "parseInWorker": true,
+          "chunkSize": 500,
+          "dbPoolMax": 5,
+          "dbNamedStatements": false,
+          "authCookieCache": false,
+          "compress": true,
+          "audit": true,
+          "embeddings": "cloudflare::0",
+          "vector": "pgvector",
+          "s3Host": "s3.us-east-005.backblazeb2.com",
+          "dbHost": "ep-super-waterfall-b7mza0hz-pooler.c-13.us-east-1.aws.neon.tech",
+          "envFile": null
+        }
+      },
+      "origin": {
+        "city": "San Isidro",
+        "region": "Lima region",
+        "asn": "AS265691",
+        "org": "AS265691 WI-NET TELECOM S.A.C.",
+        "ip_hash": "f32ae220",
+        "label": "SanIsidro(AS265691)"
+      }
+    }
+  }
+}
