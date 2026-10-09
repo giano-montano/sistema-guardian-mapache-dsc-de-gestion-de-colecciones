@@ -1,0 +1,17 @@
+// Worker de medios (D2, E4/E9). Proxy privado a R2: valida un JWT HS256 emitido por la API.
+// No consulta la BD. El bucket no tiene acceso público (r2.dev desactivado, sin dominio propio).
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "mapache-lab-media",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "mapache-lab-media" }],
+  // Miniaturas en la subida (E9). Cada combinación imagen+parámetros cuenta como 1 transformación
+  // única/mes; el plan Free incluye 5 000 (https://developers.cloudflare.com/images/pricing/).
+  "images": { "binding": "IMAGES" },
+  "vars": { "ALLOWED_ORIGINS": "", "THUMB_WIDTH": "400" }
+  // Secreto: npx wrangler secret put MEDIA_TOKEN_SECRET  (el mismo valor que en la API)
+}

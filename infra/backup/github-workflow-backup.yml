@@ -1,0 +1,32 @@
+# E6 (RNF-14) — Respaldo programado con GitHub Actions (plantilla).
+# Para que el cron funcione, este archivo debe estar en .github/workflows/ de la rama POR DEFECTO (main):
+# GitHub solo ejecuta schedule y workflow_dispatch desde ahí. Ver HUMAN_STEPS (H10).
+# Secretos del repo (Settings → Secrets and variables → Actions): DATABASE_URL_DIRECT,
+# CLOUDFLARE_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_BACKUPS.
+# Repos privados: 2 000 min/mes gratis en GitHub Free; cada corrida dura ~1-2 min.
+name: backup-postgres
+on:
+  schedule:
+    - cron: "0 7 * * *"   # 02:00 en Lima (UTC-5)
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: lab }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - name: pg_dump → R2
+        env:
+          ENV_FILE: /dev/null
+          DATABASE_URL_DIRECT: ${{ secrets.DATABASE_URL_DIRECT }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_BACKUPS: ${{ secrets.R2_BUCKET_BACKUPS }}
+        run: npx tsx infra/backup/backup.ts

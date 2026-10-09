@@ -1,0 +1,78 @@
+{
+  "runId": "E4-media-local-20261008T192357-1b20",
+  "startedAt": "2026-10-08T19:23:57.904Z",
+  "argv": [
+    "--target",
+    "local",
+    "--synthetic",
+    "1",
+    "--n",
+    "5",
+    "--thumb"
+  ],
+  "envFile": ".env.local",
+  "git": {
+    "sha": "2886bd8",
+    "dirty": true
+  },
+  "machine": {
+    "os": "Windows_NT 10.0.19045",
+    "cpus": 6,
+    "node": "v22.14.0"
+  },
+  "target": "local",
+  "n": 5,
+  "photos": 1,
+  "uploaded": [
+    "c/0/p/1108/3827e049-daee-499c-9e9b-9c9e4cf73623.png"
+  ],
+  "health": {
+    "ok": true,
+    "instance": {
+      "id": "757f6397",
+      "seq": 59,
+      "uptimeMs": 185806,
+      "bootMs": 1312
+    },
+    "rssMb": 92.1,
+    "node": "v22.14.0",
+    "config": {
+      "runtime": "local",
+      "gitSha": "dev",
+      "platform": {},
+      "importMode": "inline",
+      "parseInWorker": false,
+      "chunkSize": 500,
+      "dbPoolMax": 5,
+      "dbNamedStatements": false,
+      "authCookieCache": false,
+      "compress": true,
+      "audit": true,
+      "embeddings": "fake::256",
+      "vector": "pgvector",
+      "dbHost": "localhost",
+      "envFile": ".env.local"
+    }
+  },
+  "origin": {
+    "city": "San Isidro",
+    "region": "Lima region",
+    "asn": "AS265691",
+    "org": "AS265691 WI-NET TELECOM S.A.C.",
+    "ip_hash": "f32ae220",
+    "label": "SanIsidro(AS265691)"
+  },
+  "latency": {
+    "n": 5,
+    "min": 9.10850000000005,
+    "p50": 9.44139999999993,
+    "p95": 11.60450000000003,
+    "p99": 11.60450000000003,
+    "max": 11.60450000000003,
+    "mean": 9.794339999999988,
+    "p95ci": [
+      9.44139999999993,
+      11.60450000000003
+    ]
+  }
+}

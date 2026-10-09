@@ -1,0 +1,7 @@
+{
+  "name": "billing-killswitch",
+  "private": true,
+  "main": "index.js",
+  "engines": { "node": ">=20" },
+  "dependencies": { "@google-cloud/billing": "^5.0.0" }
+}

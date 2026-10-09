@@ -3,7 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "profile-excel": "tsx src/profile-excel.ts"
+    "profile-excel": "tsx src/profile-excel.ts",
+    "synth": "tsx src/synth.ts",
+    "compare-profile": "tsx src/compare-profile.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"

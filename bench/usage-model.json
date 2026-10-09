@@ -1,0 +1,18 @@
+{
+  "_comment": "Modelo de uso del museo para proyectar consumo mensual (E5b/E7). Supuestos del agente, editables por el arquitecto: 7 usuarios reales, 22 días hábiles. Los límites citan la doc oficial consultada el 2026-10-08.",
+  "users": 7,
+  "workdaysPerMonth": 22,
+  "perUserPerDay": {
+    "by-code": 40,
+    "list": 30,
+    "attr": 10,
+    "fts": 10,
+    "ficha": 25
+  },
+  "limits": {
+    "cloudrun_egress_na": { "bytes": 1000000000, "source": "https://docs.cloud.google.com/free/docs/free-cloud-features (1 GB/mes desde Norteamérica), 2026-10-08" },
+    "render_hobby_bandwidth": { "bytes": 5000000000, "source": "https://render.com/docs/outbound-bandwidth (Hobby 5 GB/mes; sin medio de pago se suspenden los servicios), 2026-10-08" },
+    "db_neon_transfer": { "bytes": 5000000000, "source": "https://neon.com/docs/introduction/plans (Free: 5 GB/mes de transferencia pública por proyecto), 2026-10-08" },
+    "db_supabase_egress": { "bytes": 5000000000, "source": "https://supabase.com/pricing (Free: 5 GB egress), 2026-10-08" }
+  }
+}

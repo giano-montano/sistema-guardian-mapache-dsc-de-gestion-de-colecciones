@@ -1,0 +1,72 @@
+{
+  "runId": "LOCAL-latency-attr-20261008T191659-36ff",
+  "startedAt": "2026-10-08T19:16:59.623Z",
+  "argv": [
+    "--target",
+    "local",
+    "--scenario",
+    "attr",
+    "--n",
+    "40",
+    "--warmup",
+    "5",
+    "--pause-ms",
+    "0",
+    "--exp",
+    "LOCAL"
+  ],
+  "envFile": ".env.local",
+  "git": {
+    "sha": "2886bd8",
+    "dirty": true
+  },
+  "machine": {
+    "os": "Windows_NT 10.0.19045",
+    "cpus": 6,
+    "node": "v22.14.0"
+  },
+  "scenario": "attr",
+  "n": 40,
+  "warmup": 5,
+  "user": "bench-admin@lab.local",
+  "targets": {
+    "local": {
+      "health": {
+        "ok": true,
+        "instance": {
+          "id": "9b3ea285",
+          "seq": 219,
+          "uptimeMs": 45221,
+          "bootMs": 1755
+        },
+        "rssMb": 88.6,
+        "node": "v22.14.0",
+        "config": {
+          "runtime": "local",
+          "gitSha": "dev",
+          "platform": {},
+          "importMode": "inline",
+          "parseInWorker": false,
+          "chunkSize": 500,
+          "dbPoolMax": 5,
+          "dbNamedStatements": false,
+          "authCookieCache": false,
+          "compress": true,
+          "audit": true,
+          "embeddings": "fake::256",
+          "vector": "pgvector",
+          "dbHost": "localhost",
+          "envFile": ".env.local"
+        }
+      },
+      "origin": {
+        "city": "San Isidro",
+        "region": "Lima region",
+        "asn": "AS265691",
+        "org": "AS265691 WI-NET TELECOM S.A.C.",
+        "ip_hash": "f32ae220",
+        "label": "SanIsidro(AS265691)"
+      }
+    }
+  }
+}

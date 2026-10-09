@@ -1,0 +1,23 @@
+fecha_utc,run_id,experimento,objetivo,origen,region,config,metrica,muestra,valor,unidad,comando
+2026-10-08T19:21:57.887Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""csv""}",total_ms,1,320,ms,bench/export.ts --target local --repeat 1
+2026-10-08T19:21:57.887Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""csv""}",ttfb_ms,1,6,ms,bench/export.ts --target local --repeat 1
+2026-10-08T19:21:57.887Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""csv""}",status,1,200,http,bench/export.ts --target local --repeat 1
+2026-10-08T19:21:57.888Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""csv""}",body_bytes,1,5502421,bytes,bench/export.ts --target local --repeat 1
+2026-10-08T19:21:57.888Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""csv""}",wire_bytes,1,812395,bytes,bench/export.ts --target local --repeat 1
+2026-10-08T19:21:57.888Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""csv""}",process_rss_peak_mb,1,205.1,MB,bench/export.ts --target local --repeat 1
+2026-10-08T19:21:57.889Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""csv""}",instance_restarted,1,0,bool,bench/export.ts --target local --repeat 1
+2026-10-08T19:22:00.009Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""xlsx""}",total_ms,1,1093,ms,bench/export.ts --target local --repeat 1
+2026-10-08T19:22:00.009Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""xlsx""}",ttfb_ms,1,1072,ms,bench/export.ts --target local --repeat 1
+2026-10-08T19:22:00.009Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""xlsx""}",status,1,200,http,bench/export.ts --target local --repeat 1
+2026-10-08T19:22:00.010Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""xlsx""}",body_bytes,1,4761185,bytes,bench/export.ts --target local --repeat 1
+2026-10-08T19:22:00.010Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""xlsx""}",wire_bytes,1,4761185,bytes,bench/export.ts --target local --repeat 1
+2026-10-08T19:22:00.010Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""xlsx""}",process_rss_peak_mb,1,228.5,MB,bench/export.ts --target local --repeat 1
+2026-10-08T19:22:00.010Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""xlsx""}",instance_restarted,1,0,bool,bench/export.ts --target local --repeat 1
+2026-10-08T19:22:00.011Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""xlsx""}",export_rss_peak_mb,1,183.6,MB,bench/export.ts --target local --repeat 1
+2026-10-08T19:22:02.473Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""pdf""}",total_ms,1,1449,ms,bench/export.ts --target local --repeat 1
+2026-10-08T19:22:02.474Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""pdf""}",ttfb_ms,1,48,ms,bench/export.ts --target local --repeat 1
+2026-10-08T19:22:02.474Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""pdf""}",status,1,200,http,bench/export.ts --target local --repeat 1
+2026-10-08T19:22:02.474Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""pdf""}",body_bytes,1,659064,bytes,bench/export.ts --target local --repeat 1
+2026-10-08T19:22:02.475Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""pdf""}",wire_bytes,1,659064,bytes,bench/export.ts --target local --repeat 1
+2026-10-08T19:22:02.475Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""pdf""}",process_rss_peak_mb,1,229.4,MB,bench/export.ts --target local --repeat 1
+2026-10-08T19:22:02.476Z,E8-export-local-20261008T192156-4745,E8,local,SanIsidro(AS265691),,"{""format"":""pdf""}",instance_restarted,1,0,bool,bench/export.ts --target local --repeat 1

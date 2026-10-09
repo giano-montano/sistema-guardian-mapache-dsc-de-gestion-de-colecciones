@@ -30,3 +30,18 @@ Thumbs.db
 .idea/
 
 internals/
+
+# Cloudflare Workers: secretos locales de wrangler dev
+.dev.vars
+.dev.vars.*
+
+# Datos sintéticos generados (se regeneran con tools/synth)
+data/synth/
+
+# Cachés del bench (origen de red y candado de corridas) y archivos generados por infra/
+results/raw/runs/.origin.json
+results/raw/runs/.bench.lock
+results/raw/local/runs/.origin.json
+infra/gcp/.cleanup-policy.json
+
+internal-handoffs/

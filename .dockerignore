@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+data
+results
+internals
+.env
+.env.*
+.git
+worker/.wrangler
+**/*.xlsx
+**/*.xls

@@ -1,0 +1,233 @@
+{
+  "runId": "E1-load-http_localhost_8081-20261008T193139-f46a",
+  "startedAt": "2026-10-08T19:34:55.536Z",
+  "argv": [
+    "--target",
+    "http://localhost:8081",
+    "--clients",
+    "10",
+    "--duration",
+    "150",
+    "--import",
+    "data/synth/import-4380.xlsx",
+    "--import-at",
+    "20",
+    "--mode",
+    "worker_thread"
+  ],
+  "envFile": ".env.local",
+  "git": {
+    "sha": "2886bd8",
+    "dirty": true
+  },
+  "machine": {
+    "os": "Windows_NT 10.0.19045",
+    "cpus": 6,
+    "node": "v22.14.0"
+  },
+  "target": "http://localhost:8081",
+  "cfg": {
+    "clients": 10,
+    "durationS": 150,
+    "importFile": "data/synth/import-4380.xlsx",
+    "importAt": 20,
+    "mode": "worker_thread",
+    "think": [
+      0,
+      2000
+    ]
+  },
+  "health": {
+    "ok": true,
+    "instance": {
+      "id": "b55a3a2a",
+      "seq": 1,
+      "uptimeMs": 20680,
+      "bootMs": 6850
+    },
+    "rssMb": 86.1,
+    "node": "v22.23.3",
+    "config": {
+      "runtime": "docker-0.1cpu",
+      "gitSha": "2886bd8",
+      "platform": {},
+      "importMode": "worker_thread",
+      "parseInWorker": true,
+      "chunkSize": 500,
+      "dbPoolMax": 5,
+      "dbNamedStatements": false,
+      "authCookieCache": false,
+      "compress": true,
+      "audit": true,
+      "embeddings": "fake::256",
+      "vector": "pgvector",
+      "dbHost": "host.docker.internal",
+      "envFile": null
+    }
+  },
+  "origin": {
+    "city": "San Isidro",
+    "region": "Lima region",
+    "asn": "AS265691",
+    "org": "AS265691 WI-NET TELECOM S.A.C.",
+    "ip_hash": "f32ae220",
+    "label": "SanIsidro(AS265691)"
+  },
+  "batch": {
+    "id": "b8df299c-1553-4625-8550-dbb8296838ac",
+    "filename": "import-4380.xlsx",
+    "file_format": "xlsx",
+    "status": "applied",
+    "mode": "worker_thread",
+    "total_rows": 4380,
+    "applied_rows": 4380,
+    "chunk_size": 500,
+    "counts": {
+      "new": 4380
+    },
+    "stats": {
+      "sheet": "Inventario",
+      "copy_ms": 7308,
+      "parse_ms": 14800,
+      "analyze_ms": 191,
+      "receive_ms": 276,
+      "stage_rows": 4380,
+      "classify_ms": 415,
+      "apply_runner": "docker-0.1cpu:f243e38d",
+      "apply_thread": "worker_thread",
+      "load_file_ms": 803,
+      "parse_thread": "worker_thread",
+      "stage_cpu_ms": 2545,
+      "upload_bytes": 2170132,
+      "map_normalize_ms": 1797,
+      "apply_ms_last_run": 2308,
+      "apply_rss_peak_mb": 150.6,
+      "stage_rss_peak_mb": 175.9,
+      "stage_rss_delta_mb": 48.5,
+      "apply_chunks_last_run": 9,
+      "apply_cpu_ms_last_run": 187
+    },
+    "error": null,
+    "lease_owner": "docker-0.1cpu:f243e38d",
+    "lease_until": null,
+    "created_at": "2026-10-08T19:32:42.133Z",
+    "approved_at": "2026-10-08T19:33:11.050Z",
+    "finished_at": "2026-10-08T19:33:16.453Z",
+    "chunks_done": 9,
+    "chunks_total": 9
+  },
+  "verify": {
+    "ok": true,
+    "status": "applied",
+    "chunks": 9,
+    "chunks_done": 9,
+    "pieces_touched": 4380,
+    "rows_expected_applied": 4380,
+    "pieces_in_pending_chunks": 0,
+    "duplicate_code_i": 0,
+    "dangling_targets": 0
+  },
+  "importResult": {
+    "status": 202,
+    "ms": 29784.152800000003,
+    "body": {
+      "batch": {
+        "id": "b8df299c-1553-4625-8550-dbb8296838ac",
+        "filename": "import-4380.xlsx",
+        "file_format": "xlsx",
+        "status": "applying",
+        "mode": "worker_thread",
+        "total_rows": 4380,
+        "applied_rows": 0,
+        "chunk_size": 500,
+        "counts": {
+          "new": 4380
+        },
+        "stats": {
+          "sheet": "Inventario",
+          "copy_ms": 7308,
+          "parse_ms": 14800,
+          "analyze_ms": 191,
+          "receive_ms": 276,
+          "stage_rows": 4380,
+          "classify_ms": 415,
+          "load_file_ms": 803,
+          "parse_thread": "worker_thread",
+          "stage_cpu_ms": 2545,
+          "upload_bytes": 2170132,
+          "map_normalize_ms": 1797,
+          "stage_rss_peak_mb": 175.9,
+          "stage_rss_delta_mb": 48.5
+        },
+        "error": null,
+        "lease_owner": null,
+        "lease_until": null,
+        "created_at": "2026-10-08T19:32:42.133Z",
+        "approved_at": "2026-10-08T19:33:11.050Z",
+        "finished_at": null,
+        "chunks_done": 0,
+        "chunks_total": 9
+      },
+      "stage": {
+        "sheet": "Inventario",
+        "stage_rows": 4380,
+        "load_file_ms": 803,
+        "parse_ms": 14800,
+        "map_normalize_ms": 1797,
+        "copy_ms": 7308,
+        "analyze_ms": 191,
+        "stage_cpu_ms": 2545,
+        "stage_rss_peak_mb": 175.9,
+        "stage_rss_delta_mb": 48.5,
+        "parse_thread": "worker_thread"
+      },
+      "classify_ms": 415,
+      "apply": {
+        "async": true
+      },
+      "total_request_ms": 29477
+    }
+  },
+  "phases": [
+    {
+      "t": 20008,
+      "status": "upload",
+      "applied": 0
+    },
+    {
+      "t": 22292,
+      "status": "uploaded",
+      "applied": 0
+    },
+    {
+      "t": 24302,
+      "status": "staging",
+      "applied": 0
+    },
+    {
+      "t": 49805,
+      "status": "upload_response_202",
+      "applied": 0
+    },
+    {
+      "t": 50589,
+      "status": "applying",
+      "applied": 0
+    },
+    {
+      "t": 52791,
+      "status": "applying",
+      "applied": 0
+    },
+    {
+      "t": 54796,
+      "status": "applying",
+      "applied": 4380
+    },
+    {
+      "t": 56803,
+      "status": "applied",
+      "applied": 4380
+    }
+  ]
+}

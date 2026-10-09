@@ -1,0 +1,2250 @@
+{
+  "generatedAt": "2026-10-08T18:51:41.274Z",
+  "sourceFile": "(omitido)",
+  "sheet": "Inventario",
+  "headerRow": 1,
+  "rows": 4380,
+  "columns": 46,
+  "merges": 0,
+  "lenBuckets": [
+    0,
+    5,
+    10,
+    20,
+    40,
+    80,
+    160,
+    320,
+    640,
+    1280,
+    2560,
+    32767
+  ],
+  "profiles": [
+    {
+      "index": 0,
+      "letter": "A",
+      "header": "N°",
+      "filled": 4380,
+      "rows": 4380,
+      "distinct": 4380,
+      "types": {
+        "s": 0,
+        "n": 4380,
+        "d": 0,
+        "b": 0
+      },
+      "numbers": {
+        "integers": 4380,
+        "digits": [
+          [
+            4,
+            3381
+          ],
+          [
+            3,
+            900
+          ],
+          [
+            2,
+            90
+          ],
+          [
+            1,
+            9
+          ]
+        ],
+        "min": 1,
+        "max": 4380
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 1,
+      "letter": "B",
+      "header": "N° Inventario MATP (I)",
+      "filled": 4380,
+      "rows": 4380,
+      "distinct": 4380,
+      "types": {
+        "s": 4380,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 7,
+        "p95": 7,
+        "max": 81,
+        "lenHist": [
+          0,
+          4369,
+          0,
+          0,
+          10,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 11,
+        "masks": [
+          [
+            "A-9{5}",
+            4369
+          ],
+          [
+            "A-9{5}\n\nAa{4} a{9}, a{6}…",
+            4
+          ],
+          [
+            "A-9{5}\n\nAa{5} a Aa{11} a…",
+            1
+          ],
+          [
+            "A-9{5}\n\nAa{4} a{3} aa a{…",
+            1
+          ],
+          [
+            "A-9{5}\n\nAa a{11} a{3} aa…",
+            1
+          ],
+          [
+            "A-9{5} / A-9{5}\n\nAa{4} a…",
+            1
+          ],
+          [
+            "A-9{5}\n\nAa{4} a{9}, aa a…",
+            1
+          ],
+          [
+            "A-9{5}\n\nAa{4} a{9}, a{10…",
+            1
+          ],
+          [
+            "A-9{5}\n\nAa{4} a{9}, a{3}…",
+            1
+          ]
+        ]
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 2,
+      "letter": "C",
+      "header": "Código de la colección",
+      "filled": 1546,
+      "rows": 4380,
+      "distinct": 1538,
+      "types": {
+        "s": 1321,
+        "n": 225,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 7,
+        "p95": 22,
+        "max": 60,
+        "lenHist": [
+          0,
+          739,
+          462,
+          118,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 119,
+        "masks": [
+          [
+            "A{3} 9{3}",
+            537
+          ],
+          [
+            "A{3} 9{3} A{3}",
+            283
+          ],
+          [
+            "AA-9{3}",
+            185
+          ],
+          [
+            "A{6} 9{3}",
+            118
+          ],
+          [
+            "A{3} 9{3}\n\nA{3} 9{3} - A…",
+            116
+          ],
+          [
+            "A{3} 99 A{3}",
+            46
+          ],
+          [
+            "A{3} 99",
+            14
+          ],
+          [
+            "A{3} 9{3} - A{3}",
+            9
+          ],
+          [
+            "A{3} 9{3}A{3}",
+            3
+          ],
+          [
+            "A{3} 9{3}\n\nAa{4} a{9}, a…",
+            2
+          ]
+        ]
+      },
+      "numbers": {
+        "integers": 225,
+        "digits": [
+          [
+            3,
+            185
+          ],
+          [
+            2,
+            34
+          ],
+          [
+            1,
+            6
+          ]
+        ],
+        "min": 1,
+        "max": 457
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 3,
+      "letter": "D",
+      "header": "N° Inscripción Registro Nacional",
+      "filled": 55,
+      "rows": 4380,
+      "distinct": 55,
+      "types": {
+        "s": 54,
+        "n": 1,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 6,
+        "p95": 6,
+        "max": 6,
+        "lenHist": [
+          0,
+          54,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": [
+          [
+            "9{6}",
+            54
+          ]
+        ]
+      },
+      "numbers": {
+        "integers": 1,
+        "digits": [
+          [
+            6,
+            1
+          ]
+        ],
+        "min": 139267,
+        "max": 139267
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 4,
+      "letter": "E",
+      "header": "Código de propietario (RN*)",
+      "filled": 55,
+      "rows": 4380,
+      "distinct": 55,
+      "types": {
+        "s": 55,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 18,
+        "p95": 59,
+        "max": 59,
+        "lenHist": [
+          0,
+          2,
+          47,
+          0,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 6,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": true
+    },
+    {
+      "index": 5,
+      "letter": "F",
+      "header": "Código PUCP",
+      "filled": 749,
+      "rows": 4380,
+      "distinct": 748,
+      "types": {
+        "s": 3,
+        "n": 746,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 4,
+        "p95": 4,
+        "max": 4,
+        "lenHist": [
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": [
+          [
+            "9{4}",
+            3
+          ]
+        ]
+      },
+      "numbers": {
+        "integers": 746,
+        "digits": [
+          [
+            4,
+            746
+          ]
+        ],
+        "min": 8125,
+        "max": 9050
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 6,
+      "letter": "G",
+      "header": "Otros códigos",
+      "filled": 703,
+      "rows": 4380,
+      "distinct": 702,
+      "types": {
+        "s": 664,
+        "n": 39,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 23,
+        "p95": 23,
+        "max": 102,
+        "lenHist": [
+          47,
+          53,
+          132,
+          430,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 2,
+        "masks": [
+          [
+            "A{3} 9{3} / 9{4} / A-9{4…",
+            330
+          ],
+          [
+            "A{3} 99 / 9{4} / A-9{4}",
+            99
+          ],
+          [
+            "9{3}/A-9{4} A{3}",
+            78
+          ],
+          [
+            "A 9{4}",
+            49
+          ],
+          [
+            "9{4}",
+            47
+          ],
+          [
+            "99/A-9{4} A{3}",
+            19
+          ],
+          [
+            "9{3}/ A-9{4} A{3}",
+            7
+          ],
+          [
+            "AA - A 9{4}",
+            6
+          ],
+          [
+            "A - A 9{4}",
+            4
+          ],
+          [
+            "9{3}/ A- 9{4} A{3}",
+            3
+          ]
+        ]
+      },
+      "numbers": {
+        "integers": 39,
+        "digits": [
+          [
+            4,
+            39
+          ]
+        ],
+        "min": 8243,
+        "max": 8281
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 7,
+      "letter": "H",
+      "header": "Nombre de la Colección",
+      "filled": 1207,
+      "rows": 4380,
+      "distinct": 8,
+      "types": {
+        "s": 1207,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 22,
+        "p95": 28,
+        "max": 28,
+        "lenHist": [
+          0,
+          0,
+          536,
+          671,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": true
+    },
+    {
+      "index": 8,
+      "letter": "I",
+      "header": "Forma de Adquisición",
+      "filled": 1207,
+      "rows": 4380,
+      "distinct": 4,
+      "types": {
+        "s": 1207,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 8,
+        "p95": 13,
+        "max": 13,
+        "lenHist": [
+          0,
+          788,
+          419,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": true
+    },
+    {
+      "index": 9,
+      "letter": "J",
+      "header": "Fecha de ingreso a la colección",
+      "filled": 3780,
+      "rows": 4380,
+      "distinct": 232,
+      "types": {
+        "s": 123,
+        "n": 0,
+        "d": 3657,
+        "b": 0
+      },
+      "text": {
+        "p50": 12,
+        "p95": 12,
+        "max": 12,
+        "lenHist": [
+          0,
+          0,
+          123,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": [
+          [
+            "99-a{3}.-9{4}",
+            65
+          ],
+          [
+            "9-a{3}.-9{4}",
+            58
+          ]
+        ]
+      },
+      "dates": {
+        "yearMin": 1978,
+        "yearMax": 2005
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 10,
+      "letter": "K",
+      "header": "Autor / Atribuido / Firmado",
+      "filled": 1622,
+      "rows": 4380,
+      "distinct": 170,
+      "types": {
+        "s": 1622,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 14,
+        "p95": 25,
+        "max": 62,
+        "lenHist": [
+          2,
+          85,
+          1390,
+          131,
+          14,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 56,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": true
+    },
+    {
+      "index": 11,
+      "letter": "L",
+      "header": "Procedencia (Ciudad, País, Continente)",
+      "filled": 4180,
+      "rows": 4380,
+      "distinct": 309,
+      "types": {
+        "s": 4180,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 8,
+        "p95": 24,
+        "max": 51,
+        "lenHist": [
+          498,
+          2565,
+          813,
+          297,
+          7,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 140,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": true
+    },
+    {
+      "index": 12,
+      "letter": "M",
+      "header": "Época / Año",
+      "filled": 788,
+      "rows": 4380,
+      "distinct": 11,
+      "types": {
+        "s": 786,
+        "n": 2,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 8,
+        "p95": 12,
+        "max": 28,
+        "lenHist": [
+          0,
+          702,
+          79,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 2,
+        "masks": []
+      },
+      "numbers": {
+        "integers": 2,
+        "digits": [
+          [
+            4,
+            2
+          ]
+        ],
+        "min": 1971,
+        "max": 1974
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 13,
+      "letter": "N",
+      "header": "Clasificación (RN*)",
+      "filled": 55,
+      "rows": 4380,
+      "distinct": 3,
+      "types": {
+        "s": 55,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 13,
+        "p95": 13,
+        "max": 13,
+        "lenHist": [
+          0,
+          2,
+          53,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": [
+          [
+            "Aa{12}",
+            50
+          ],
+          [
+            "Aa{10}",
+            3
+          ],
+          [
+            "Aa{8}",
+            2
+          ]
+        ]
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 14,
+      "letter": "O",
+      "header": "Clasificación específica (RN*)",
+      "filled": 55,
+      "rows": 4380,
+      "distinct": 2,
+      "types": {
+        "s": 55,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 11,
+        "p95": 21,
+        "max": 21,
+        "lenHist": [
+          0,
+          0,
+          52,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": [
+          [
+            "Aa{10}",
+            52
+          ],
+          [
+            "Aa{8} - Aa{8}",
+            3
+          ]
+        ]
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 15,
+      "letter": "P",
+      "header": "Tipo de bien",
+      "filled": 1262,
+      "rows": 4380,
+      "distinct": 83,
+      "types": {
+        "s": 1262,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 17,
+        "p95": 27,
+        "max": 35,
+        "lenHist": [
+          20,
+          370,
+          378,
+          494,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": [
+          [
+            "Aa{7}",
+            328
+          ],
+          [
+            "Aa{8} a a{5}",
+            176
+          ],
+          [
+            "Aa{8} a{7} aa a{6}",
+            149
+          ],
+          [
+            "Aa{9} a Aa{11}",
+            118
+          ],
+          [
+            "Aa{6} a{7} aa a{6}",
+            96
+          ],
+          [
+            "Aa{9}",
+            85
+          ],
+          [
+            "Aa{8} aa a{6}",
+            52
+          ],
+          [
+            "Aa{5} a{7} aa a{6}",
+            49
+          ],
+          [
+            "Aa{6}",
+            24
+          ],
+          [
+            "Aa{3}",
+            20
+          ]
+        ]
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 16,
+      "letter": "Q",
+      "header": "Título / Denominación",
+      "filled": 3912,
+      "rows": 4380,
+      "distinct": 1054,
+      "types": {
+        "s": 3912,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 6,
+        "p95": 22,
+        "max": 84,
+        "lenHist": [
+          631,
+          2354,
+          700,
+          200,
+          26,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 185,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 17,
+      "letter": "R",
+      "header": "Material",
+      "filled": 4274,
+      "rows": 4380,
+      "distinct": 318,
+      "types": {
+        "s": 4274,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 8,
+        "p95": 21,
+        "max": 92,
+        "lenHist": [
+          404,
+          3090,
+          531,
+          218,
+          29,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 160,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 18,
+      "letter": "S",
+      "header": "Alto (cm)",
+      "filled": 2307,
+      "rows": 4380,
+      "distinct": 1106,
+      "types": {
+        "s": 1170,
+        "n": 1137,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 8,
+        "p95": 15,
+        "max": 59,
+        "lenHist": [
+          72,
+          573,
+          510,
+          13,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 56,
+        "masks": [
+          [
+            "99 aa",
+            356
+          ],
+          [
+            "99 a 99 aa",
+            271
+          ],
+          [
+            "9.99 a",
+            44
+          ],
+          [
+            "9 aa",
+            43
+          ],
+          [
+            "99 a 99 a 99 aa",
+            30
+          ],
+          [
+            "99.9 aa",
+            29
+          ],
+          [
+            "99 a 9 aa",
+            25
+          ],
+          [
+            "99 a 99 aa.",
+            21
+          ],
+          [
+            "9.99 a 9.99 a",
+            15
+          ],
+          [
+            "9.99 a 9{3} a",
+            14
+          ]
+        ]
+      },
+      "numbers": {
+        "integers": 632,
+        "digits": [
+          [
+            2,
+            868
+          ],
+          [
+            1,
+            161
+          ],
+          [
+            3,
+            105
+          ],
+          [
+            4,
+            3
+          ]
+        ],
+        "min": 0.5,
+        "max": 1228
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 19,
+      "letter": "T",
+      "header": "Ancho (cm)",
+      "filled": 1112,
+      "rows": 4380,
+      "distinct": 289,
+      "types": {
+        "s": 133,
+        "n": 979,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 9,
+        "p95": 15,
+        "max": 25,
+        "lenHist": [
+          13,
+          108,
+          10,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 25,
+        "masks": [
+          [
+            "Aa a{6}",
+            85
+          ],
+          [
+            "9.9\n\n9.9",
+            10
+          ],
+          [
+            "99.9",
+            6
+          ],
+          [
+            "99\n\n99",
+            4
+          ],
+          [
+            "9.9\n\n9",
+            3
+          ],
+          [
+            "9.9",
+            3
+          ],
+          [
+            "99 (a{6})",
+            3
+          ],
+          [
+            "99\n\n99.9",
+            2
+          ],
+          [
+            "9\n\n9",
+            2
+          ],
+          [
+            "99",
+            2
+          ]
+        ]
+      },
+      "numbers": {
+        "integers": 483,
+        "digits": [
+          [
+            2,
+            555
+          ],
+          [
+            1,
+            413
+          ],
+          [
+            3,
+            11
+          ]
+        ],
+        "min": 0.8,
+        "max": 290
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 20,
+      "letter": "U",
+      "header": "Espesor (cm)",
+      "filled": 810,
+      "rows": 4380,
+      "distinct": 218,
+      "types": {
+        "s": 178,
+        "n": 632,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 9,
+        "p95": 9,
+        "max": 41,
+        "lenHist": [
+          22,
+          152,
+          3,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 24,
+        "masks": [
+          [
+            "Aa a{6}",
+            131
+          ],
+          [
+            "9.9",
+            18
+          ],
+          [
+            "9.9\n\n9.9",
+            7
+          ],
+          [
+            "9\n\n9.9",
+            7
+          ],
+          [
+            "99.9\n\n99.9",
+            3
+          ],
+          [
+            "9.9\n\n9",
+            2
+          ],
+          [
+            "9\n\n99.9",
+            2
+          ],
+          [
+            "99\n\n99.9",
+            2
+          ],
+          [
+            "99.9",
+            2
+          ],
+          [
+            "99.9\n\n99",
+            1
+          ]
+        ]
+      },
+      "numbers": {
+        "integers": 180,
+        "digits": [
+          [
+            1,
+            376
+          ],
+          [
+            2,
+            256
+          ]
+        ],
+        "min": 0.1,
+        "max": 61.3
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 21,
+      "letter": "V",
+      "header": "Diámetro (cm)",
+      "filled": 741,
+      "rows": 4380,
+      "distinct": 169,
+      "types": {
+        "s": 514,
+        "n": 227,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 9,
+        "p95": 11,
+        "max": 50,
+        "lenHist": [
+          18,
+          468,
+          20,
+          6,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 10,
+        "masks": [
+          [
+            "Aa a{6}",
+            451
+          ],
+          [
+            "99.9",
+            13
+          ],
+          [
+            "99\n\n99",
+            5
+          ],
+          [
+            "99",
+            4
+          ],
+          [
+            "99\n\n99.9",
+            3
+          ],
+          [
+            "Aa{7} a{8}: 99aa. Aa{7} …",
+            2
+          ],
+          [
+            "Aa{3}: 9a9.9",
+            2
+          ],
+          [
+            "Aaa: 9. Aaa: 9.9",
+            2
+          ],
+          [
+            "99 99\n\n99",
+            1
+          ],
+          [
+            "99 (a{6})",
+            1
+          ]
+        ]
+      },
+      "numbers": {
+        "integers": 87,
+        "digits": [
+          [
+            1,
+            119
+          ],
+          [
+            2,
+            108
+          ]
+        ],
+        "min": 1.5,
+        "max": 45
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 22,
+      "letter": "W",
+      "header": "Peso (gr)",
+      "filled": 546,
+      "rows": 4380,
+      "distinct": 302,
+      "types": {
+        "s": 93,
+        "n": 453,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 9,
+        "p95": 9,
+        "max": 9,
+        "lenHist": [
+          0,
+          93,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": [
+          [
+            "Aa a{6}",
+            93
+          ]
+        ]
+      },
+      "numbers": {
+        "integers": 452,
+        "digits": [
+          [
+            3,
+            242
+          ],
+          [
+            2,
+            154
+          ],
+          [
+            4,
+            39
+          ],
+          [
+            1,
+            18
+          ]
+        ],
+        "min": 1,
+        "max": 8000
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 23,
+      "letter": "X",
+      "header": "Técnica de manufactura",
+      "filled": 1206,
+      "rows": 4380,
+      "distinct": 141,
+      "types": {
+        "s": 1206,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 8,
+        "p95": 32,
+        "max": 62,
+        "lenHist": [
+          0,
+          833,
+          255,
+          81,
+          37,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 24,
+      "letter": "Y",
+      "header": "Técnica de acabado/decoración",
+      "filled": 787,
+      "rows": 4380,
+      "distinct": 209,
+      "types": {
+        "s": 787,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 21,
+        "p95": 45,
+        "max": 74,
+        "lenHist": [
+          0,
+          15,
+          358,
+          342,
+          72,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 1,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 25,
+      "letter": "Z",
+      "header": "Técnica de acabado",
+      "filled": 786,
+      "rows": 4380,
+      "distinct": 23,
+      "types": {
+        "s": 786,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 11,
+        "p95": 11,
+        "max": 20,
+        "lenHist": [
+          0,
+          391,
+          393,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": [
+          [
+            "Aa a{8}",
+            361
+          ],
+          [
+            "Aa{6}",
+            277
+          ],
+          [
+            "Aa{8}",
+            60
+          ],
+          [
+            "Aa{7}",
+            29
+          ],
+          [
+            "Aa{5}",
+            23
+          ],
+          [
+            "Aa{6}, a{6}",
+            10
+          ],
+          [
+            "Aa{7} a a{7}",
+            5
+          ],
+          [
+            "Aa{6} a a{8}",
+            4
+          ],
+          [
+            "Aa{5}, a{6}",
+            3
+          ],
+          [
+            "Aa{6} a a{7}",
+            3
+          ]
+        ]
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 26,
+      "letter": "AA",
+      "header": "Técnica de decoración",
+      "filled": 786,
+      "rows": 4380,
+      "distinct": 130,
+      "types": {
+        "s": 786,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 11,
+        "p95": 33,
+        "max": 62,
+        "lenHist": [
+          0,
+          363,
+          254,
+          133,
+          36,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 27,
+      "letter": "AB",
+      "header": "Descripción",
+      "filled": 4310,
+      "rows": 4380,
+      "distinct": 4125,
+      "types": {
+        "s": 4310,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 72,
+        "p95": 558,
+        "max": 2153,
+        "lenHist": [
+          0,
+          44,
+          151,
+          699,
+          1438,
+          867,
+          533,
+          444,
+          123,
+          11,
+          0
+        ],
+        "multiline": 291,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 28,
+      "letter": "AC",
+      "header": "Descripción del bien",
+      "filled": 4310,
+      "rows": 4380,
+      "distinct": 4054,
+      "types": {
+        "s": 4310,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 69,
+        "p95": 374,
+        "max": 1158,
+        "lenHist": [
+          0,
+          44,
+          156,
+          738,
+          1509,
+          1017,
+          546,
+          263,
+          37,
+          0,
+          0
+        ],
+        "multiline": 254,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 29,
+      "letter": "AD",
+      "header": "Descripción de decoración",
+      "filled": 735,
+      "rows": 4380,
+      "distinct": 634,
+      "types": {
+        "s": 735,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 174,
+        "p95": 468,
+        "max": 1678,
+        "lenHist": [
+          0,
+          11,
+          42,
+          9,
+          56,
+          216,
+          274,
+          111,
+          15,
+          1,
+          0
+        ],
+        "multiline": 36,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 30,
+      "letter": "AE",
+      "header": "Estado de conservación (bueno, regular, malo)",
+      "filled": 4311,
+      "rows": 4380,
+      "distinct": 49,
+      "types": {
+        "s": 4311,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 16,
+        "p95": 18,
+        "max": 46,
+        "lenHist": [
+          55,
+          1179,
+          3072,
+          4,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 20,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 31,
+      "letter": "AF",
+      "header": "Estado de integridad (completo, incompleto, fragmentado)",
+      "filled": 1198,
+      "rows": 4380,
+      "distinct": 8,
+      "types": {
+        "s": 1198,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 8,
+        "p95": 10,
+        "max": 20,
+        "lenHist": [
+          0,
+          1012,
+          175,
+          11,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 11,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 32,
+      "letter": "AG",
+      "header": "Detalle de conservación (deterioros)",
+      "filled": 912,
+      "rows": 4380,
+      "distinct": 618,
+      "types": {
+        "s": 912,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 51,
+        "p95": 149,
+        "max": 371,
+        "lenHist": [
+          0,
+          64,
+          63,
+          233,
+          300,
+          217,
+          33,
+          2,
+          0,
+          0,
+          0
+        ],
+        "multiline": 12,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 33,
+      "letter": "AH",
+      "header": "Tratamiento de conservación",
+      "filled": 530,
+      "rows": 4380,
+      "distinct": 29,
+      "types": {
+        "s": 530,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 19,
+        "p95": 49,
+        "max": 88,
+        "lenHist": [
+          0,
+          9,
+          411,
+          16,
+          92,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 22,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 34,
+      "letter": "AI",
+      "header": "Nombre del registrador",
+      "filled": 1207,
+      "rows": 4380,
+      "distinct": 10,
+      "types": {
+        "s": 1207,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 23,
+        "p95": 30,
+        "max": 30,
+        "lenHist": [
+          0,
+          0,
+          450,
+          757,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": true
+    },
+    {
+      "index": 35,
+      "letter": "AJ",
+      "header": "Fecha de registro",
+      "filled": 1207,
+      "rows": 4380,
+      "distinct": 163,
+      "types": {
+        "s": 187,
+        "n": 0,
+        "d": 1020,
+        "b": 0
+      },
+      "text": {
+        "p50": 10,
+        "p95": 10,
+        "max": 10,
+        "lenHist": [
+          0,
+          0,
+          187,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": [
+          [
+            "99/99/9{4}",
+            187
+          ]
+        ]
+      },
+      "dates": {
+        "yearMin": 2012,
+        "yearMax": 2019
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 36,
+      "letter": "AK",
+      "header": "Nombre del fotógrafo",
+      "filled": 1203,
+      "rows": 4380,
+      "distinct": 8,
+      "types": {
+        "s": 1203,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 19,
+        "p95": 30,
+        "max": 30,
+        "lenHist": [
+          0,
+          0,
+          641,
+          562,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": true
+    },
+    {
+      "index": 37,
+      "letter": "AL",
+      "header": "Fecha de la fotografía",
+      "filled": 426,
+      "rows": 4380,
+      "distinct": 59,
+      "types": {
+        "s": 0,
+        "n": 0,
+        "d": 426,
+        "b": 0
+      },
+      "dates": {
+        "yearMin": 2013,
+        "yearMax": 2014
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 38,
+      "letter": "AM",
+      "header": "Datos de registro anterior (nombre y fecha)",
+      "filled": 3754,
+      "rows": 4380,
+      "distinct": 129,
+      "types": {
+        "s": 3754,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 3,
+        "p95": 4,
+        "max": 16,
+        "lenHist": [
+          3575,
+          178,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": true
+    },
+    {
+      "index": 39,
+      "letter": "AN",
+      "header": "Tipo de propietario",
+      "filled": 55,
+      "rows": 4380,
+      "distinct": 1,
+      "types": {
+        "s": 55,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 16,
+        "p95": 16,
+        "max": 16,
+        "lenHist": [
+          0,
+          0,
+          55,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": true
+    },
+    {
+      "index": 40,
+      "letter": "AO",
+      "header": "Nombre de propietario",
+      "filled": 1262,
+      "rows": 4380,
+      "distinct": 2,
+      "types": {
+        "s": 1262,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 40,
+        "p95": 40,
+        "max": 40,
+        "lenHist": [
+          0,
+          0,
+          0,
+          0,
+          1262,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": true
+    },
+    {
+      "index": 41,
+      "letter": "AP",
+      "header": "Dirección de propietario",
+      "filled": 778,
+      "rows": 4380,
+      "distinct": 4,
+      "types": {
+        "s": 778,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 35,
+        "p95": 38,
+        "max": 38,
+        "lenHist": [
+          0,
+          0,
+          0,
+          778,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": true
+    },
+    {
+      "index": 42,
+      "letter": "AQ",
+      "header": "Nombre de localización (inmueble)",
+      "filled": 1260,
+      "rows": 4380,
+      "distinct": 3,
+      "types": {
+        "s": 1260,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 38,
+        "p95": 62,
+        "max": 62,
+        "lenHist": [
+          0,
+          0,
+          0,
+          788,
+          472,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": true
+    },
+    {
+      "index": 43,
+      "letter": "AR",
+      "header": "Dirección de localización (inmueble)",
+      "filled": 1207,
+      "rows": 4380,
+      "distinct": 3,
+      "types": {
+        "s": 1207,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 20,
+        "p95": 21,
+        "max": 23,
+        "lenHist": [
+          0,
+          0,
+          0,
+          1207,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": true
+    },
+    {
+      "index": 44,
+      "letter": "AS",
+      "header": "Ubicación en inmueble",
+      "filled": 1207,
+      "rows": 4380,
+      "distinct": 36,
+      "types": {
+        "s": 1207,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 22,
+        "p95": 43,
+        "max": 47,
+        "lenHist": [
+          0,
+          65,
+          345,
+          736,
+          61,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "multiline": 0,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": false
+    },
+    {
+      "index": 45,
+      "letter": "AT",
+      "header": "Observaciones",
+      "filled": 3934,
+      "rows": 4380,
+      "distinct": 462,
+      "types": {
+        "s": 3934,
+        "n": 0,
+        "d": 0,
+        "b": 0
+      },
+      "text": {
+        "p50": 23,
+        "p95": 85,
+        "max": 775,
+        "lenHist": [
+          247,
+          9,
+          897,
+          1940,
+          630,
+          136,
+          57,
+          15,
+          3,
+          0,
+          0
+        ],
+        "multiline": 338,
+        "masks": []
+      },
+      "signals": {},
+      "sensitiveHeader": true
+    }
+  ]
+}

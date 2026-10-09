@@ -14,12 +14,13 @@ Datos del museo: sin personal de TI, 3 a 7 usuarios reales (se prueba con 10 con
 2. PostgreSQL: **Neon vs una alternativa** con un comportamiento opuesto en algo que importe (como máximo una).
 3. Vectorial: **pgvector vs un servicio vectorial aparte**.
 4. Verificar dos piezas ya decididas: el **Worker de medios (D2)** y el **patrón de segundo plano**.
+5. Verificar que los requisitos **exigibles** con impacto en la arquitectura caben en capas gratuitas: respaldo y restauración (E6), cuotas de BD y egress (E7), exportación y búsqueda por atributos (E8), subida de fotos (E9). Alcance decidido el 2026-10-08 (D-09).
 
 ## Decisiones cerradas (no se reabren; la evidencia en contra se reporta y se sigue)
 
 - TypeScript sobre Node.js. Autenticación con BetterAuth, con su hash por defecto.
 - PostgreSQL. Todo proveedor debe tener **JSONB + GIN, `pg_trgm`, `unaccent`, FTS `spanish`, CTE recursivas y transacciones**. Este es un filtro excluyente. pgvector no es filtro, solo desempate.
-- El LLM es Groq y no se compara.
+- El LLM es Groq y no se compara ni se mide en el lab (D-09).
 - Los embeddings vienen de un proveedor externo gratuito, nunca de un modelo dentro de la API.
 - Los objetos van en R2 (compatible con S3). La BD guarda solo referencias. Las imágenes **nunca** son públicas (RF-50).
 - D2: un Cloudflare Worker hace de proxy a R2 y valida un token HMAC/JWT emitido por la API (pieza, vigencia, permiso por colección). **No consulta la BD.**
@@ -30,14 +31,18 @@ Datos del museo: sin personal de TI, 3 a 7 usuarios reales (se prueba con 10 con
 
 | ID | Exigencia | Medición |
 |---|---|---|
-| RNF-04 | Búsqueda por código exacto en < 5 s con ≥ 10 000 piezas; listados paginados | De punta a punta desde Lima, en frío y en caliente |
+| RNF-04 | Búsqueda por código exacto en **< 3 s (ERS v2) o < 5 s (catálogo)**, sin cerrar (D-08), con ≥ 10 000 piezas; listados paginados | De punta a punta desde Lima, en frío y en caliente; se reporta contra ambos umbrales |
 | RNF-05 | 20 000 piezas y 10 usuarios sin degradar RNF-04 | 10 clientes buscando **mientras corre una importación** |
 | RNF-19 | Una operación interrumpida no deja datos a medias | Matar la instancia a mitad del lote y verificar que se reanuda o revierte |
 | RNF-13 | Nube sin pagos obligatorios | Proyectar el consumo mensual contra cada capa gratuita |
 | RNF-18 | Ley 29733 | Excel con datos reales: ver las reglas de datos |
 | RNF-08 / RF-57 | Autorización y visibilidad de campos en el servidor | La búsqueda semántica no filtra campos ocultos ni colecciones sin permiso |
 | RF-28 | Importar .xlsx y .xls | Probar ambos formatos |
-| RIA-02 | Embedding de la consulta en runtime | La latencia del proveedor suma al tiempo de búsqueda |
+| RIA-02 | Embedding de la consulta en runtime | La latencia del proveedor suma al tiempo de búsqueda (ojo: en la matriz ISO, RIA-02 es otra cosa; la búsqueda semántica está "Fuera del núcleo") |
+| RNF-14 | Respaldo periódico y **restauración probada** (exigible) | E6: pg_dump → R2 programado y restauración completa medida |
+| RF-42/43 | Búsqueda por atributos con tesauro jerárquico y filtros combinados | E8: CTE recursiva + FTS + paginación bajo carga |
+| RF-48/49 | Exportar a Excel y PDF respetando la visibilidad | E8: RSS pico con 20 000 piezas en 512 MB |
+| RF-10, RNF-12 | Varias fotos por pieza en almacenamiento de objetos | E9: subida prefirmada vs por Worker, miniaturas, cuota de R2 (fotos < 10 GB, P-07) |
 
 ## Reglas de trabajo
 
@@ -45,7 +50,7 @@ Datos del museo: sin personal de TI, 3 a 7 usuarios reales (se prueba con 10 con
 - `GET /health` **no toca la BD**.
 - La importación escribe **por lotes o con `COPY`, nunca fila por fila**. Las columnas sin destino van a JSONB.
 - Cloud Run: `min-instances=0`, `max-instances` de 1 a 2, región co-ubicada con la BD y compresión activa.
-- **Decisiones del arquitecto** (en `DECISIONS.md` con 2 o 3 opciones, tradeoffs y evidencia; **el agente no elige**): proveedor de embeddings, BD alternativa, servicio vectorial, columnas a excluir y patrón de segundo plano en Cloud Run. Las decisiones de implementación del lab las toma el agente y deja una línea en `DECISIONS.md`.
+- **Decisiones del arquitecto** (en `DECISIONS.md` con 2 o 3 opciones, tradeoffs y evidencia; **el agente no elige**): umbral de RNF-04 (D-08), proveedor de embeddings, BD alternativa, servicio vectorial y patrón de segundo plano en Cloud Run. Las decisiones de implementación del lab las toma el agente y deja una línea en `DECISIONS.md`.
 - **Pasos humanos** en `HUMAN_STEPS.md`: ordenados, con la ruta de consola, el valor a devolver y cómo verificar. Si un paso humano bloquea, se avisa y se sigue con lo que no dependa de él.
 - **Resultados** en `results/RESULTS.md` (una tabla por experimento y una matriz final), con los datos crudos en `results/raw/*.csv`. Cada número lleva fecha, región, configuración y comando.
 - Las latencias y cargas de punta a punta se corren **desde la máquina del arquitecto en Lima** (San Isidro, AS265691).
@@ -55,25 +60,30 @@ Datos del museo: sin personal de TI, 3 a 7 usuarios reales (se prueba con 10 con
 
 ## Reglas de datos (RNF-18, Ley 29733)
 
-- El Excel real vive **solo** en `data/private/`, que está en `.gitignore` igual que `*.xlsx`, `*.xls` y `.env`. **Nunca se commitea.**
+- El Excel real vive **solo** en `data/private/`, que está en `.gitignore` igual que `*.xlsx`, `*.xls` y `.env*`. **Nunca se commitea.**
 - **El propio agente es un proveedor externo**: lo que imprime en consola sale de la máquina. Para inspeccionar el Excel se usa `tools/profile-excel`, que solo muestra encabezados, tipos inferidos, tasa de llenado, cardinalidad y **máscaras de formato** (`AAA-9999`). Nunca muestra valores de texto libre ni nombres.
-- No se envía nada a embeddings, Groq ni otro proveedor hasta que el arquitecto apruebe la lista de columnas a excluir o anonimizar.
-- El dataset sintético de 20 000 piezas se genera a partir de los datos **ya anonimizados**.
-- El texto que se embebe usa solo campos descriptivos visibles para el rol de consulta. Quedan fuera los donantes, las condiciones de comodato y la valorización.
-- Secretos: solo en `.env` (local) o en el gestor del proveedor. `.env.example` lleva las claves vacías. **No se imprime `.env`.**
+- **Nada real sale de la máquina** (D-01 replanteada, 2026-10-08). Todo lo que va a la nube (BD, runtimes, embeddings, servicio vectorial) sale de `tools/synth`: datos 100 % sintéticos generados a partir de las estadísticas del perfil. La fidelidad se mide con `tools/compare-profile`.
+- El perfil público (`tools/fixtures/*.profile.json`, sin máscaras de columnas sensibles ni conteos de señales) sí se commitea.
+- Las fotos de H7 son la única excepción posible: van a R2 privado y solo con la aprobación del arquitecto (alternativa: `--synthetic`).
+- El texto que se embebe usa solo campos descriptivos visibles para el rol de consulta (`EMBED_FIELDS` en `api/src/import/mapping.ts`).
+- Secretos: solo en `.env` (nube), `.env.local` (local) o el gestor del proveedor. `.env.example` lleva las claves vacías. **No se imprime `.env`**: `tools/src/env-init.ts` y `infra/runtime-env.mjs` lo leen sin mostrar valores.
 
 ## Mapa del repo
 
 ```
 AGENTS.md / CLAUDE.md   contexto persistente
-PLAN.md                 plan por experimento, orden y dependencias
+PLAN.md                 plan por experimento: comandos, criterios, orden y reglas de medición
 HUMAN_STEPS.md          checklist del arquitecto
-DECISIONS.md            decisiones abiertas (arquitecto) y de implementación (agente)
-api/                    app Node única + Dockerfile (E1, E2, E3)
-worker/                 Cloudflare Worker de medios (E4)
-tools/                  perfilado, anonimización y generación sintética del Excel
-bench/                  scripts de medición desde Lima
-infra/                  scripts gcloud/Render/Cloudflare, función de corte de billing (E5)
-results/RESULTS.md      tablas y matriz final; results/raw/*.csv con datos crudos
-data/private/           Excel y fotos reales (ignorado por git)
+DECISIONS.md            decisiones abiertas (arquitecto), cerradas, hallazgos para el producto y decisiones del agente
+docker-compose.yml      Postgres 17 + pgvector local (5433) y BD de restauración (5434, perfil "restore")
+api/                    app Node única + Dockerfile (E1, E2, E3, E8, E9) · migrations/ en SQL plano
+worker/                 Cloudflare Worker de medios (E4, E9)
+tools/                  perfilado, comparación de perfiles, generación sintética, env-init · fixtures/ perfil público
+bench/                  mediciones desde Lima (preflight, latency, load, cold, import, resilience, db, egress,
+                        storage, export, media, neon-usage, cloudrun-usage, report) · lib/ común
+infra/                  gcp/, render/, cloudflare/, billing-killswitch/ (E5, no se activa sin orden), backup/ (E6)
+internals/              ERS y catálogo de requisitos (ignorado por git)
+results/RESULTS.md      tablas y matriz final; results/raw/*.csv datos crudos; results/raw/runs/*.json contexto
+data/private/           Excel, perfil y fotos reales (ignorado por git)
+data/synth/             datasets sintéticos generados (ignorado por git; se regeneran con tools/synth)
 ```
