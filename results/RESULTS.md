@@ -2,7 +2,7 @@
 
 Cada número lleva fecha, origen, región, configuración y comando. Los datos crudos están en `results/raw/` (una fila por muestra) y el contexto de cada corrida en `results/raw/runs/<run_id>.json`. Las tablas se generan con `npx tsx bench/report.ts <csv> --by ...`. Las cifras de capa gratuita citan la URL oficial y la fecha de consulta.
 
-RNF-04 se evalúa contra **3 s y 5 s** mientras D-08 siga abierta.
+RNF-04 se evalúa contra **5 s** (D-08, cerrada el 2026-10-08). La columna de 3 s se conserva como dato.
 
 ## E0: RTT desde Lima a regiones candidatas (insumo de D-06)
 
@@ -69,32 +69,32 @@ Es la misma imagen que irá a la nube, sobre el Postgres local. Insumo para D-05
 
 Lectura: con bge-m3 (1 024 dims) los vectores serían ~4×. Purgar staging y archivos libera ~85 MB. Neon Free: 1 GB por proyecto (<https://neon.com/pricing>, 2026-10-08); Supabase Free: 500 MB (<https://supabase.com/pricing>, 2026-10-08). La cifra que vale es el *logical size* de Neon (`bench/neon-usage.ts`).
 
-## E1: Runtime (Render Free; Cloud Run descartado por D-10)
-_Pendiente (pasos 2, 3, 5 y 6 de `HUMAN_STEPS.md`)._
+## E1: Runtime (Render Free, y Vercel Hobby si P-05 = A; Cloud Run descartado por D-10)
+_Pendiente (pasos 4 a 7 de `HUMAN_STEPS.md`)._
 
 ## E2: PostgreSQL (Neon)
-_Pendiente (paso 2)._
+_Pendiente. Proyecto creado el 2026-10-08: PostgreSQL 18.6, sin tarjeta._
 
 ## E3: Búsqueda semántica (pgvector + Workers AI)
 _Pendiente (paso 4)._
 
-## E4: Worker de medios
-_Pendiente (paso 4)._
+## E4: Worker de medios (origen B2, D-12)
+_Pendiente (A0, pasos 4 y 4b)._
 
 ## E5: Guardarraíles de costo
-_No aplica (D-10): sin Cloud Run no queda ningún servicio que cobre por exceso salvo R2 por encima de 10 GB (P-02). Los consumos se proyectan en E7._
+_No aplica (D-10). R2 quedó descartado porque pidió tarjeta (D-12). El único riesgo de cobro que queda es B2 por encima de sus franquicias, que se acota con Caps & Alerts y se verifica en el alta. Los consumos se proyectan en E7._
 
 ## E6: Respaldo y restauración (RNF-14)
-_Pendiente en la nube (pasos 4 y 5). En local: PASA (ver arriba)._
+_Pendiente en la nube, con destino B2 (A0, pasos 4b y 6). En local: PASA (ver arriba)._
 
 ## E7: Cuotas de BD y egress
-_Pendiente (paso 2)._
+_Pendiente (paso 6)._
 
 ## E8: Exportación y búsqueda por atributos
 _Pendiente (E1 desplegado)._
 
-## E9: Subida de fotos
-_Pendiente (paso 4)._
+## E9: Subida de fotos (B2)
+_Pendiente (A0, pasos 4 y 4b)._
 
 ## Matriz final (requisito × pieza del stack)
 _Se llena al cerrar E1 a E9. Una fila por requisito exigible (RNF-04, RNF-05, RNF-19, RNF-13, RNF-14, RNF-08/RF-57, RF-28, RF-42/43, RF-48/49, RF-10) y una columna por pieza del stack propuesto (`DECISIONS.md`). Cada celda lleva un número medido o una cita oficial con fecha, y ✓/✗ contra el umbral. Las alternativas descartadas se citan en `DECISIONS.md` con el motivo._

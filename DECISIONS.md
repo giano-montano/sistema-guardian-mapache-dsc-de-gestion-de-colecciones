@@ -4,60 +4,115 @@ Las cifras de capas gratuitas citan la URL oficial y la fecha de consulta. Si al
 
 ## Stack propuesto (2026-10-08): por descarte
 
-Cloud Run quedó **descartado por el arquitecto** (D-10). Con eso, cada pieza se resuelve por descarte contra filtros duros: costo cero **sin tarjeta ni exposición a cobros**, los requisitos exigibles y RNF-18. El lab ya no compara runtimes: **verifica** que el stack cumple y mide las condiciones que lo reabrirían.
+Cloud Run quedó **descartado por el arquitecto** (D-10). Con eso, cada pieza se resuelve por descarte contra filtros duros: costo cero **sin tarjeta ni exposición a cobros**, los requisitos exigibles y RNF-18. El lab **verifica** que el stack cumple y mide las condiciones que lo reabrirían.
+
+**Cambios del 2026-10-08 (tarde):** R2 pidió tarjeta y se **reabrió el almacenamiento de objetos** (D-12: Backblaze B2). Vercel no estaba en el primer descarte y sí pasa los filtros técnicos, así que el **runtime vuelve a estar abierto** (D-11: Render vs Vercel) hasta que el arquitecto resuelva P-05. D-08 quedó cerrada en **5 s**.
 
 | Pieza | Elegido | Descartados y por qué | Lo reabre (lo mide el lab) |
 |---|---|---|---|
-| Runtime de la API | **Render Free**, Virginia, 1 servicio (D-10) | Cloud Run: exige facturación con tarjeta y deja expuesto a cobros (D-10). Fly.io: *"New organizations don't have a free tier"* (<https://docs.fly.io/about/pricing>). Railway Free: US$ 1/mes de crédito, y 512 MB 24/7 cuestan ≈ US$ 5 solo de RAM (<https://railway.com/pricing>). Koyeb: sin instancia de cómputo gratuita en su tabla (<https://www.koyeb.com/pricing>). Cloudflare Workers: 10 ms de CPU por request en Free (<https://developers.cloudflare.com/workers/platform/limits/>), y el scrypt del login y el parseo del Excel no caben. Todo consultado el 2026-10-08 | E1: p95 de `by-code` > umbral (D-08) en caliente o durante una importación con `worker_thread` |
+| Runtime de la API | **Abierta (D-11): Render Free o Vercel Hobby**, ambos en el este de EE. UU. | Cloud Run: exige facturación con tarjeta y deja expuesto a cobros (D-10). Fly.io: *"New organizations don't have a free tier"* (<https://docs.fly.io/about/pricing>). Railway Free: US$ 1/mes de crédito, y 512 MB 24/7 cuestan ≈ US$ 5 solo de RAM (<https://railway.com/pricing>). Koyeb: sin instancia de cómputo gratuita en su tabla (<https://www.koyeb.com/pricing>). Cloudflare Workers: 10 ms de CPU por request en Free (<https://developers.cloudflare.com/workers/platform/limits/>), y el scrypt del login y el parseo del Excel no caben. Todo consultado el 2026-10-08 | P-05 decide si Vercel sigue. Si sigue, E1 mide los dos. Si no, E1 verifica Render: p95 de `by-code` < 5 s en caliente y durante una importación |
 | PostgreSQL | **Neon Free**, `aws-us-east-1` (D-03) | Supabase Free: se pausa tras 1 semana sin actividad y se reactiva a mano, 500 MB, sin respaldos, pooler sin prepared statements. Aiven Free: puede cambiar de nube o región cuando quiera. Render Postgres Free: expira a los 30 días. Fuentes en D-03 | E2: si el frío de Neon, sumado al resto, pasa el umbral. Solo entonces se corre E2b con Supabase |
 | Búsqueda vectorial | **pgvector en Neon** (D-04) | Un servicio aparte suma una cuenta, una sincronización y un segundo filtro de permisos (RNF-08/RF-57), y cada candidato tiene su propio límite (D-04). Con 20 000 vectores, pgvector sobra | E7: si la BD con vectores no cabe en 1 GB. Mitigación previa: `halfvec` (la mitad del espacio) |
 | Embeddings | **Cloudflare Workers AI**, `@cf/baai/bge-m3` (D-02) | Gemini Free: *"Used to improve our products: Yes"*, choca con RNF-18. Jina: cuota gratuita de una sola vez, no mensual. Fuentes en D-02 | E3: si la latencia del embedding de la consulta hace pasar el umbral |
-| Objetos | **R2** (cerrada) | — | **P-02**: si activar R2 exige tarjeta |
-| Medios (D2) | Worker de Cloudflare con JWT (cerrada) | — | E4: los 7 casos negativos y la CPU por invocación (10 ms) |
-| Segundo plano | **`worker_thread` dentro del proceso de Render**: parseo fuera del event loop, bloques con *lease* y reanudación al arrancar (D-05) | Render Free no tiene background workers ni cron jobs (*"Other service types don't support Free instances"*, <https://render.com/docs/free>, 2026-10-08). Los patrones de Cloud Run desaparecen con D-10 | E1: RNF-05 durante la importación y RNF-19 al matar la instancia |
-| Mantener viva la API | **Cron Trigger del mismo Worker de medios** → `GET /health` de Render cada 10 min, de lunes a sábado de 07:00 a 19:00 en Lima | Cron de GitHub Actions: en un repo privado, ~3 900 corridas al mes gastan buena parte de los 2 000 min gratis (<https://docs.github.com/en/billing/concepts/product-billing/github-actions>, 2026-10-08), y su hora de ejecución no es puntual | E1: con el cron activo, `cold.ts` no debe ver instancias nuevas dentro de la ventana |
+| Objetos | **Backblaze B2**, región US East (Reston, Virginia), buckets privados (D-12, cerrada por descarte; falta tu visto bueno) | R2: **pidió tarjeta al activarlo** (lo observó el arquitecto el 2026-10-08). Vercel Blob Hobby: 1 GB (<https://vercel.com/docs/vercel-blob/usage-and-pricing>). Supabase Storage Free: 1 GB y pausa semanal (<https://supabase.com/pricing>). S3, GCS y Azure: exigen tarjeta. Consultado el 2026-10-08 | Paso B2: si el alta pide tarjeta, o si al pasar de 10 GB sin tarjeta B2 cobra en vez de bloquear |
+| Medios (D2) | Worker de Cloudflare con JWT (cerrada). **Cambia el origen**: el Worker firma con S3 (`aws4fetch`) contra B2 en vez de usar el binding de R2 | — | E4: los 7 casos negativos y la CPU por invocación (10 ms, ahora con la firma SigV4 incluida) |
+| Segundo plano | **Render:** `worker_thread` dentro del proceso: parseo fuera del event loop, bloques con *lease* y reanudación al arrancar (D-05). **Vercel:** dentro del request (1 vCPU, hasta 300 s), con *lease* y reanudación en el siguiente request | Render Free no tiene background workers ni cron jobs (*"Other service types don't support Free instances"*, <https://render.com/docs/free>, 2026-10-08). Los patrones de Cloud Run desaparecen con D-10 | E1: RNF-05 durante la importación y RNF-19 al matar la instancia |
+| Mantener viva la API | **Solo con Render:** Cron Trigger del mismo Worker de medios → `GET /health` cada 10 min, de lunes a sábado de 07:00 a 19:00 en Lima (P-03 confirmada). Vercel no lo necesita: no tiene un spin-up de un minuto | Cron de GitHub Actions: en un repo privado, ~3 900 corridas al mes gastan buena parte de los 2 000 min gratis (<https://docs.github.com/en/billing/concepts/product-billing/github-actions>, 2026-10-08), y su hora de ejecución no es puntual | E1: con el cron activo, `cold.ts` no debe ver instancias nuevas dentro de la ventana |
 | Neon despierto | **Sin keep-alive**: escala a cero a los 5 min y eso no se puede desactivar | Tenerlo despierto 24/7 con 0,25 CU consume ≈ 186 CU-h/mes, y el plan da **100 CU-h** (<https://neon.com/pricing>, 2026-10-08). Por eso el keep-alive de Render **no toca la BD** | E2: el frío de Neon (`dbconn`) se suma al primer request de cada sesión |
-| Respaldo (RNF-14) | **GitHub Actions** diario: `pg_dump` → R2 (bucket privado aparte) | Render no tiene cron gratis y un Worker no puede correr `pg_dump` | E6: restauración completa medida desde el dump de la nube |
+| Respaldo (RNF-14) | **GitHub Actions** diario: `pg_dump` → B2 (bucket privado aparte, con regla de ciclo de vida para la retención) | Render no tiene cron gratis, el cron de Vercel Hobby no puede correr `pg_dump` y un Worker tampoco | E6: restauración completa medida desde el dump de la nube |
 | LLM y frontend | Groq; estático en Cloudflare (fuera del lab) | — | — |
 
 ### Estrategias operativas y su riesgo (son riesgos, nunca garantías)
 
 | Estrategia | Cuota que consume | Riesgo |
 |---|---|---|
-| Keep-alive de Render en el horario del museo | ≈ 312 h/mes de las **750 h gratis por workspace** (*"Render grants 750 Free instance hours to each workspace per calendar month"*, <https://render.com/docs/free>, 2026-10-08), más 15 min de cola por día. Usa 1 de los 5 Cron Triggers de la cuenta | Render no prohíbe ni avala los pings. *"Render might restart a Free web service at any time"*. Fuera de la ventana, el primer acceso tarda *"about one minute"*. Un segundo servicio Free en el mismo workspace comparte las 750 h |
+| Keep-alive de Render en el horario del museo (solo si D-11 = Render) | ≈ 312 h/mes de las **750 h gratis por workspace** (*"Render grants 750 Free instance hours to each workspace per calendar month"*, <https://render.com/docs/free>, 2026-10-08), más 15 min de cola por día. Usa 1 de los 5 Cron Triggers de la cuenta | Render no prohíbe ni avala los pings. *"Render might restart a Free web service at any time"*. Fuera de la ventana, el primer acceso tarda *"about one minute"*. Un segundo servicio Free en el mismo workspace comparte las 750 h |
 | Neon escala a cero | 100 CU-h/mes por proyecto. Con uso en horario, el peor caso es ~12 h × 26 días × 0,25 CU ≈ 78 CU-h | Si se agota, la BD queda suspendida hasta el mes siguiente. Se verifica con `bench/neon-usage.ts` después de E1 |
 | Ancho de banda de Render | 5 GB/mes en Hobby | **Sin medio de pago, Render suspende los servicios hasta el mes siguiente** en vez de cobrar. Para RNF-13 es mejor que un cobro, pero es una caída. E7 lo proyecta |
 | Respaldo por GitHub Actions | ~2 min/día ≈ 60 de los 2 000 min/mes de un repo privado | El cron de GitHub puede retrasarse. El respaldo depende de la cuenta dueña del repo (P-01) |
 | Embeddings en Workers AI | Reindexar 20 000 piezas ≈ 0,92 M tokens ≈ 990 de las **10 000 neuronas/día** (bge-m3: 1 075 neuronas por M de tokens) | Al pasarse, *"further operations will fail with an error"*: falla, no cobra (<https://developers.cloudflare.com/workers-ai/platform/pricing/>, 2026-10-08) |
-| Fotos en R2 | 10 GB-mes gratis. Fotos < 10 GB (P-07) más dumps de ~20 MB | Por encima de 10 GB **se cobra** (<https://developers.cloudflare.com/r2/pricing/>, 2026-10-08). Ver P-02 |
+| Fotos y respaldos en B2 | **10 GB gratis** (*"The first 10GB is always free"*); egress gratis hasta 3× el almacenamiento promedio y **gratis hacia Cloudflare** (socio de egress); las llamadas de clase A, B y C son gratis y las de clase D tienen 2 500 gratis por día (<https://www.backblaze.com/cloud-storage/pricing>, 2026-10-08). Las fotos (< 10 GB, P-07), las miniaturas y los dumps comparten esos 10 GB | Sin topes, *"unlimited charges can accrue"*. Los topes (Caps & Alerts) cubren almacenamiento y clases A, B y C, **no la clase D** (<https://www.backblaze.com/docs/en/cloud-storage-data-caps-and-alerts>, 2026-10-08). **No está documentado qué pasa al pasarse sin tarjeta**: se verifica en el alta (paso B2). P-06 dice si las fotos caben |
 
-## Preguntas que no puedo cerrar yo (personas o institución)
+## Preguntas de personas o institución
 
-| ID | Pregunta | Por qué importa | Mi propuesta por defecto |
+| ID | Pregunta | Respuesta del arquitecto (2026-10-08) | Qué cambia |
 |---|---|---|---|
-| P-01 | ¿**A nombre de quién** quedan las cuentas de producción (Render, Neon, Cloudflare, GitHub) y quién recibe los correos de aviso? | Sin personal de TI, los avisos de suspensión (cuota de Neon, ancho de banda de Render) y el respaldo dependen de que alguien los lea. Al terminar el curso, alguien tiene que heredar las cuentas | Un correo institucional del museo como dueño y el grupo como colaborador. **No afecta al lab**, que usa tus cuentas |
-| P-02 | Si Cloudflare **pide tarjeta para activar R2**, ¿quién la pone? | Es la misma objeción que descartó Cloud Run, aunque aquí el riesgo es acotado: el egress es gratis y el almacenamiento solo crece con las fotos (< 10 GB). La doc oficial no lo aclara y varias guías de terceros dicen que sí la pide | Si la pide y nadie del museo puede ponerla, se reabre "objetos en R2", que es una decisión cerrada y te toca a ti. Candidato a verificar: Backblaze B2 |
-| P-03 | ¿En qué **horario** usa el personal el sistema? | Define la ventana del keep-alive. Fuera de ella, el primer acceso tarda ~1 min | Lunes a sábado de 07:00 a 19:00 (Lima). Se cambia en una línea de `worker/wrangler.jsonc` |
-| P-04 | D-08: ¿vale **3 s (ERS v2) o 5 s (catálogo)**? | Es un acuerdo del grupo sobre qué documento manda | Solo hay que cerrarla si el p95 medido cae **entre 3 y 5 s**. Por debajo de 3 s, la pregunta desaparece |
+| P-01 | ¿A nombre de quién quedan las cuentas de producción y quién lee los avisos? | **Cuentas institucionales del museo** (del jefe del museo y de sus colaboradores), configuradas **en vivo con ellos**. Solo en el peor caso, cuentas del arquitecto (una que no use como dev). El respaldo depende de que alguien lea los avisos, y eso **se documenta** | El producto necesita un **runbook de aprovisionamiento** repetible (los scripts de `infra/` son la base) y una lista de quién recibe cada aviso (fallo del respaldo en GitHub, cuota de Neon, ancho de banda o pausa del runtime, topes de B2). Pesa en P-05: Vercel Hobby no tiene colaboración en equipo |
+| P-02 | Si R2 pide tarjeta, ¿quién la pone? | **R2 pidió tarjeta. Se reabre el almacenamiento de objetos** | D-12: B2 por descarte |
+| P-03 | Horario del personal | **El propuesto**: lunes a sábado de 07:00 a 19:00 (Lima) | La ventana del keep-alive queda como está (solo aplica con Render) |
+| P-04 | ¿3 s o 5 s? | **5 s** | D-08 cerrada. **Hay que corregir la ERS v2 (§3.2.1)**, que dice 3 s: es tarea del grupo |
+| P-05 | **Vercel Hobby es *"non-commercial personal use only"*** y no tiene colaboración en equipo. ¿Lo aceptan para un sistema institucional del museo? | **Pendiente** | Decide D-11. Ver el detalle abajo |
+| P-06 | ¿Cuánto pesan **hoy** las fotos reales (P-07 dice < 10 GB) y cuánto crecen por año? | **Pendiente** | Fotos + miniaturas + dumps tienen que caber en los 10 GB de B2. Si las fotos se acercan a 10 GB, no queda margen y hay que separar los respaldos o reducir las fotos (por ejemplo, guardar una versión de consulta comprimida) |
 
 ## Decisiones del arquitecto
 
 | ID | Decisión | Estado |
 |---|---|---|
 | D-10 | Cloud Run fuera del lab y del stack | **Cerrada por el arquitecto** (2026-10-08) |
+| D-08 | Umbral de RNF-04 | **Cerrada por el arquitecto: 5 s** (2026-10-08) |
+| D-11 | Runtime: Render Free vs Vercel Hobby | **Abierta**: depende de P-05 (institucional) y, si Vercel sigue, de E1 |
+| D-12 | Almacenamiento de objetos (reabierta porque R2 pidió tarjeta) | **Cerrada por descarte**: Backblaze B2. Falta tu visto bueno y confirmar en el alta que no pide tarjeta |
 | D-02 | Embeddings | **Cerrada por descarte**: Workers AI. Falta tu visto bueno |
 | D-03 | BD | **Cerrada por descarte**: Neon; E2b solo si E2 la reabre. Falta tu visto bueno |
 | D-04 | Vectorial | **Cerrada por descarte**: pgvector; E3-B no se corre. Falta tu visto bueno |
-| D-05 | Segundo plano | **Cerrada por descarte**: `worker_thread` + `PARSE_IN_WORKER=1` en Render. Falta tu visto bueno |
-| D-08 | Umbral de RNF-04 | Abierta, pero solo importa si el p95 cae entre 3 y 5 s (P-04) |
+| D-05 | Segundo plano | **Cerrada por descarte** para Render: `worker_thread` + `PARSE_IN_WORKER=1`. Si D-11 = Vercel, se rehace (ver D-11). Falta tu visto bueno |
+
+### D-11: Runtime, Render Free vs Vercel Hobby (consultado el 2026-10-08)
+
+Vercel no entró en el primer descarte; fue una omisión del agente. Pasa los filtros técnicos y de costo: no pide tarjeta, y en Hobby *"you will have to wait until 30 days have passed before you can use the feature again"*, o sea que se pausa en vez de cobrar (<https://vercel.com/docs/plans/hobby>).
+
+| | Render Free | Vercel Hobby (Functions con Fluid compute) |
+|---|---|---|
+| CPU y RAM | 0,1 CPU, 512 MB | **1 vCPU, 2 GB** (<https://vercel.com/docs/functions/limitations>) |
+| Arranque en frío | Spin-up de *"about one minute"* tras 15 min sin tráfico → **keep-alive obligatorio** | Arranque en frío de función (por medir en E1). **Sin keep-alive** |
+| Cuota mensual | 750 h de instancia, 5 GB de ancho de banda | **4 h de CPU activa**, 360 GB-h de memoria provisionada, 1 M de invocaciones, 100 GB de transferencia (<https://vercel.com/docs/plans/hobby>). La espera de E/S (BD, embeddings) no cuenta como CPU activa |
+| Al pasarse | Suspende los servicios hasta el mes siguiente | Pausa la función hasta que pasen 30 días |
+| Duración y tamaño de request | Sin límite práctico | **300 s como máximo; cuerpo de 4,5 MB como máximo** (`FUNCTION_PAYLOAD_TOO_LARGE`) |
+| Región | Virginia | `iad1` (Washington D. C.) por defecto: co-ubicada con Neon `us-east-1` |
+| Segundo plano | `worker_thread` en el proceso (D-05) | Dentro del request: con 1 vCPU, la importación de 4 380 filas debería tardar pocos segundos (por medir). También existe `waitUntil` y Vercel Workflows (50 000 eventos/mes en Hobby) |
+| Despliegue | Dockerfile del repo | Sin Dockerfile: la app Hono se exporta como función. Rompe la regla de "un solo Dockerfile", pero el código de la app es el mismo |
+| **Términos** | Sin restricción de uso | ***"Hobby teams are restricted to non-commercial personal use only."*** Comercial = *"financial gain of anyone involved in any part of the production of the project, including a paid employee or consultant writing the code"* (<https://vercel.com/docs/limits/fair-use-guidelines>). Hobby **no tiene funciones de colaboración en equipo** |
+
+Qué cambia en la arquitectura si gana Vercel:
+1. Desaparece el keep-alive (y el Cron Trigger).
+2. **El Excel no puede subirse a la API** si pasa de 4,5 MB (el real de 4 380 filas pesa 2,2 MB; uno de 20 000 filas pesaría ~10 MB). Se sube con URL prefirmada a B2 y la API lo lee desde ahí. Esto revierte la decisión del agente de guardar el archivo en `import_file`.
+3. RNF-19: no hay "reanudar al arrancar". El *lease* vencido se retoma en el siguiente request de importación, o con el cron diario de Vercel Hobby.
+4. La CPU activa de 4 h/mes es la cuota que manda: hay que medir cuánta consume el login (scrypt) y la importación.
+
+**Lectura del agente:** en lo técnico, Vercel es mejor para RNF-04 y RNF-05 (10× la CPU y sin spin-up). La duda es institucional: el proyecto no es comercial *hoy* (nadie cobra por escribirlo y el museo no busca lucro con él), pero (a) "personal" choca con una cuenta institucional del museo con colaboradores (P-01), y (b) si en el futuro alguien cobra por mantenerlo, deja de calificar para Hobby y hay que pasar a Pro (de pago) o migrar. Opciones para P-05:
+- **A. Aceptar Vercel con ese riesgo documentado** (opcional: pedir confirmación por escrito a Vercel Support, como sugiere su doc). E1 mide Render y Vercel.
+- **B. Descartar Vercel por términos.** E1 solo verifica Render, como estaba.
+
+### D-12: Almacenamiento de objetos (reabierta, consultado el 2026-10-08)
+
+R2 pidió tarjeta al activarlo (observado por el arquitecto el 2026-10-08), y eso choca con el mismo criterio que descartó Cloud Run. Filtros: sin tarjeta, ≥ 10 GB (P-07), buckets privados (RF-50) y API S3 (para firmar con `aws4fetch`, que ya usan la API y los respaldos).
+
+| Opción | Sin tarjeta | Capacidad gratis | Veredicto |
+|---|---|---|---|
+| Cloudflare R2 | **No**: la pide al activarlo | 10 GB | Descartada |
+| **Backblaze B2** | Sí, según su página de alta (*"no credit card required"*, <https://www.backblaze.com/b2/sign-up.html>). Se confirma en el paso B2 | **10 GB**; egress gratis hacia Cloudflare | **Elegida por descarte** |
+| Vercel Blob (Hobby) | Sí | 1 GB | Descartada: no caben las fotos |
+| Supabase Storage (Free) | Sí | 1 GB, con pausa semanal | Descartada: no caben las fotos |
+| AWS S3, GCS, Azure Blob | No | — | Descartadas |
+
+Hechos de B2 que importan (<https://www.backblaze.com/cloud-storage/pricing>, <https://www.backblaze.com/docs/cloud-storage-create-and-manage-buckets>, <https://www.backblaze.com/docs/cloud-storage-data-regions>, consultados el 2026-10-08):
+- Los buckets **privados** no exigen nada. Los **públicos** sí piden historial de pago o un pago con tarjeta, pero RF-50 prohíbe los públicos de todos modos.
+- La región se elige **al crear la cuenta y no se puede cambiar**: hay que elegir **US East** (Reston, Virginia), co-ubicada con Neon y el runtime.
+- El egress hacia Cloudflare es gratis, así que el Worker de medios (Cloudflare) puede leer de B2 sin gastar la franquicia de 3×.
+- Hay topes diarios (Caps & Alerts) para almacenamiento y clases A, B y C, con alertas al 75 % y al 100 %. **La clase D no se puede limitar**, y no está documentado qué hace B2 al pasarse una cuenta sin tarjeta. Se verifica en el alta.
+- El texto que trajo el arquitecto de otra fuente (asistente externo) coincide en lo principal. Las cifras de arriba están verificadas en las páginas oficiales; lo que esas páginas no dicen está marcado como "por verificar".
+
+Qué cambia en el código (detalle en el handoff): la API (`api/src/routes/media.ts`), los respaldos (`infra/backup/*.ts`) y el bench (`bench/media.ts`) pasan del endpoint fijo de R2 a uno configurable (`S3_ENDPOINT`). El Worker deja el binding `MEDIA` de R2 y firma GET/PUT contra B2 con `aws4fetch`. Las miniaturas con el Images binding de Cloudflare hay que confirmarlas sin tarjeta; si no se puede, se generan en el navegador al subir.
 
 ### D-10: Cloud Run descartado (2026-10-08)
 
 Lo decidió el arquitecto. La capa gratuita de Cloud Run exige una cuenta de facturación *"Paid or Free Trial [...] active and in good standing"* (<https://docs.cloud.google.com/free/docs/free-cloud-features>, consultada el 2026-10-08) y deja expuesto a cobros por exceso. Gestionar esa cuenta con un museo sin personal de TI no es viable y choca con RNF-13. Consecuencias: D-07 (cuenta de GCP) y E5 (presupuesto y corte automático) dejan de aplicar, y H3 sale de los pasos humanos. El código de GCP (`infra/gcp/`, `infra/billing-killswitch/`, `bench/cloudrun-usage.ts` y los modos `cloud_tasks`, `cloud_run_job` y `after_response`) se queda en el repo sin usar, como evidencia de la alternativa evaluada.
 
-### D-08: Umbral de RNF-04
+### D-08: Umbral de RNF-04 (cerrada: 5 s, 2026-10-08)
 
-La ERS v2 (`internals/04.[Proyecto].ERS_MATP_Final.v2.docx`, §3.2.1) dice **"en menos de 3 segundos"**. El catálogo consolidado (`internals/Museo.CatalogoRequisitosConsolidado.vFinal.xlsx`, hoja "Requisitos no funcionales") y `AGENTS.md` dicen **5 s**. Cada tabla de E1 muestra el p95 con un ✓/✗ para los dos umbrales (`bench/lib/scenarios.ts`, `THRESHOLDS_MS`). Al cerrarlo hay que corregir el documento que quede mal.
+El arquitecto eligió **5 s**. Los veredictos de E1, E3 y E8 se dan contra 5 s. Las tablas siguen mostrando también la columna de 3 s, como dato. **Pendiente del grupo:** corregir la ERS v2 §3.2.1, que dice 3 s.
+
+Antecedente: la ERS v2 (`internals/04.[Proyecto].ERS_MATP_Final.v2.docx`, §3.2.1) dice **"en menos de 3 segundos"**. El catálogo consolidado (`internals/Museo.CatalogoRequisitosConsolidado.vFinal.xlsx`, hoja "Requisitos no funcionales") y `AGENTS.md` dicen **5 s**. Cada tabla de E1 muestra el p95 con un ✓/✗ para los dos umbrales (`bench/lib/scenarios.ts`, `THRESHOLDS_MS`). Al cerrarlo hay que corregir el documento que quede mal.
 
 ### D-02: Proveedor de embeddings (evidencia del descarte, consultado el 2026-10-08)
 
@@ -65,7 +120,7 @@ Datos que pesan: el texto a embeber de las 20 000 piezas suma ≈ **0,92 M token
 
 | Opción | Capa gratuita | Tradeoff |
 |---|---|---|
-| **A. Cloudflare Workers AI**, `@cf/baai/bge-m3` (multilingüe, 1 024 dims) | 10 000 neuronas/día; bge-m3 cuesta 1 075 neuronas por M de tokens, o sea ≈ 9 M tokens/día. Al pasarse **falla, no cobra** (<https://developers.cloudflare.com/workers-ai/platform/pricing/>, consultada el 2026-10-08) | Misma cuenta que R2 y el Worker: un proveedor menos. Cloudflare **no entrena** con el contenido (<https://developers.cloudflare.com/workers-ai/platform/privacy/>). Una reindexación completa usa ~10 % de la cuota diaria. Contras: 1 024 dims fijas; medido en local, 256 dims ocupan 49 MB con HNSW, y 1 024 dims ≈ 4× (ver E7) |
+| **A. Cloudflare Workers AI**, `@cf/baai/bge-m3` (multilingüe, 1 024 dims) | 10 000 neuronas/día; bge-m3 cuesta 1 075 neuronas por M de tokens, o sea ≈ 9 M tokens/día. Al pasarse **falla, no cobra** (<https://developers.cloudflare.com/workers-ai/platform/pricing/>, consultada el 2026-10-08) | Misma cuenta que el Worker de medios: un proveedor menos. Cloudflare **no entrena** con el contenido (<https://developers.cloudflare.com/workers-ai/platform/privacy/>). Una reindexación completa usa ~10 % de la cuota diaria. Contras: 1 024 dims fijas; medido en local, 256 dims ocupan 49 MB con HNSW, y 1 024 dims ≈ 4× (ver E7) |
 | B. **Google Gemini API**, `gemini-embedding-2` (128–3 072 dims, Matryoshka) | Gratis en la capa gratuita (<https://ai.google.dev/gemini-api/docs/pricing>) | Dimensiones ajustables. **En la capa gratuita, Google declara "Used to improve our products: Yes"**, lo que choca con RNF-18 en cuanto haya datos reales. La capa de pago exige facturación |
 | C. **Jina AI** (`jina-embeddings-v3` o `v5-text-small`, Matryoshka hasta 32 dims) | Tokens gratis al crear la clave, pero **la página no dice cuántos**. 100 RPM / 100K TPM (<https://jina.ai/embeddings/>) | No entrena con lo que recibe. Pero la cuota gratuita parece una asignación única, no mensual: no sirve como costo cero sostenido |
 
@@ -109,7 +164,7 @@ El parseo con SheetJS bloquea el event loop: con 0,1 CPU, sacarlo del hilo princ
 
 | ID | Decisión | Fecha | Elegido |
 |---|---|---|---|
-| D-06 | Región | 2026-10-01 | **A. N. Virginia**: Neon `aws-us-east-1`, Render Virginia, R2 `enam` |
+| D-06 | Región | 2026-10-01 | **A. N. Virginia**: Neon `aws-us-east-1`, Render Virginia (o Vercel `iad1`), B2 US East |
 | D-07 | Cuenta de Google para GCP | 2026-10-08 | ~~B. Gmail personal~~ **Ya no aplica** (D-10) |
 | D-01 | Columnas del Excel a excluir o anonimizar | 2026-10-08 | **Replanteada: no aplica.** Ningún dato real sale de la máquina (ver abajo) |
 | D-09 | Alcance del lab | 2026-10-08 | E3 completo, **sin medir Groq**. Se agregan E6 (obligatorio), E7, E8 y E9. Las fotos reales suman **menos de 10 GB** (P-07). Ajustado por D-10 y D-04: E3 solo con pgvector |
@@ -141,6 +196,10 @@ La regla es co-ubicar los runtimes con la BD, no con los usuarios. Render solo o
 La capa gratuita de GCP exige una cuenta de facturación *"Paid or Free Trial [...] active and in good standing"* (<https://docs.cloud.google.com/free/docs/free-cloud-features>, consultada el 2026-10-08). Cloud Run "gratis" **exige tarjeta y deja expuesto a cobros por exceso**. Ese hecho es el que sostiene D-10.
 
 ## Hallazgos para el producto (salen del lab; no son decisiones del lab)
+
+- **Cuentas institucionales y aprovisionamiento en vivo** (P-01): el producto necesita un runbook que levante todo desde cero en las cuentas del museo, más una tabla de avisos con su destinatario (fallo del respaldo en GitHub, cuota de Neon, pausa o suspensión del runtime, topes de B2). Sin personal de TI, un aviso que nadie lee equivale a no tener respaldo.
+- **R2 pide tarjeta para activarse** aunque tenga capa gratuita (observado el 2026-10-08). Cualquier servicio "gratis" se valida en el alta real, no en la página de precios.
+- **Si el runtime es Vercel, el Excel no puede pasar por la API** (cuerpo máximo de 4,5 MB): se sube a B2 con URL prefirmada.
 
 - **El parseo de Excel debe salir del event loop** (ver D-05).
 - **Arranque con 0,1 CPU** (contenedor local con los límites de Render Free, 2026-10-08): la app arranca en 7,3 s. Solo importar `better-auth` toma 4,8 s y `pdfkit` 2,1 s (este último ya se carga de forma diferida). Ese tiempo se suma al spin-up de Render, que su doc estima en "about one minute" (<https://render.com/docs/free>). Por eso existe el keep-alive.
@@ -183,3 +242,5 @@ La capa gratuita de GCP exige una cuenta de facturación *"Paid or Free Trial [.
 - 2026-10-08: `cold.ts` baja a n=12 en **una sola tarde** que cruza el fin de la ventana del keep-alive. La diferencia esperada (~1 min contra 3 s) es de un orden de magnitud: no hace falta un IC para verla.
 - 2026-10-08: los secretos de GitHub Actions para E6 los carga `infra/backup/github-setup.sh` con `gh secret set` por stdin, sin mostrarlos. Sale un paso de consola humano.
 - 2026-10-08: fotos de E4/E9 **sintéticas por defecto** (`--synthetic`): la forma de la prueba (tokens, denegaciones, CPU, miniaturas) no depende del contenido y así no sale ninguna foto real.
+- 2026-10-08: tras D-12, el acceso a objetos pasa a un **endpoint S3 configurable** (`S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET_*`) con el mismo `aws4fetch` que ya se usaba; el Worker deja el binding de R2. Las variables `R2_*` quedan sin uso.
+- 2026-10-08: la línea anterior sobre los buckets R2 con pista `enam` queda sin efecto (D-12). En B2 la región es de la cuenta: US East.

@@ -10,9 +10,9 @@ Datos del museo: sin personal de TI, 3 a 7 usuarios reales (se prueba con 10 con
 
 ## Preguntas que el lab responde
 
-Desde el 2026-10-08 (D-10), el stack sale **por descarte** (`DECISIONS.md` § Stack propuesto): Render Free + Neon + pgvector + Workers AI + R2 + Worker de medios + keep-alive por Cron Trigger + respaldo por GitHub Actions. El lab ya no compara: **verifica** y mide lo que reabriría cada decisión.
+Desde el 2026-10-08 (D-10), el stack sale **por descarte** (`DECISIONS.md` § Stack propuesto): Neon + pgvector + Workers AI + **Backblaze B2** (D-12; R2 pidió tarjeta) + Worker de medios + respaldo por GitHub Actions. El runtime está **abierto entre Render Free y Vercel Hobby** (D-11, depende de P-05). El umbral de RNF-04 es **5 s** (D-08). El lab **verifica** y mide lo que reabriría cada decisión.
 
-1. Runtime: **Render Free** cumple RNF-04, RNF-05 y RNF-19 con `worker_thread`, y el keep-alive elimina el spin-up en el horario del museo. Cloud Run quedó descartado (D-10).
+1. Runtime: **Render Free** (con `worker_thread` y keep-alive) y, si P-05 lo permite, **Vercel Hobby** cumplen RNF-04 (5 s), RNF-05 y RNF-19. Cloud Run quedó descartado (D-10).
 2. PostgreSQL: **Neon** pasa el filtro excluyente y su frío no tumba RNF-04. Supabase (E2b) solo si eso falla.
 3. Vectorial: **pgvector** con embeddings de Workers AI respeta RNF-08/RF-57 y cabe en 1 GB. El servicio aparte (E3-B) solo si no cabe.
 4. Verificar dos piezas ya decididas: el **Worker de medios (D2)** y el **patrón de segundo plano** (`worker_thread`).
@@ -24,8 +24,8 @@ Desde el 2026-10-08 (D-10), el stack sale **por descarte** (`DECISIONS.md` § St
 - PostgreSQL. Todo proveedor debe tener **JSONB + GIN, `pg_trgm`, `unaccent`, FTS `spanish`, CTE recursivas y transacciones**. Este es un filtro excluyente. pgvector no es filtro, solo desempate.
 - El LLM es Groq y no se compara ni se mide en el lab (D-09).
 - Los embeddings vienen de un proveedor externo gratuito, nunca de un modelo dentro de la API.
-- Los objetos van en R2 (compatible con S3). La BD guarda solo referencias. Las imágenes **nunca** son públicas (RF-50).
-- D2: un Cloudflare Worker hace de proxy a R2 y valida un token HMAC/JWT emitido por la API (pieza, vigencia, permiso por colección). **No consulta la BD.**
+- Los objetos van en un almacenamiento compatible con S3: **Backblaze B2**, región US East (D-12, reabierta el 2026-10-08 porque R2 pidió tarjeta). La BD guarda solo referencias. Las imágenes **nunca** son públicas (RF-50).
+- D2: un Cloudflare Worker hace de proxy al bucket privado (B2, firmando con S3) y valida un token HMAC/JWT emitido por la API (pieza, vigencia, permiso por colección). **No consulta la BD.**
 - El frontend estático en Cloudflare queda fuera del lab.
 - Costo cero **sin tarjeta ni exposición a cobros** que el museo tenga que gestionar (por eso se descartó Cloud Run, D-10). Cada cifra de capa gratuita se cita con la **URL oficial y la fecha de consulta**. Los agregadores no valen.
 
@@ -41,20 +41,21 @@ Desde el 2026-10-08 (D-10), el stack sale **por descarte** (`DECISIONS.md` § St
 | RNF-08 / RF-57 | Autorización y visibilidad de campos en el servidor | La búsqueda semántica no filtra campos ocultos ni colecciones sin permiso |
 | RF-28 | Importar .xlsx y .xls | Probar ambos formatos |
 | RIA-02 | Embedding de la consulta en runtime | La latencia del proveedor suma al tiempo de búsqueda (ojo: en la matriz ISO, RIA-02 es otra cosa; la búsqueda semántica está "Fuera del núcleo") |
-| RNF-14 | Respaldo periódico y **restauración probada** (exigible) | E6: pg_dump → R2 programado y restauración completa medida |
+| RNF-14 | Respaldo periódico y **restauración probada** (exigible) | E6: pg_dump → B2 programado y restauración completa medida |
 | RF-42/43 | Búsqueda por atributos con tesauro jerárquico y filtros combinados | E8: CTE recursiva + FTS + paginación bajo carga |
 | RF-48/49 | Exportar a Excel y PDF respetando la visibilidad | E8: RSS pico con 20 000 piezas en 512 MB |
-| RF-10, RNF-12 | Varias fotos por pieza en almacenamiento de objetos | E9: subida prefirmada vs por Worker, miniaturas, cuota de R2 (fotos < 10 GB, P-07) |
+| RF-10, RNF-12 | Varias fotos por pieza en almacenamiento de objetos | E9: subida prefirmada vs por Worker, miniaturas, cuota de B2 (10 GB para fotos, miniaturas y dumps; P-06, P-07) |
 
 ## Reglas de trabajo
 
-- **Una sola app Node y un solo Dockerfile**, desplegados en Render. Todo lo que varía va por variables de entorno.
+- **Una sola app Node**: con Dockerfile en Render y, si D-11 lo incluye, exportada como función en Vercel. Todo lo que varía va por variables de entorno.
 - `GET /health` **no toca la BD**.
 - La importación escribe **por lotes o con `COPY`, nunca fila por fila**. Las columnas sin destino van a JSONB.
-- Render y Neon co-ubicados en N. Virginia (D-06), con compresión activa. El keep-alive pega a `/health` y **nunca despierta a Neon**.
+- Runtime, Neon y B2 co-ubicados en el este de EE. UU. (D-06), con compresión activa. El keep-alive (solo Render) pega a `/health` y **nunca despierta a Neon**.
 - **Decisiones por descarte**: si un filtro duro (costo cero sin tarjeta, requisito exigible, RNF-18) deja una sola opción, el agente la cierra en `DECISIONS.md` con la evidencia y la condición medible que la reabriría, y el arquitecto da el visto bueno. **El arquitecto decide** cuando hay empate real, cuando se reabre una decisión cerrada y en todo lo que involucre personas o la institución (preguntas P-xx en `DECISIONS.md`). Las decisiones de implementación del lab las toma el agente y deja una línea en `DECISIONS.md`.
 - **Pasos humanos** en `HUMAN_STEPS.md`: ordenados, con la ruta de consola, el valor a devolver y cómo verificar. Si un paso humano bloquea, se avisa y se sigue con lo que no dependa de él.
 - **Resultados** en `results/RESULTS.md` (una tabla por experimento y una matriz final), con los datos crudos en `results/raw/*.csv`. Cada número lleva fecha, región, configuración y comando.
+- Las cuentas del lab son del arquitecto. Las de producción serán **institucionales del museo** y se configuran en vivo con ellos (P-01): todo paso de `infra/` debe poder repetirse desde cero.
 - Las latencias y cargas de punta a punta se corren **desde la máquina del arquitecto en Lima** (San Isidro, AS265691).
 - **Pasos humanos mínimos**: lo que el agente puede hacer por CLI sin mostrar secretos (por ejemplo, `gh secret set` desde `.env`) no se le pide al arquitecto.
 - El keep-alive por cron y las prácticas "toleradas" se documentan como **riesgo**, nunca como garantía.
@@ -67,7 +68,7 @@ Desde el 2026-10-08 (D-10), el stack sale **por descarte** (`DECISIONS.md` § St
 - **El propio agente es un proveedor externo**: lo que imprime en consola sale de la máquina. Para inspeccionar el Excel se usa `tools/profile-excel`, que solo muestra encabezados, tipos inferidos, tasa de llenado, cardinalidad y **máscaras de formato** (`AAA-9999`). Nunca muestra valores de texto libre ni nombres.
 - **Nada real sale de la máquina** (D-01 replanteada, 2026-10-08). Todo lo que va a la nube (BD, runtimes, embeddings, servicio vectorial) sale de `tools/synth`: datos 100 % sintéticos generados a partir de las estadísticas del perfil. La fidelidad se mide con `tools/compare-profile`.
 - El perfil público (`tools/fixtures/*.profile.json`, sin máscaras de columnas sensibles ni conteos de señales) sí se commitea.
-- Las fotos de H7 son la única excepción posible: van a R2 privado y solo con la aprobación del arquitecto. Por defecto, `--synthetic`.
+- Las fotos de H7 son la única excepción posible: van a B2 privado y solo con la aprobación del arquitecto. Por defecto, `--synthetic`.
 - El texto que se embebe usa solo campos descriptivos visibles para el rol de consulta (`EMBED_FIELDS` en `api/src/import/mapping.ts`).
 - Secretos: solo en `.env` (nube), `.env.local` (local) o el gestor del proveedor. `.env.example` lleva las claves vacías. **No se imprime `.env`**: `tools/src/env-init.ts` y `infra/runtime-env.mjs` lo leen sin mostrar valores.
 

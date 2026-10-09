@@ -1,35 +1,38 @@
 # Plan de trabajo del laboratorio
 
-Actualizado: 2026-10-08, tras descartar Cloud Run (D-10). **[H]** = paso humano (`HUMAN_STEPS.md`), **[D]** = decisión (`DECISIONS.md`).
+Actualizado: 2026-10-08 (tarde): R2 → B2 (D-12), runtime reabierto Render vs Vercel (D-11), umbral de 5 s (D-08). **[H]** = paso humano (`HUMAN_STEPS.md`), **[D]** = decisión (`DECISIONS.md`).
 
-El lab ya no compara runtimes ni proveedores: el stack sale por descarte (`DECISIONS.md` § Stack propuesto) y aquí se **verifica** que cumple los requisitos exigibles en capas gratuitas sin tarjeta. Cada experimento dice qué número reabriría una decisión.
+El stack sale por descarte (`DECISIONS.md` § Stack propuesto) y aquí se **verifica** que cumple los requisitos exigibles en capas gratuitas sin tarjeta. La única comparación que queda es **Render vs Vercel**, y solo si P-05 = A. Cada experimento dice qué número reabriría una decisión. **Umbral de RNF-04: 5 s** (las tablas muestran 3 s como dato).
 
 ## Estado
 
 | Experimento | Qué verifica | Estado | Falta |
 |---|---|---|---|
 | F0 Base local · F1 Datos | — | ✅ Hechas (2026-10-08) | — |
-| E1 Runtime: Render Free | RNF-04, RNF-05, RNF-19, keep-alive, frío | Código y bench probados en local | Pasos 2, 3 y 5; tarde del paso 6 |
-| E2 Neon | Filtro excluyente, frío tras escalar a cero, pooler | Listo | Paso 2 |
+| A0 Adaptar a B2 (código) | API, Worker, respaldos y bench contra un endpoint S3 configurable | **Por hacer** (agente) | — |
+| A1 Adaptar a Vercel (código) | Entrada de función Hono, importación por URL prefirmada, deploy | **Por hacer** (agente), solo si P-05 = A | P-05 |
+| E1 Runtime | RNF-04, RNF-05, RNF-19, frío; keep-alive (Render) | Código y bench probados en local | Pasos 4, 4b, 6 (y 5b); tarde del paso 7 |
+| E2 Neon | Filtro excluyente, frío tras escalar a cero, pooler | Listo; Neon creado (PG 18.6, sin tarjeta) | Paso 6 (push) |
 | E3 pgvector + Workers AI | RNF-08/RF-57 en la búsqueda semántica, latencia con embedding | Listo | Paso 4 (`CLOUDFLARE_AI_TOKEN`) |
-| E4 Worker de medios | 7 casos denegados, CPU < 10 ms | Probado en local | Paso 4 |
-| E6 Respaldo (RNF-14, **exigible**) | pg_dump → R2 programado y restauración | PASA en local | Pasos 4 y 5 |
-| E7 Cuotas | 1 GB de Neon, 5 GB de Render, 100 CU-h | Adelanto local | Paso 2 |
-| E8 Exportación y atributos | RF-42/43, RF-48/49 en 512 MB | Listo | E1 desplegado |
-| E9 Subida de fotos | Prefirmada vs Worker, miniaturas, cuota de R2 | Probado en local | Paso 4 |
+| E4 Worker de medios | 7 casos denegados, CPU < 10 ms con la firma S3 | Probado en local con R2; hay que rehacerlo con B2 | A0, pasos 4 y 4b |
+| E6 Respaldo (RNF-14, **exigible**) | pg_dump → B2 programado y restauración | PASA en local | A0, pasos 4b y 6 |
+| E7 Cuotas | 1 GB de Neon, 100 CU-h, 5 GB de Render o CPU activa de Vercel, 10 GB de B2 | Adelanto local | Paso 6 |
+| E8 Exportación y atributos | RF-42/43, RF-48/49 en 512 MB (Render) o 2 GB (Vercel) | Listo | E1 desplegado |
+| E9 Subida de fotos | Prefirmada vs Worker, miniaturas, cuota de B2 | Probado en local con R2 | A0, pasos 4 y 4b |
 | ~~E5 Costo de GCP~~ | — | **No aplica** (D-10) | — |
 | ~~E2b Supabase · E3-B servicio vectorial~~ | — | Solo si E2 o E7 reabren D-03 o D-04 | — |
 
 ## Orden
 
 ```
-Paso 2 Neon ──► migrate + check-extensions ─────────┐
-Paso 3 Render + paso 5 push ──► render create/deploy ┼─► bench/setup.ts ─► preflight ─► E1 · E2 · E7 · E8
-Paso 4 Cloudflare ──► cloudflare/setup.sh (+ keep-alive) ┘                     │
-                    └─► embed-build ─► E3 · E4/E9 · E6 (+ paso 5: main)        └─► Paso 6: cold.ts una tarde (17:00–21:00)
+A0 código B2 ───────────────┐
+(A1 código Vercel, si P-05=A)┤
+Paso 6 push ──► migrate + check-extensions ──► render create/deploy (+ vercel) ──► bench/setup.ts ──► preflight ──► E1 · E2 · E7 · E8
+Paso 4 Cloudflare + 4b B2 ──► b2/setup.sh + cloudflare/setup.sh ──► embed-build ──► E3 · E4/E9 · E6 (+ paso 6: main)
+                                                                                    └─► Paso 7: cold.ts una tarde (17:00–21:00)
 ```
 
-Ruta crítica: **Neon + Render → E1.5 (búsqueda bajo importación)**. Si Cloudflare se traba por P-02 (tarjeta para R2), E1, E2, E3, E7 y E8 siguen igual: lo único que se detiene es lo que usa R2 (E4, E6 y E9).
+Ruta crítica: **A0 + push → E1.5 (búsqueda bajo importación)**. E1, E2, E3, E7 y E8 no dependen de B2: si B2 se traba, solo se detienen E4, E6 y E9.
 
 ## Reglas de medición (valen para todos los experimentos)
 
@@ -43,6 +46,7 @@ Ruta crítica: **Neon + Render → E1.5 (búsqueda bajo importación)**. Si Clou
 8. **Después de cada importación de prueba se deshace el lote** (rollback de lab), para que todas las corridas midan sobre la misma base de 20 000 piezas.
 9. **Cada cifra de capa gratuita lleva URL oficial y fecha.** Las de este plan son del 2026-10-08.
 10. **Mediciones calientes dentro de la ventana del keep-alive** (lunes a sábado, 07:00–19:00 en Lima), o con un request de calentamiento descartado.
+11. **Con dos runtimes (P-05 = A), intercalados** (Render, Vercel, Vercel, Render…) y el mismo commit en ambos, para que la variación de la red caiga pareja.
 
 ## Datasets (F1)
 
@@ -54,14 +58,14 @@ Ruta crítica: **Neon + Render → E1.5 (búsqueda bajo importación)**. Si Clou
 
 Fidelidad: `npm run profile-excel -w tools -- data/synth/matp-4380.xlsx --sheet Inventario --json data/synth/matp-4380.profile.json` y luego `npm run compare-profile -w tools -- data/private/profile.json data/synth/matp-4380.profile.json`. Sin el Excel real, el perfil público está en `tools/fixtures/`.
 
-## E1: Runtime (Render Free)
+## E1: Runtime (Render Free; y Vercel Hobby si P-05 = A)
 
 Despliegue: `bash infra/render/create.sh` (una vez) y `bash infra/render/deploy.sh`. Siembra: `npx tsx bench/setup.ts --target render --file data/synth/matp-20000.xlsx`. Render queda con `IMPORT_MODE=worker_thread` y `PARSE_IN_WORKER=1` (D-05).
 
 | Paso | Comando | Qué decide |
 |---|---|---|
 | 1. Preflight | `npx tsx bench/preflight.ts --targets render` | Nada se mide si falla |
-| 2. Caliente | `npx tsx bench/latency.ts --targets render --scenario by-code --n 300 --warmup 30` (y `by-code-variant`, `by-code-miss`, `list`, `ficha`) | **RNF-04**: p95 contra 3 s y 5 s (D-08) |
+| 2. Caliente | `npx tsx bench/latency.ts --targets render --scenario by-code --n 300 --warmup 30` (y `by-code-variant`, `by-code-miss`, `list`, `ficha`) | **RNF-04**: p95 < 5 s (D-08) |
 | 3. Importación por fases | `npx tsx bench/import.ts --target render --files data/synth/import-4380.xlsx,data/synth/import-4380.xls --repeat 3` | Parseo, COPY, clasificación, aplicación y RSS pico; .xlsx vs .xls (RF-28) |
 | 4. **Búsqueda bajo importación** | `npx tsx bench/load.ts --target render --clients 10 --duration 420 --import data/synth/import-4380.xlsx --import-at 60` | **RNF-05**: p95 por fase de la importación. Reabre D-05 si falla |
 | 5. CPU del login | Sale del paso 4 (`cpu` en el `Server-Timing` del login) y `npx tsx bench/latency.ts --targets render --scenario ficha --user bench-consulta-01@lab.local` | Costo de scrypt con 0,1 CPU |
@@ -70,7 +74,9 @@ Despliegue: `bash infra/render/create.sh` (una vez) y `bash infra/render/deploy.
 
 Línea base opcional (no decide nada: el adelanto local ya mostró 13,7 s): `PARSE_IN_WORKER=0` en `.env`, redesplegar y repetir el paso 4 con `--mode inline`.
 
-**Criterios:** RNF-04 se cumple si el p95 de `by-code` < umbral en caliente con 20 000 piezas; RNF-05, si también se cumple **durante cada fase** de la importación con 10 clientes; RNF-19, si `final_invariants_ok=1` y `after_crash_invariants_ok=1`.
+Con Vercel (P-05 = A), cada paso con `--targets render,vercel`. Además: CPU activa por login y por importación (cuota de 4 h/mes), y una importación de 20 000 filas (que sigue dentro de los 300 s). En el paso 6, la reanudación se dispara en el siguiente request, no al arrancar.
+
+**Criterios:** RNF-04 se cumple si el p95 de `by-code` < 5 s en caliente con 20 000 piezas; RNF-05, si también se cumple **durante cada fase** de la importación con 10 clientes; RNF-19, si `final_invariants_ok=1` y `after_crash_invariants_ok=1`.
 
 ## E2: Neon
 
@@ -97,21 +103,22 @@ Línea base opcional (no decide nada: el adelanto local ya mostró 13,7 s): `PAR
 
 `npx tsx bench/media.ts --target render --synthetic 50 --thumb` (con fotos reales: `--photos data/private/photos --n 50`, opcional H7)
 
-- E9: subida por URL prefirmada vs por el Worker; miniatura en el Worker (Images binding: cada imagen+parámetros cuenta 1 de las 5 000 transformaciones/mes gratis, así que **una migración de más de 5 000 fotos no cabe en un mes**; la alternativa es generar las miniaturas en el cliente o con un script local).
+- E9: subida por URL prefirmada a B2 vs por el Worker; miniatura en el Worker si el Images binding se activa sin tarjeta (paso 4.5; cada imagen+parámetros cuenta 1 de las 5 000 transformaciones/mes gratis, así que **una migración de más de 5 000 fotos no cabe en un mes**). Si no, miniaturas en el navegador o con un script local.
 - E4: latencia de lectura desde Lima (primera y caliente) y **7 casos que deben denegarse** (sin token, firma alterada, vencido, otra pieza, alcance de escritura, `alg:none` y S3 sin firma).
 - CPU por invocación frente a los 10 ms de Free: Cloudflare → Workers → mapache-lab-media → Observability (o `npx wrangler tail`). Ahí también se ven los logs del keep-alive.
-- Bucket sin acceso público: `infra/cloudflare/setup.sh` imprime el estado de `r2.dev` y los dominios.
+- Bucket sin acceso público: `infra/b2/setup.sh` crea los buckets como `allPrivate` e imprime su tipo. El caso "S3 sin firma" pega directo a B2.
 
 ## E6: Respaldo y restauración (RNF-14, exigible)
 
-1. `npx tsx infra/backup/backup.ts` (pg_dump desde Neon → R2).
+1. `npx tsx infra/backup/backup.ts` (pg_dump desde Neon → B2).
 2. `npx tsx infra/backup/restore-test.ts --latest` (restauración completa en una BD vacía local, con verificación).
 3. Programado: `bash infra/backup/github-setup.sh` (secretos) + workflow en `main` (paso 5) → Actions → `backup-postgres` → **Run workflow** → verde → `restore-test.ts --latest` sobre ese dump.
 
 ## E7: Cuotas de BD y egress
 
 - Almacenamiento: `npx tsx bench/storage.ts --target render --label base-20k`, después `POST /lab/staging/purge` y `--label sin-staging`, y luego `--label con-embeddings`. Contra 1 GB de Neon.
-- Egress: `npx tsx bench/egress.ts --target render --n 30`. Proyecta un mes con `bench/usage-model.json` (7 usuarios, 22 días; editable) frente a Render (5 GB) y Neon (5 GB).
+- Egress: `npx tsx bench/egress.ts --target render --n 30`. Proyecta un mes con `bench/usage-model.json` (7 usuarios, 22 días; editable) frente a Render (5 GB), Vercel (100 GB) y Neon (5 GB).
+- B2: fotos + miniaturas + dumps (retención 7 diarios + 4 semanales ≈ 11 × 20 MB) frente a 10 GB, con el volumen real de fotos de P-06.
 - Cómputo de Neon: `bench/neon-usage.ts` (CU-h) frente a 100 CU-h/mes.
 
 Adelanto local (2026-10-08, Postgres en Docker, 20 000 piezas, vectores de 256 dims): BD de 265 MB = staging 70 + piezas 63 + vectores 49 + auditoría 41 + identificadores 19 + archivos 16. Con bge-m3 (1 024 dims), los vectores serían ≈ 4×.
