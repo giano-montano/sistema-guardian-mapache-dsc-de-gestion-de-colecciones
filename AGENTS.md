@@ -90,4 +90,5 @@ internals/              ERS y catálogo de requisitos (ignorado por git)
 results/RESULTS.md      tablas y matriz final; results/raw/*.csv datos crudos; results/raw/runs/*.json contexto
 data/private/           Excel, perfil y fotos reales (ignorado por git)
 data/synth/             datasets sintéticos generados (ignorado por git; se regeneran con tools/synth)
+docs/architecture/      informe técnico final del lab (arquitectura, infraestructura y stack) + anexos de evidencia, alternativas y cuotas
 ```
