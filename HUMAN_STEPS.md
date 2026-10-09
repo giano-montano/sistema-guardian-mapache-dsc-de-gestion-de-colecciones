@@ -25,6 +25,7 @@ Ya hechos: H1 (Excel en `data/private/`), H2 (región N. Virginia), H9 (`lab` en
 4. Avatar → **Account settings** → **API keys** → **Create new API key** → `.env` como `NEON_API_KEY`. Si solo ves claves de organización: Organization settings → API keys.
 5. Settings → General → **Project ID** → `.env` como `NEON_PROJECT_ID`.
 - **Devuélveme:** si pidió tarjeta y la versión de Postgres.
+**Agente (2026-10-08):** el proyecto quedó en `aws-us-east-2` (Ohio), no en N. Virginia. Estaba vacío, así que se recreó por API en `aws-us-east-1` (`mapache-lab-use1`); `.env` ya apunta ahí. El viejo se puede borrar desde la consola cuando quieras.
 Respuesta: No pidió tarjeta. Versión consultada vía comando SQL: PostgreSQL 18.6 (4e955f5) on aarch64-unknown-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit
 
 

@@ -4,7 +4,11 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_FILE="${ENV_FILE:-$ROOT/.env}"
 [ -f "$ENV_FILE" ] || { echo "No existe $ENV_FILE" >&2; exit 1; }
-set -a; . "$ENV_FILE"; set +a
+# Sin `source`: el script se relanza una vez con las variables de .env ya en su entorno
+# (infra/with-env.mjs). Así ningún valor pasa por el parser del shell ni por eval.
+if [ "${LAB_ENV_LOADED:-}" != "1" ]; then
+  exec node "$ROOT/infra/with-env.mjs" "$ENV_FILE" "$BASH" "$0" "$@"
+fi
 export MSYS_NO_PATHCONV=1   # Git Bash en Windows: no convertir rutas tipo /app
 need() { for v in "$@"; do [ -n "${!v:-}" ] || { echo "Falta $v en $ENV_FILE" >&2; exit 1; }; done; }
 step() { printf '\n\033[1m→ %s\033[0m\n' "$*"; }
