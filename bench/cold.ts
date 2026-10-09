@@ -1,6 +1,6 @@
 // E1.2 / E2 — arranque en frío real: un request cada --interval minutos durante horas.
 //
-//   npx tsx bench/cold.ts --targets cloudrun,render --interval 20 --count 30
+//   npx tsx bench/cold.ts --targets render --interval 20 --count 12
 //
 // Déjalo corriendo en una terminal (ver HUMAN_STEPS: evitar que Windows suspenda la máquina).
 // En cada tick, en orden aleatorio por objetivo:
@@ -14,7 +14,7 @@ import { args, opt, targetUrl } from "./lib/env.ts";
 import { request, json } from "./lib/http.ts";
 import { acquireLock, loadManifest, newRunId, origin, saveRun, sleep } from "./lib/meta.ts";
 
-const targets = opt("targets", "cloudrun,render")!.split(",");
+const targets = opt("targets", "render")!.split(",");
 const intervalMin = Number(opt("interval", "20"));
 const count = Number(opt("count", "30"));
 const m = loadManifest(opt("manifest"));

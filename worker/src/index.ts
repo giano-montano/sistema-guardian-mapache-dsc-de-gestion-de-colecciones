@@ -7,12 +7,17 @@
 //
 // Límite que importa en Free: 10 ms de CPU por invocación. La verificación HMAC con Web Crypto y el
 // streaming de R2 casi no consumen CPU; la miniatura sí, y se mide aparte (Server-Timing).
+//
+// Además, un Cron Trigger (wrangler.jsonc) hace GET a KEEPALIVE_URL (el /health de Render, que no toca
+// la BD) para que Render no apague la instancia en el horario del museo. Es una práctica tolerada:
+// se documenta como riesgo, no como garantía.
 export interface Env {
   MEDIA: R2Bucket;
   IMAGES?: ImagesBinding;
   MEDIA_TOKEN_SECRET: string;
   ALLOWED_ORIGINS?: string;
   THUMB_WIDTH?: string;
+  KEEPALIVE_URL?: string;
 }
 
 interface Claims {
@@ -137,5 +142,13 @@ export default {
       });
     }
     return deny(405, "método no permitido", cors);
+  },
+
+  async scheduled(_event: ScheduledController, env: Env): Promise<void> {
+    if (!env.KEEPALIVE_URL) return;
+    const t0 = Date.now();
+    const r = await fetch(env.KEEPALIVE_URL, { headers: { "user-agent": "mapache-keepalive" } });
+    // Queda en Observability (o `npx wrangler tail`): la instancia debe repetirse entre pings.
+    console.log(JSON.stringify({ keepalive: r.status, ms: Date.now() - t0, instance: r.headers.get("x-instance-id") }));
   },
 } satisfies ExportedHandler<Env>;

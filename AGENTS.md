@@ -10,10 +10,12 @@ Datos del museo: sin personal de TI, 3 a 7 usuarios reales (se prueba con 10 con
 
 ## Preguntas que el lab responde
 
-1. Runtime de la API: **Cloud Run (free tier) vs Render (Free)**.
-2. PostgreSQL: **Neon vs una alternativa** con un comportamiento opuesto en algo que importe (como máximo una).
-3. Vectorial: **pgvector vs un servicio vectorial aparte**.
-4. Verificar dos piezas ya decididas: el **Worker de medios (D2)** y el **patrón de segundo plano**.
+Desde el 2026-10-08 (D-10), el stack sale **por descarte** (`DECISIONS.md` § Stack propuesto): Render Free + Neon + pgvector + Workers AI + R2 + Worker de medios + keep-alive por Cron Trigger + respaldo por GitHub Actions. El lab ya no compara: **verifica** y mide lo que reabriría cada decisión.
+
+1. Runtime: **Render Free** cumple RNF-04, RNF-05 y RNF-19 con `worker_thread`, y el keep-alive elimina el spin-up en el horario del museo. Cloud Run quedó descartado (D-10).
+2. PostgreSQL: **Neon** pasa el filtro excluyente y su frío no tumba RNF-04. Supabase (E2b) solo si eso falla.
+3. Vectorial: **pgvector** con embeddings de Workers AI respeta RNF-08/RF-57 y cabe en 1 GB. El servicio aparte (E3-B) solo si no cabe.
+4. Verificar dos piezas ya decididas: el **Worker de medios (D2)** y el **patrón de segundo plano** (`worker_thread`).
 5. Verificar que los requisitos **exigibles** con impacto en la arquitectura caben en capas gratuitas: respaldo y restauración (E6), cuotas de BD y egress (E7), exportación y búsqueda por atributos (E8), subida de fotos (E9). Alcance decidido el 2026-10-08 (D-09).
 
 ## Decisiones cerradas (no se reabren; la evidencia en contra se reporta y se sigue)
@@ -25,7 +27,7 @@ Datos del museo: sin personal de TI, 3 a 7 usuarios reales (se prueba con 10 con
 - Los objetos van en R2 (compatible con S3). La BD guarda solo referencias. Las imágenes **nunca** son públicas (RF-50).
 - D2: un Cloudflare Worker hace de proxy a R2 y valida un token HMAC/JWT emitido por la API (pieza, vigencia, permiso por colección). **No consulta la BD.**
 - El frontend estático en Cloudflare queda fuera del lab.
-- Costo cero. Cada cifra de capa gratuita se cita con la **URL oficial y la fecha de consulta**. Los agregadores no valen.
+- Costo cero **sin tarjeta ni exposición a cobros** que el museo tenga que gestionar (por eso se descartó Cloud Run, D-10). Cada cifra de capa gratuita se cita con la **URL oficial y la fecha de consulta**. Los agregadores no valen.
 
 ## Requisitos que mandan
 
@@ -46,14 +48,15 @@ Datos del museo: sin personal de TI, 3 a 7 usuarios reales (se prueba con 10 con
 
 ## Reglas de trabajo
 
-- **Una sola app Node y un solo Dockerfile**, desplegados igual en Cloud Run y en Render. Todo lo que varía va por variables de entorno.
+- **Una sola app Node y un solo Dockerfile**, desplegados en Render. Todo lo que varía va por variables de entorno.
 - `GET /health` **no toca la BD**.
 - La importación escribe **por lotes o con `COPY`, nunca fila por fila**. Las columnas sin destino van a JSONB.
-- Cloud Run: `min-instances=0`, `max-instances` de 1 a 2, región co-ubicada con la BD y compresión activa.
-- **Decisiones del arquitecto** (en `DECISIONS.md` con 2 o 3 opciones, tradeoffs y evidencia; **el agente no elige**): umbral de RNF-04 (D-08), proveedor de embeddings, BD alternativa, servicio vectorial y patrón de segundo plano en Cloud Run. Las decisiones de implementación del lab las toma el agente y deja una línea en `DECISIONS.md`.
+- Render y Neon co-ubicados en N. Virginia (D-06), con compresión activa. El keep-alive pega a `/health` y **nunca despierta a Neon**.
+- **Decisiones por descarte**: si un filtro duro (costo cero sin tarjeta, requisito exigible, RNF-18) deja una sola opción, el agente la cierra en `DECISIONS.md` con la evidencia y la condición medible que la reabriría, y el arquitecto da el visto bueno. **El arquitecto decide** cuando hay empate real, cuando se reabre una decisión cerrada y en todo lo que involucre personas o la institución (preguntas P-xx en `DECISIONS.md`). Las decisiones de implementación del lab las toma el agente y deja una línea en `DECISIONS.md`.
 - **Pasos humanos** en `HUMAN_STEPS.md`: ordenados, con la ruta de consola, el valor a devolver y cómo verificar. Si un paso humano bloquea, se avisa y se sigue con lo que no dependa de él.
 - **Resultados** en `results/RESULTS.md` (una tabla por experimento y una matriz final), con los datos crudos en `results/raw/*.csv`. Cada número lleva fecha, región, configuración y comando.
 - Las latencias y cargas de punta a punta se corren **desde la máquina del arquitecto en Lima** (San Isidro, AS265691).
+- **Pasos humanos mínimos**: lo que el agente puede hacer por CLI sin mostrar secretos (por ejemplo, `gh secret set` desde `.env`) no se le pide al arquitecto.
 - El keep-alive por cron y las prácticas "toleradas" se documentan como **riesgo**, nunca como garantía.
 - Alcance mínimo: no se diseña el producto ni se elige ORM de producción. El esquema se limita a pieza, identificador, colección, lote y origen en JSONB, más lo que pidan BetterAuth y la búsqueda semántica.
 - Al cerrar un experimento se actualiza `RESULTS.md` y se resume en 3 a 5 líneas qué cambió en la decisión.
@@ -64,7 +67,7 @@ Datos del museo: sin personal de TI, 3 a 7 usuarios reales (se prueba con 10 con
 - **El propio agente es un proveedor externo**: lo que imprime en consola sale de la máquina. Para inspeccionar el Excel se usa `tools/profile-excel`, que solo muestra encabezados, tipos inferidos, tasa de llenado, cardinalidad y **máscaras de formato** (`AAA-9999`). Nunca muestra valores de texto libre ni nombres.
 - **Nada real sale de la máquina** (D-01 replanteada, 2026-10-08). Todo lo que va a la nube (BD, runtimes, embeddings, servicio vectorial) sale de `tools/synth`: datos 100 % sintéticos generados a partir de las estadísticas del perfil. La fidelidad se mide con `tools/compare-profile`.
 - El perfil público (`tools/fixtures/*.profile.json`, sin máscaras de columnas sensibles ni conteos de señales) sí se commitea.
-- Las fotos de H7 son la única excepción posible: van a R2 privado y solo con la aprobación del arquitecto (alternativa: `--synthetic`).
+- Las fotos de H7 son la única excepción posible: van a R2 privado y solo con la aprobación del arquitecto. Por defecto, `--synthetic`.
 - El texto que se embebe usa solo campos descriptivos visibles para el rol de consulta (`EMBED_FIELDS` en `api/src/import/mapping.ts`).
 - Secretos: solo en `.env` (nube), `.env.local` (local) o el gestor del proveedor. `.env.example` lleva las claves vacías. **No se imprime `.env`**: `tools/src/env-init.ts` y `infra/runtime-env.mjs` lo leen sin mostrar valores.
 
@@ -77,11 +80,11 @@ HUMAN_STEPS.md          checklist del arquitecto
 DECISIONS.md            decisiones abiertas (arquitecto), cerradas, hallazgos para el producto y decisiones del agente
 docker-compose.yml      Postgres 17 + pgvector local (5433) y BD de restauración (5434, perfil "restore")
 api/                    app Node única + Dockerfile (E1, E2, E3, E8, E9) · migrations/ en SQL plano
-worker/                 Cloudflare Worker de medios (E4, E9)
+worker/                 Cloudflare Worker de medios (E4, E9) + Cron Trigger de keep-alive de Render
 tools/                  perfilado, comparación de perfiles, generación sintética, env-init · fixtures/ perfil público
 bench/                  mediciones desde Lima (preflight, latency, load, cold, import, resilience, db, egress,
                         storage, export, media, neon-usage, cloudrun-usage, report) · lib/ común
-infra/                  gcp/, render/, cloudflare/, billing-killswitch/ (E5, no se activa sin orden), backup/ (E6)
+infra/                  render/, cloudflare/ (incluye el keep-alive), backup/ (E6) · gcp/ y billing-killswitch/ sin uso (D-10)
 internals/              ERS y catálogo de requisitos (ignorado por git)
 results/RESULTS.md      tablas y matriz final; results/raw/*.csv datos crudos; results/raw/runs/*.json contexto
 data/private/           Excel, perfil y fotos reales (ignorado por git)

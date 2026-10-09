@@ -12,6 +12,11 @@
   // Miniaturas en la subida (E9). Cada combinación imagen+parámetros cuenta como 1 transformación
   // única/mes; el plan Free incluye 5 000 (https://developers.cloudflare.com/images/pricing/).
   "images": { "binding": "IMAGES" },
-  "vars": { "ALLOWED_ORIGINS": "", "THUMB_WIDTH": "400" }
+  "vars": { "ALLOWED_ORIGINS": "", "THUMB_WIDTH": "400", "KEEPALIVE_URL": "" },
+  // Keep-alive de Render (spin-down a los 15 min sin tráfico, https://render.com/docs/free): cada 10 min,
+  // lunes a sábado de 07:00 a 18:59 en Lima (UTC-5 → 12:00-23:59 UTC). Free: 5 Cron Triggers por cuenta
+  // (https://developers.cloudflare.com/workers/platform/limits/, 2026-10-08). infra/cloudflare/setup.sh
+  // fija KEEPALIVE_URL con BENCH_RENDER_URL; vacío = no hace nada.
+  "triggers": { "crons": ["*/10 12-23 * * MON-SAT"] }
   // Secreto: npx wrangler secret put MEDIA_TOKEN_SECRET  (el mismo valor que en la API)
 }

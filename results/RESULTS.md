@@ -19,7 +19,7 @@ RNF-04 se evalúa contra **3 s y 5 s** mientras D-08 siga abierta.
 | us-east-2 | 134 ms | 116 ms | 181 ms |
 | us-west-2 | 156 ms | 144 ms | 233 ms |
 
-Limitación: es una aproximación del RTT de red hacia AWS. No mide Cloud Run ni Render directamente; eso se mide en E1.
+Limitación: es una aproximación del RTT de red hacia AWS. No mide Render directamente; eso se mide en E1.
 
 ## F1: Fidelidad del dataset sintético
 
@@ -69,32 +69,32 @@ Es la misma imagen que irá a la nube, sobre el Postgres local. Insumo para D-05
 
 Lectura: con bge-m3 (1 024 dims) los vectores serían ~4×. Purgar staging y archivos libera ~85 MB. Neon Free: 1 GB por proyecto (<https://neon.com/pricing>, 2026-10-08); Supabase Free: 500 MB (<https://supabase.com/pricing>, 2026-10-08). La cifra que vale es el *logical size* de Neon (`bench/neon-usage.ts`).
 
-## E1: Runtime
-_Pendiente (H3, H4, H5, H9)._
+## E1: Runtime (Render Free; Cloud Run descartado por D-10)
+_Pendiente (pasos 2, 3, 5 y 6 de `HUMAN_STEPS.md`)._
 
-## E2: PostgreSQL
-_Pendiente (H4)._
+## E2: PostgreSQL (Neon)
+_Pendiente (paso 2)._
 
-## E3: Vectorial
-_Pendiente (D-02, D-04)._
+## E3: Búsqueda semántica (pgvector + Workers AI)
+_Pendiente (paso 4)._
 
 ## E4: Worker de medios
-_Pendiente (H6, H7)._
+_Pendiente (paso 4)._
 
 ## E5: Guardarraíles de costo
-_Pendiente (H3)._
+_No aplica (D-10): sin Cloud Run no queda ningún servicio que cobre por exceso salvo R2 por encima de 10 GB (P-02). Los consumos se proyectan en E7._
 
 ## E6: Respaldo y restauración (RNF-14)
-_Pendiente en la nube (H6, H10). En local: PASA (ver arriba)._
+_Pendiente en la nube (pasos 4 y 5). En local: PASA (ver arriba)._
 
 ## E7: Cuotas de BD y egress
-_Pendiente (H4)._
+_Pendiente (paso 2)._
 
 ## E8: Exportación y búsqueda por atributos
 _Pendiente (E1 desplegado)._
 
 ## E9: Subida de fotos
-_Pendiente (H6, H7)._
+_Pendiente (paso 4)._
 
-## Matriz final (criterio × candidato)
-_Se llena al cerrar E1 a E3. Cada celda lleva un número medido o una cita oficial con fecha._
+## Matriz final (requisito × pieza del stack)
+_Se llena al cerrar E1 a E9. Una fila por requisito exigible (RNF-04, RNF-05, RNF-19, RNF-13, RNF-14, RNF-08/RF-57, RF-28, RF-42/43, RF-48/49, RF-10) y una columna por pieza del stack propuesto (`DECISIONS.md`). Cada celda lleva un número medido o una cita oficial con fecha, y ✓/✗ contra el umbral. Las alternativas descartadas se citan en `DECISIONS.md` con el motivo._

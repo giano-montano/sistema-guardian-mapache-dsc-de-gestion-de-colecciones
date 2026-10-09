@@ -32,6 +32,9 @@ for (const k of KEYS) if (env[k]) out[k] = env[k];
 if (url) Object.assign(out, { BETTER_AUTH_URL: url, SELF_URL: url });
 if (runtime === "cloudrun") out.CLOUD_RUN_JOB_NAME ??= "mapache-lab-import";
 if (runtime === "cloudrun") out.CLOUD_TASKS_QUEUE ??= "imports";
+// Render: patrón de segundo plano elegido (D-05). El bench puede sobrescribirlo con --mode.
+if (runtime === "render") out.IMPORT_MODE ??= "worker_thread";
+if (runtime === "render") out.PARSE_IN_WORKER ??= "1";
 
 if (format === "yaml") for (const [k, v] of Object.entries(out)) process.stdout.write(`${k}: ${JSON.stringify(String(v))}\n`);
 else process.stdout.write(JSON.stringify(Object.entries(out).map(([key, value]) => ({ key, value: String(value) }))));

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# E1 — Sincroniza variables y despliega en Render el commit actual (el mismo que Cloud Run).
+# E1 — Sincroniza variables y despliega en Render el commit actual (el que mide el bench).
 #   bash infra/render/deploy.sh
 # autoDeploy está apagado: cada build consume minutos de pipeline (500/mes en Hobby).
 source "$(dirname "$0")/../lib.sh"
