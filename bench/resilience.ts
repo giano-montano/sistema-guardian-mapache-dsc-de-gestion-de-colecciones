@@ -10,7 +10,8 @@
 //   - tiempo hasta que vuelve a responder /health (reinicio de la plataforma),
 //   - tiempo hasta que el lote queda 'applied' y las invariantes finales.
 // Reanudación según el modo: inline/after_response/worker_thread → al arrancar (RESUME_ON_BOOT, tras
-// vencer el lease); cloud_tasks → reintento de la tarea; cloud_run_job → reintento de la tarea del job.
+// vencer el lease) o al consultar el lote (GET /imports/:id con el lease vencido: es el camino de Vercel,
+// que no tiene "arranque"); cloud_tasks/cloud_run_job → reintento de la tarea (sin uso desde D-10).
 // --nudge-after S fuerza POST /internal/imports/:id/run si en S segundos no se reanudó.
 import { Api, json } from "./lib/client.ts";
 import { CsvWriter } from "./lib/csv.ts";
@@ -81,9 +82,13 @@ w("after_crash_invariants_ok", v1.ok ? 1 : 0, "bool");
 
 // 3) Reanudación.
 let nudged = false;
+let resumedOnRead = false;
 let final: Record<string, unknown> = {};
 for (;;) {
-  const b = json<{ status: string; applied_rows: number; chunks_done: number; chunks_total: number }>(await admin.get(`/imports/${batchId}`));
+  const b = json<{ status: string; applied_rows: number; chunks_done: number; chunks_total: number; resumed_on_read?: unknown }>(
+    await admin.get(`/imports/${batchId}`, { timeoutMs: 600_000 }),
+  );
+  if (b.resumed_on_read) resumedOnRead = true;
   process.stdout.write(`\r  ${b.status} ${b.chunks_done}/${b.chunks_total} bloques · t=${Math.round((Date.now() - t0) / 1000)} s   `);
   if (b.status === "applied") break;
   if (!nudged && Date.now() - t0 > nudgeAfter * 1000) {
@@ -96,9 +101,10 @@ for (;;) {
 }
 const tDone = Date.now() - t0;
 final = json<Record<string, unknown>>(await admin.lab("GET", `/imports/${batchId}/verify`));
-console.log(`\n  final (${(tDone / 1000).toFixed(1)} s, empujón=${nudged}):`, JSON.stringify(final));
+console.log(`\n  final (${(tDone / 1000).toFixed(1)} s, empujón=${nudged}, retomado al consultar=${resumedOnRead}):`, JSON.stringify(final));
 w("recovered_s", (tDone / 1000).toFixed(1), "s");
 w("needed_nudge", nudged ? 1 : 0, "bool");
+w("resumed_on_read", resumedOnRead ? 1 : 0, "bool");
 w("final_status_applied", final.status === "applied" ? 1 : 0, "bool");
 w("final_invariants_ok", final.ok ? 1 : 0, "bool");
 saveRun(runId, { target, cfg, health: pf.health, origin: pf.origin, batchId, afterCrash: v1, final, nudged, tBack, tDone });

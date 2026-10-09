@@ -45,3 +45,6 @@ results/raw/local/runs/.origin.json
 infra/gcp/.cleanup-policy.json
 
 internal-handoffs/
+
+# Vercel: proyecto enlazado y salida prebuilt (infra/vercel/)
+.vercel/

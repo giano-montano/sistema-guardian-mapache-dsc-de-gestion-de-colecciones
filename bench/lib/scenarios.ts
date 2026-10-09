@@ -48,6 +48,7 @@ export function pickMix(mix = LOAD_MIX): Scenario {
   return mix[0][0];
 }
 
-/** Umbrales de RNF-04: ERS v2 dice 3 s, el catálogo dice 5 s. No está cerrado: se reportan ambos. */
-export const THRESHOLDS_MS = [3000, 5000];
-export const verdict = (p95: number) => THRESHOLDS_MS.map((t) => `${p95 < t ? "✓" : "✗"} <${t / 1000}s`).join("  ");
+/** Umbral de RNF-04: 5 s (D-08, cerrada). 3 s (ERS v2, por corregir) queda como columna informativa. */
+export const THRESHOLD_MS = 5000;
+export const THRESHOLDS_MS = [THRESHOLD_MS, 3000];
+export const verdict = (p95: number) => `${p95 < THRESHOLD_MS ? "✓ PASA" : "✗ NO PASA"} <5s  (informativo: ${p95 < 3000 ? "✓" : "✗"} <3s)`;

@@ -11,14 +11,14 @@ El stack sale por descarte (`DECISIONS.md` § Stack propuesto) y aquí se **veri
 | F0 Base local · F1 Datos | — | ✅ Hechas (2026-10-08) | — |
 | A0 Adaptar a B2 (código) | API, Worker, respaldos y bench contra un endpoint S3 configurable | **Por hacer** (agente) | — |
 | A1 Adaptar a Vercel (código) | Entrada de función Hono, importación por URL prefirmada, deploy | **Por hacer** (agente), solo si P-05 = A | P-05 |
-| E1 Runtime | RNF-04, RNF-05, RNF-19, frío; keep-alive (Render) | Código y bench probados en local | Pasos 4, 4b, 6 (y 5b); tarde del paso 7 |
+| E1 Runtime | RNF-04, RNF-05, RNF-19, frío provocado; Vercel vs Render | Código y bench probados en local, también la retoma al consultar (Vercel) | Nada humano; una sesión con la PC encendida |
 | E2 Neon | Filtro excluyente, frío tras escalar a cero, pooler | Listo; Neon creado (PG 18.6, sin tarjeta) | Paso 6 (push) |
 | E3 pgvector + Workers AI | RNF-08/RF-57 en la búsqueda semántica, latencia con embedding | Listo | Paso 4 (`CLOUDFLARE_AI_TOKEN`) |
-| E4 Worker de medios | 7 casos denegados, CPU < 10 ms con la firma S3 | Probado en local con R2; hay que rehacerlo con B2 | A0, pasos 4 y 4b |
+| E4 Worker de medios | 9 casos denegados, CPU < 10 ms con la firma S3 | Probado en local con `wrangler dev` contra B2 real (2026-10-08): todo denegado | Despliegue del Worker |
 | E6 Respaldo (RNF-14, **exigible**) | pg_dump → B2 programado y restauración | PASA en local | A0, pasos 4b y 6 |
 | E7 Cuotas | 1 GB de Neon, 100 CU-h, 5 GB de Render o CPU activa de Vercel, 10 GB de B2 | Adelanto local | Paso 6 |
 | E8 Exportación y atributos | RF-42/43, RF-48/49 en 512 MB (Render) o 2 GB (Vercel) | Listo | E1 desplegado |
-| E9 Subida de fotos | Prefirmada vs Worker, miniaturas, cuota de B2 | Probado en local con R2 | A0, pasos 4 y 4b |
+| E9 Subida de fotos | Prefirmada vs Worker, miniaturas en el navegador, tope de 8 GB | Probado en local contra B2 real; la URL prefirmada firma tipo y tamaño | Despliegue del Worker |
 | ~~E5 Costo de GCP~~ | — | **No aplica** (D-10) | — |
 | ~~E2b Supabase · E3-B servicio vectorial~~ | — | Solo si E2 o E7 reabren D-03 o D-04 | — |
 
@@ -70,7 +70,7 @@ Despliegue: `bash infra/render/create.sh` (una vez) y `bash infra/render/deploy.
 | 4. **Búsqueda bajo importación** | `npx tsx bench/load.ts --target render --clients 10 --duration 420 --import data/synth/import-4380.xlsx --import-at 60` | **RNF-05**: p95 por fase de la importación. Reabre D-05 si falla |
 | 5. CPU del login | Sale del paso 4 (`cpu` en el `Server-Timing` del login) y `npx tsx bench/latency.ts --targets render --scenario ficha --user bench-consulta-01@lab.local` | Costo de scrypt con 0,1 CPU |
 | 6. Resiliencia (RNF-19) | `npx tsx bench/resilience.ts --target render --mode worker_thread --crash-after 2` | Ningún bloque a medias; reanudación sola al arrancar (`RESUME_ON_BOOT=1`) |
-| 7. Keep-alive y frío (**tarde del paso 6**) | `npx tsx bench/cold.ts --targets render --interval 20 --count 12`, arrancado a las 17:00 en Lima | Dentro de la ventana: **ninguna instancia nueva** (el keep-alive funciona). Fuera: TTFB del spin-up de Render y `dbconn` del frío de Neon. Confirma que los pings no despiertan a Neon (`neonBefore=idle` en la columna `config` de cada tick) |
+| 7. Frío provocado (reemplaza la tarde de `cold.ts`) | `npx tsx bench/cold-forced.ts --targets vercel,render --count 5` (solo Neon apagado) y `--count 3 --runtime-cold` (instancia nueva + Neon apagado). Referencia histórica: `npx tsx bench/cold.ts --targets render --interval 20 --count 12`, arrancado a las 17:00 en Lima | Dentro de la ventana: **ninguna instancia nueva** (el keep-alive funciona). Fuera: TTFB del spin-up de Render y `dbconn` del frío de Neon. Confirma que los pings no despiertan a Neon (`neonBefore=idle` en la columna `config` de cada tick) |
 
 Línea base opcional (no decide nada: el adelanto local ya mostró 13,7 s): `PARSE_IN_WORKER=0` en `.env`, redesplegar y repetir el paso 4 con `--mode inline`.
 
@@ -103,7 +103,7 @@ Con Vercel (P-05 = A), cada paso con `--targets render,vercel`. Además: CPU act
 
 `npx tsx bench/media.ts --target render --synthetic 50 --thumb` (con fotos reales: `--photos data/private/photos --n 50`, opcional H7)
 
-- E9: subida por URL prefirmada a B2 vs por el Worker; miniatura en el Worker si el Images binding se activa sin tarjeta (paso 4.5; cada imagen+parámetros cuenta 1 de las 5 000 transformaciones/mes gratis, así que **una migración de más de 5 000 fotos no cabe en un mes**). Si no, miniaturas en el navegador o con un script local.
+- E9: subida por URL prefirmada a B2 vs por el Worker. **Miniaturas en el navegador** (Images pide suscripción): se mide el viaje extra de subirlas (`--thumb`). La URL prefirmada firma tipo y tamaño: subir otro tamaño u otro tipo debe dar 403.
 - E4: latencia de lectura desde Lima (primera y caliente) y **7 casos que deben denegarse** (sin token, firma alterada, vencido, otra pieza, alcance de escritura, `alg:none` y S3 sin firma).
 - CPU por invocación frente a los 10 ms de Free: Cloudflare → Workers → mapache-lab-media → Observability (o `npx wrangler tail`). Ahí también se ven los logs del keep-alive.
 - Bucket sin acceso público: `infra/b2/setup.sh` crea los buckets como `allPrivate` e imprime su tipo. El caso "S3 sin firma" pega directo a B2.

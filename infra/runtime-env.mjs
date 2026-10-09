@@ -3,6 +3,7 @@
 // lo único que cambia es RUNTIME_NAME y la URL pública.
 //   node infra/runtime-env.mjs yaml cloudrun https://xxx.run.app   → env-vars-file de gcloud
 //   node infra/runtime-env.mjs json render   https://xxx.onrender.com → envVars de la API de Render
+//   node infra/runtime-env.mjs json vercel   https://xxx.vercel.app   → variables del proyecto de Vercel
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,7 +24,8 @@ const KEYS = [
   "IMPORT_MODE", "PARSE_IN_WORKER", "IMPORT_CHUNK_SIZE", "IMPORT_LEASE_SECONDS", "AUDIT_IMPORT", "COMPRESS",
   "INTERNAL_TASK_TOKEN", "LAB_ADMIN_TOKEN",
   "GCP_PROJECT_ID", "GCP_REGION", "CLOUD_TASKS_QUEUE", "CLOUD_RUN_JOB_NAME",
-  "CLOUDFLARE_ACCOUNT_ID", "R2_BUCKET_MEDIA", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "CLOUDFLARE_AI_TOKEN",
+  "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_AI_TOKEN",
+  "S3_ENDPOINT", "S3_REGION", "S3_BUCKET_MEDIA", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "MEDIA_QUOTA_BYTES",
   "EMBEDDINGS_PROVIDER", "EMBEDDINGS_API_KEY", "EMBEDDINGS_MODEL", "EMBEDDINGS_DIM",
   "VECTOR_SERVICE", "VECTOR_SERVICE_URL", "VECTOR_SERVICE_API_KEY", "VECTOR_SERVICE_INDEX",
 ];
@@ -35,6 +37,11 @@ if (runtime === "cloudrun") out.CLOUD_TASKS_QUEUE ??= "imports";
 // Render: patrón de segundo plano elegido (D-05). El bench puede sobrescribirlo con --mode.
 if (runtime === "render") out.IMPORT_MODE ??= "worker_thread";
 if (runtime === "render") out.PARSE_IN_WORKER ??= "1";
+// Vercel: la importación corre dentro del request (1 vCPU, hasta 300 s). El parseo sigue en un
+// worker_thread porque Fluid compute comparte la instancia entre requests concurrentes.
+if (runtime === "vercel") out.IMPORT_MODE ??= "inline";
+if (runtime === "vercel") out.PARSE_IN_WORKER ??= "1";
+if (runtime === "vercel") out.RESUME_ON_BOOT = "0";
 
 if (format === "yaml") for (const [k, v] of Object.entries(out)) process.stdout.write(`${k}: ${JSON.stringify(String(v))}\n`);
 else process.stdout.write(JSON.stringify(Object.entries(out).map(([key, value]) => ({ key, value: String(value) }))));

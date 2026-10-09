@@ -10,9 +10,9 @@ Datos del museo: sin personal de TI, 3 a 7 usuarios reales (se prueba con 10 con
 
 ## Preguntas que el lab responde
 
-Desde el 2026-10-08 (D-10), el stack sale **por descarte** (`DECISIONS.md` § Stack propuesto): Neon + pgvector + Workers AI + **Backblaze B2** (D-12; R2 pidió tarjeta) + Worker de medios + respaldo por GitHub Actions. El runtime está **abierto entre Render Free y Vercel Hobby** (D-11, depende de P-05). El umbral de RNF-04 es **5 s** (D-08). El lab **verifica** y mide lo que reabriría cada decisión.
+Desde el 2026-10-08 (D-10), el stack sale **por descarte** (`DECISIONS.md` § Stack propuesto): Neon + pgvector + Workers AI + **Backblaze B2** (D-12; R2 pidió tarjeta) + Worker de medios + respaldo por GitHub Actions. El runtime va a **Vercel Hobby si E1 lo confirma**, con Render Free como plan B con el mismo código (D-11; P-05 = A). El umbral de RNF-04 es **5 s** (D-08). El lab **verifica** y mide lo que reabriría cada decisión.
 
-1. Runtime: **Render Free** (con `worker_thread` y keep-alive) y, si P-05 lo permite, **Vercel Hobby** cumplen RNF-04 (5 s), RNF-05 y RNF-19. Cloud Run quedó descartado (D-10).
+1. Runtime: **Vercel Hobby** (importación dentro del request, retoma al consultar) y **Render Free** (con `worker_thread` y keep-alive) cumplen RNF-04 (5 s), RNF-05 y RNF-19. El frío se provoca por API (`bench/cold-forced.ts`). Cloud Run quedó descartado (D-10).
 2. PostgreSQL: **Neon** pasa el filtro excluyente y su frío no tumba RNF-04. Supabase (E2b) solo si eso falla.
 3. Vectorial: **pgvector** con embeddings de Workers AI respeta RNF-08/RF-57 y cabe en 1 GB. El servicio aparte (E3-B) solo si no cabe.
 4. Verificar dos piezas ya decididas: el **Worker de medios (D2)** y el **patrón de segundo plano** (`worker_thread`).
@@ -48,7 +48,7 @@ Desde el 2026-10-08 (D-10), el stack sale **por descarte** (`DECISIONS.md` § St
 
 ## Reglas de trabajo
 
-- **Una sola app Node**: con Dockerfile en Render y, si D-11 lo incluye, exportada como función en Vercel. Todo lo que varía va por variables de entorno.
+- **Una sola app Node**: con Dockerfile en Render y exportada como función en Vercel (`api/src/vercel.ts`, Build Output API). Todo lo que varía va por variables de entorno.
 - `GET /health` **no toca la BD**.
 - La importación escribe **por lotes o con `COPY`, nunca fila por fila**. Las columnas sin destino van a JSONB.
 - Runtime, Neon y B2 co-ubicados en el este de EE. UU. (D-06), con compresión activa. El keep-alive (solo Render) pega a `/health` y **nunca despierta a Neon**.

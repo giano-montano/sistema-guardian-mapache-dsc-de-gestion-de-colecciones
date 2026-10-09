@@ -1,4 +1,6 @@
-// E6 (RNF-14) — Respaldo lógico: pg_dump -Fc → R2 (bucket privado de respaldos).
+// E6 (RNF-14) — Respaldo lógico: pg_dump -Fc → B2 (bucket privado de respaldos, D-12).
+// Retención ≈ 7 diarios + 4 semanales: siempre pg/daily/ y, los domingos (UTC), una copia en pg/weekly/.
+// El borrado lo hace la regla de ciclo de vida del bucket (infra/b2/setup.ts), no este script.
 //   npx tsx infra/backup/backup.ts [--local-only] [--db alt]
 //   (programado: infra/backup/github-workflow-backup.yml)
 // pg_dump corre en un contenedor postgres:<versión del servidor> para no instalar nada y evitar
@@ -31,15 +33,23 @@ fs.writeFileSync(file, r.stdout);
 const dumpMs = performance.now() - t0;
 const bytes = fs.statSync(file).size;
 
-const bucket = process.env.R2_BUCKET_BACKUPS || "mapache-lab-backups";
-const key = `pg/${path.basename(file)}`;
+const bucket = process.env.S3_BUCKET_BACKUPS || "mapache-lab-backups";
+const key = `pg/daily/${path.basename(file)}`;
 let uploadMs = NaN;
+let weekly: string | null = null;
 if (!flag("local-only")) {
-  const aws = new AwsClient({ accessKeyId: need("R2_ACCESS_KEY_ID"), secretAccessKey: need("R2_SECRET_ACCESS_KEY"), service: "s3", region: "auto" });
+  const aws = new AwsClient({ accessKeyId: need("S3_ACCESS_KEY_ID"), secretAccessKey: need("S3_SECRET_ACCESS_KEY"), service: "s3", region: need("S3_REGION") });
+  const base = `${need("S3_ENDPOINT").replace(/\/$/, "")}/${bucket}`;
   const t1 = performance.now();
-  const res = await aws.fetch(`https://${need("CLOUDFLARE_ACCOUNT_ID")}.r2.cloudflarestorage.com/${bucket}/${key}`, { method: "PUT", body: fs.readFileSync(file) });
-  if (!res.ok) throw new Error(`subida a R2: ${res.status} ${await res.text()}`);
+  const res = await aws.fetch(`${base}/${key}`, { method: "PUT", body: fs.readFileSync(file) });
+  if (!res.ok) throw new Error(`subida a B2: ${res.status} ${await res.text()}`);
   uploadMs = performance.now() - t1;
+  if (new Date().getUTCDay() === 0 || flag("weekly")) {
+    // Copia del lado del servidor (CopyObject): no vuelve a subir el archivo.
+    weekly = key.replace("pg/daily/", "pg/weekly/");
+    const cp = await aws.fetch(`${base}/${weekly}`, { method: "PUT", headers: { "x-amz-copy-source": `/${bucket}/${key}` } });
+    if (!cp.ok) throw new Error(`copia semanal: ${cp.status} ${await cp.text()}`);
+  }
 }
 const o = await origin();
 const csv = new CsvWriter("e6_backup.csv", newRunId("E6-backup"), o.label, `infra/backup/backup.ts ${process.argv.slice(2).join(" ")}`);
@@ -51,7 +61,8 @@ if (Number.isFinite(uploadMs)) w("upload_ms", uploadMs.toFixed(0), "ms");
 console.log(
   JSON.stringify({
     file,
-    r2: Number.isFinite(uploadMs) ? `${bucket}/${key}` : null,
+    s3: Number.isFinite(uploadMs) ? `${bucket}/${key}` : null,
+    weekly,
     pgMajor: major,
     mb: +(bytes / 1048576).toFixed(1),
     dumpS: +(dumpMs / 1000).toFixed(1),

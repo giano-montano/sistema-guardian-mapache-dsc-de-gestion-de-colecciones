@@ -1,10 +1,11 @@
 // E4 (Worker de medios, D2) y E9 (subida de fotos).
 //
-//   npx tsx bench/media.ts --target cloudrun --photos data/private/photos --n 50
-//   npx tsx bench/media.ts --target local --synthetic 5          (PNG de ruido, sin fotos reales)
+//   npx tsx bench/media.ts --target vercel --photos data/private/photos --n 50
+//   npx tsx bench/media.ts --target render --synthetic 5 --thumb   (PNG de ruido, sin fotos reales)
 //
-// 1. Subida por URL prefirmada (PUT directo a R2) y por el Worker (PUT con token de escritura,
-//    opcionalmente con miniatura en el Worker: ?thumb=1).
+// 1. Subida por URL prefirmada (PUT directo a B2) y por el Worker (PUT con token de escritura).
+//    Con --thumb, además sube una "miniatura" de ~25 KB por URL prefirmada (thumb_of): en el producto la
+//    genera el navegador, porque Cloudflare Images pide suscripción. Se mide el costo del viaje extra.
 // 2. Lectura por el Worker con token de lectura: latencia desde Lima, frío y caliente.
 // 3. Casos negativos que DEBEN dar 401/403: sin token, firma alterada, vencido, de otra pieza,
 //    token de escritura usado para leer, y acceso directo al endpoint S3 sin firma.
@@ -89,20 +90,25 @@ for (const p of photos) {
       continue;
     }
     const sig = json<{ url: string; key: string; headers: Record<string, string> }>(s);
-    const put = await request(sig.url + (route === "worker" && thumb ? "&thumb=1" : ""), { method: "PUT", body: p.bytes, headers: sig.headers, timeoutMs: 300_000 });
+    const put = await request(sig.url, { method: "PUT", body: p.bytes, headers: sig.headers, timeoutMs: 300_000 });
     const done = await api.post("/media/complete", { piece_id: piece.id, key: sig.key, bytes: p.bytes.length, content_type: p.type, path: route });
-    const cfg = { route, thumb: route === "worker" && thumb, bytes: p.bytes.length };
+    const cfg = { route, thumb, bytes: p.bytes.length };
     w("upload_sign_ms", s.totalMs.toFixed(0), "ms", cfg, p.name);
     w("upload_put_ms", put.totalMs.toFixed(0), "ms", cfg, p.name);
     w("upload_put_status", put.status, "http", cfg, p.name);
     w("upload_total_ms", (performance.now() - t0).toFixed(0), "ms", cfg, p.name);
     w("upload_mbps", ((p.bytes.length * 8) / 1e6 / (put.totalMs / 1000)).toFixed(2), "Mbps", cfg, p.name);
     let thumbInfo = "";
-    if (route === "worker" && put.ok) {
-      const pj = json<{ thumbMs?: number; thumbError?: string }>(put);
-      if (pj.thumbMs !== undefined && pj.thumbMs >= 0) w("upload_thumb_ms", pj.thumbMs, "ms", cfg, p.name);
-      if (pj.thumbError) w("upload_thumb_error", pj.thumbError, "text", cfg, p.name);
-      thumbInfo = pj.thumbMs !== undefined && pj.thumbMs >= 0 ? ` miniatura=${pj.thumbMs}ms${pj.thumbError ? ` (error: ${pj.thumbError})` : ""}` : "";
+    if (thumb && put.ok) {
+      const tb = Buffer.from(Array.from({ length: 25_000 }, () => (Math.random() * 256) | 0));
+      const tt = performance.now();
+      const ts = json<{ url: string; key: string; headers: Record<string, string> }>(
+        await api.post("/media/upload", { piece_id: piece.id, content_type: "image/webp", bytes: tb.length, thumb_of: sig.key }),
+      );
+      const tput = await request(ts.url, { method: "PUT", body: tb, headers: ts.headers });
+      await api.post("/media/complete", { piece_id: piece.id, key: ts.key, bytes: tb.length, content_type: "image/webp", path: "presigned" });
+      w("upload_thumb_ms", (performance.now() - tt).toFixed(0), "ms", cfg, p.name);
+      thumbInfo = ` miniatura ${tput.status} ${(performance.now() - tt).toFixed(0)}ms`;
     }
     console.log(`${route.padEnd(9)} ${p.name.padEnd(16)} PUT ${put.status} ${(put.totalMs / 1000).toFixed(2)}s${thumbInfo} ${put.status >= 400 ? put.body.toString().slice(0, 120) : ""}`);
     if (put.ok && done.ok) uploaded.push(sig.key);
@@ -144,9 +150,25 @@ const cases: [string, string][] = [
   ["scope_write", `${workerBase}${keyPath}?t=${sign({ ...goodClaims, scope: "write" })}`],
   ["alg_none", `${workerBase}${keyPath}?t=${b64({ alg: "none", typ: "JWT" })}.${b64({ ...goodClaims })}.`],
 ];
-if (process.env.CLOUDFLARE_ACCOUNT_ID && process.env.R2_BUCKET_MEDIA)
-  cases.push(["s3_sin_firma", `https://${process.env.CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com/${process.env.R2_BUCKET_MEDIA}${keyPath.replace(/^\/m/, "")}`]);
+if (process.env.S3_ENDPOINT && process.env.S3_BUCKET_MEDIA)
+  cases.push(["s3_sin_firma", `${process.env.S3_ENDPOINT.replace(/\/$/, "")}/${process.env.S3_BUCKET_MEDIA}${keyPath.replace(/^\/m/, "")}`]);
+// E9: la URL prefirmada firma tipo y tamaño. Subir otro tamaño u otro tipo con ella debe dar 403.
+const probe = Buffer.alloc(1000);
+const ps = json<{ url: string; headers: Record<string, string> }>(
+  await api.post("/media/upload", { piece_id: piece.id, content_type: "image/png", bytes: probe.length, path: "presigned" }),
+);
+const uploadCases: [string, Buffer, Record<string, string>][] = [
+  ["presign_otro_tamano", Buffer.alloc(5000), ps.headers],
+  ["presign_otro_tipo", probe, { "content-type": "image/jpeg" }],
+];
 let allDenied = true;
+for (const [name, body, headers] of uploadCases) {
+  const r = await request(ps.url, { method: "PUT", body, headers, agent: "fresh" });
+  const denied = r.status === 401 || r.status === 403;
+  allDenied &&= denied;
+  w(`deny:${name}`, r.status, "http", { expected: "403" });
+  console.log(`  ${denied ? "✓" : "✗"} ${name.padEnd(19)} HTTP ${r.status}`);
+}
 for (const [name, url] of cases) {
   const r = await request(url, { agent: "fresh" });
   const denied = r.status === 401 || r.status === 403 || r.status === 400;

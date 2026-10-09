@@ -1,33 +1,31 @@
 #!/usr/bin/env bash
-# E4/E6/E9 — Buckets R2 privados, secreto del Worker y despliegue. Requiere H6.
+# E4/E9 — Worker de medios (proxy a B2, D-12) + keep-alive de Render. Requiere H6 y los buckets de
+# infra/b2/setup.ts. Ya no crea buckets: R2 pidió tarjeta y quedó descartado (D-12).
 #   bash infra/cloudflare/setup.sh
 source "$(dirname "$0")/../lib.sh"
-need CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN MEDIA_TOKEN_SECRET
+need CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN MEDIA_TOKEN_SECRET S3_ENDPOINT S3_REGION S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY
 export CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN
-MEDIA="${R2_BUCKET_MEDIA:-mapache-lab-media}"
-BACKUPS="${R2_BUCKET_BACKUPS:-mapache-lab-backups}"
+MEDIA="${S3_BUCKET_MEDIA:-mapache-lab-media}"
 W() { npx --prefix "$ROOT/worker" wrangler "$@"; }
 cd "$ROOT/worker"
 
 step "Cuenta"
 W whoami
-for b in "$MEDIA" "$BACKUPS"; do
-  step "Bucket $b (ubicación ENAM: este de Norteamérica, junto a Neon y Render)"
-  W r2 bucket info "$b" >/dev/null 2>&1 || W r2 bucket create "$b" --location enam
-  # RF-50: nunca público. r2.dev desactivado y sin dominio propio.
-  W r2 bucket dev-url disable "$b" --force 2>/dev/null || true
-  W r2 bucket dev-url get "$b"
-  W r2 bucket domain list "$b" || true
-done
 
-step "Secreto compartido con la API"
-printf '%s' "$MEDIA_TOKEN_SECRET" | W secret put MEDIA_TOKEN_SECRET
-
-step "Deploy del Worker (medios + keep-alive de Render)"
-if [ -n "${BENCH_RENDER_URL:-}" ]; then
-  W deploy --var "KEEPALIVE_URL:${BENCH_RENDER_URL%/}/health"
+VARS=(--var "S3_ENDPOINT:$S3_ENDPOINT" --var "S3_REGION:$S3_REGION" --var "S3_BUCKET_MEDIA:$MEDIA" --var "ALLOWED_ORIGINS:${ALLOWED_ORIGINS:-}")
+# Keep-alive solo si el runtime elegido es Render (D-11). Con Vercel no hace falta: KEEPALIVE_RUNTIME=none.
+if [ "${KEEPALIVE_RUNTIME:-render}" = "render" ] && [ -n "${BENCH_RENDER_URL:-}" ]; then
+  VARS+=(--var "KEEPALIVE_URL:${BENCH_RENDER_URL%/}/health")
 else
-  echo "Sin BENCH_RENDER_URL: el keep-alive queda apagado. Vuelve a correr este script después de infra/render/create.sh."
-  W deploy
+  echo "Keep-alive apagado (KEEPALIVE_RUNTIME=${KEEPALIVE_RUNTIME:-render}, BENCH_RENDER_URL=${BENCH_RENDER_URL:+definida})."
 fi
-echo "Copia la URL *.workers.dev a .env como MEDIA_WORKER_URL y vuelve a desplegar la API (infra/render/deploy.sh)."
+
+step "Deploy del Worker"
+W deploy "${VARS[@]}"
+
+step "Secretos (por stdin, sin mostrarlos)"
+for k in MEDIA_TOKEN_SECRET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY; do
+  printf '%s' "${!k}" | W secret put "$k" >/dev/null
+  echo "  $k ✓"
+done
+echo "Si es la primera vez: copia la URL *.workers.dev a .env como MEDIA_WORKER_URL y vuelve a desplegar la API."

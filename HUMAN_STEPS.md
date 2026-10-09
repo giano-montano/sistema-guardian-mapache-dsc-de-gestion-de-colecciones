@@ -1,13 +1,13 @@
 # Pasos humanos
 
-Actualizado el 2026-10-08, tras descartar Cloud Run (D-10). Es la **ruta mínima**: unos 40 min de consola y una tarde con la PC encendida. Todo lo demás lo corro yo.
+Actualizado el 2026-10-08 (noche). **Ya no queda ningún paso de consola pendiente.** Lo único que queda es una sesión de ~1 a 1,5 h con la PC encendida mientras corren las mediciones desde Lima (ver "Lo que sigue"). La tarde del paso 7 se reemplazó por el frío provocado (`bench/cold-forced.ts`, DECISIONS).
 
 Reglas:
 - **Los secretos van directo a `.env`**, nunca al chat. Al chat solo va lo marcado como "Devuélveme".
 - Rutas de consola vigentes al 2026-10-08. Si la UI cambió, anota cómo se llama ahora y lo corrijo aquí.
 - No agregues tarjeta en ningún servicio. Si alguno **la exige** para seguir, detente y avísame: es justo lo que decide RNF-13.
 
-Ya hechos: H1 (Excel en `data/private/`), H2 (región N. Virginia), H9 (`lab` en GitHub), pasos 1 a 3 (Neon y Render, sin tarjeta) y P-01 a P-04 (2026-10-08). Ya no aplican: H3 (GCP) y E5, por D-10; R2, por D-12.
+Ya hechos: H1 (Excel en `data/private/`), H2 (región N. Virginia), H9 (`lab` en GitHub), pasos 1 a 6 y P-01 a P-06 (2026-10-08). Ya no aplican: H3 (GCP) y E5, por D-10; R2 e Images, por D-12; el paso 7, por el frío provocado.
 
 ---
 
@@ -54,6 +54,7 @@ Rpta: "Debe introducir una tarjeta de crédito aquí antes de poder editar sus l
    - `applicationKey` → `S3_SECRET_ACCESS_KEY` (solo se muestra una vez)
    - el **Endpoint** S3 que aparece en la página de buckets o de la clave (algo como `s3.us-east-005.backblazeb2.com`) → `S3_ENDPOINT`, con `https://` adelante.
    No encontré el endpoint. Supongo se ve recién al crear un bucket.
+   **Agente (2026-10-08):** el endpoint sale de la API (`b2_authorize_account`): `https://s3.us-east-005.backblazeb2.com`. Ya está en `.env` (`S3_ENDPOINT`, `S3_REGION`). La región quedó en US East. La clave tiene `writeBuckets`, y los dos buckets se crearon privados (`infra/b2/setup.ts`).
 - **Devuélveme:** (a) si en algún momento pidió tarjeta, (b) el texto que muestra Caps & Alerts sobre qué pasa al llegar al tope o sobre las cuentas sin medio de pago, y (c) la región que quedó.
 
 ### 5. Decidir P-05 (Vercel) y D-12 (B2) (5 min, en `DECISIONS.md`)
@@ -86,7 +87,10 @@ bash infra/backup/github-setup.sh   (secretos del respaldo)
 npx tsx bench/setup.ts --target render --file data/synth/matp-20000.xlsx → preflight → E1, E2, E3, E4, E6, E7, E8, E9 (PLAN.md)
 ```
 
-### 7. Una tarde con la PC encendida (H11, sin intervención)
+### 7. ~~Una tarde con la PC encendida~~ (reemplazado el 2026-10-08)
+El arquitecto no puede dejar la PC corriendo. El frío se **provoca** en minutos con `bench/cold-forced.ts` dentro de la sesión de mediciones (ver DECISIONS, decisiones del agente). Lo que sigue queda como referencia de `cold.ts`, por si en el producto se quiere ver el keep-alive de Render varias horas.
+
+#### Referencia: `cold.ts` en una tarde
 `bench/cold.ts` hace un request cada 20 min durante 4 h y **se arranca a las 17:00** (Lima), para que cruce el fin de la ventana del keep-alive (19:00): las primeras muestras prueban que el keep-alive funciona y las últimas miden el frío real de Render y de Neon (y de Vercel, si P-05 = A: `--targets render,vercel`). Lo arranco yo si la sesión está abierta, o lo corres tú: `npx tsx bench/cold.ts --targets render --interval 20 --count 12`. Mientras corre no se mide nada más (hay un candado).
 - Antes, en PowerShell **como administrador**: `powercfg /change standby-timeout-ac 0`.
 - Al terminar: `powercfg /change standby-timeout-ac 30` (o el valor que tenías; `powercfg /query` lo muestra).

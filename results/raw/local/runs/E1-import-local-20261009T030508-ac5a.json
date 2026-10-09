@@ -1,0 +1,123 @@
+{
+  "runId": "E1-import-local-20261009T030508-ac5a",
+  "startedAt": "2026-10-09T03:05:29.542Z",
+  "argv": [
+    "--target",
+    "local",
+    "--files",
+    "data/synth/import-4380.xlsx,data/synth/import-4380.xls",
+    "--repeat",
+    "1"
+  ],
+  "envFile": ".env.local",
+  "git": {
+    "sha": "280230f",
+    "dirty": true
+  },
+  "machine": {
+    "os": "Windows_NT 10.0.19045",
+    "cpus": 6,
+    "node": "v22.14.0"
+  },
+  "target": "local",
+  "mode": "inline",
+  "health": {
+    "ok": true,
+    "instance": {
+      "id": "d1fe7908",
+      "seq": 2,
+      "uptimeMs": 3183,
+      "bootMs": 1516
+    },
+    "rssMb": 103.3,
+    "node": "v22.14.0",
+    "config": {
+      "runtime": "local-vercel-like",
+      "gitSha": "280230f",
+      "platform": {},
+      "importMode": "inline",
+      "parseInWorker": true,
+      "chunkSize": 500,
+      "dbPoolMax": 5,
+      "dbNamedStatements": false,
+      "authCookieCache": false,
+      "compress": true,
+      "audit": true,
+      "embeddings": "fake::256",
+      "vector": "pgvector",
+      "s3Host": "s3.us-east-005.backblazeb2.com",
+      "dbHost": "localhost",
+      "envFile": ".env.local"
+    }
+  },
+  "origin": {
+    "city": "San Isidro",
+    "region": "Lima region",
+    "asn": "AS265691",
+    "org": "AS265691 WI-NET TELECOM S.A.C.",
+    "ip_hash": "f32ae220",
+    "label": "SanIsidro(AS265691)"
+  },
+  "results": [
+    {
+      "file": "import-4380.xlsx",
+      "r": 1,
+      "stats": {
+        "sheet": "Inventario",
+        "copy_ms": 491,
+        "parse_ms": 586,
+        "analyze_ms": 894,
+        "receive_ms": 1563,
+        "stage_rows": 4380,
+        "upload_via": "s3",
+        "classify_ms": 260,
+        "apply_runner": "local-vercel-like:cd09cfc3",
+        "apply_thread": "main",
+        "load_file_ms": 38,
+        "parse_thread": "worker_thread",
+        "stage_cpu_ms": 1250,
+        "upload_bytes": 2170132,
+        "map_normalize_ms": 87,
+        "apply_ms_last_run": 4780,
+        "apply_rss_peak_mb": 114.4,
+        "stage_rss_peak_mb": 189.8,
+        "stage_rss_delta_mb": 59.9,
+        "apply_chunks_last_run": 9,
+        "apply_cpu_ms_last_run": 63
+      },
+      "counts": {
+        "new": 4380
+      }
+    },
+    {
+      "file": "import-4380.xls",
+      "r": 1,
+      "stats": {
+        "sheet": "Inventario",
+        "copy_ms": 691,
+        "parse_ms": 505,
+        "analyze_ms": 425,
+        "receive_ms": 1274,
+        "stage_rows": 4380,
+        "upload_via": "s3",
+        "classify_ms": 405,
+        "apply_runner": "local-vercel-like:cd09cfc3",
+        "apply_thread": "main",
+        "load_file_ms": 212,
+        "parse_thread": "worker_thread",
+        "stage_cpu_ms": 1094,
+        "upload_bytes": 4908032,
+        "map_normalize_ms": 84,
+        "apply_ms_last_run": 2595,
+        "apply_rss_peak_mb": 84.8,
+        "stage_rss_peak_mb": 207.8,
+        "stage_rss_delta_mb": 107.6,
+        "apply_chunks_last_run": 9,
+        "apply_cpu_ms_last_run": 0
+      },
+      "counts": {
+        "new": 4380
+      }
+    }
+  ]
+}

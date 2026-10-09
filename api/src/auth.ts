@@ -27,5 +27,7 @@ export const auth = betterAuth({
   advanced: {
     // El bench no es un navegador: cookies sin Secure en local, con Secure detrás de HTTPS.
     useSecureCookies: config.auth.url.startsWith("https://"),
+    // Sin esto, detrás del proxy de Render o Vercel todo el tráfico cae en un solo cubo del rate limit.
+    ipAddress: { ipAddressHeaders: config.auth.ipHeaders },
   },
 });

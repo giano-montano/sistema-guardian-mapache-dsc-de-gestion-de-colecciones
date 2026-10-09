@@ -1,0 +1,62 @@
+{
+  "runId": "E1-import-local-20261009T030446-ae88",
+  "startedAt": "2026-10-09T03:04:51.231Z",
+  "argv": [
+    "--target",
+    "local",
+    "--files",
+    "data/synth/import-4380.xlsx",
+    "--repeat",
+    "1"
+  ],
+  "envFile": ".env.local",
+  "git": {
+    "sha": "280230f",
+    "dirty": true
+  },
+  "machine": {
+    "os": "Windows_NT 10.0.19045",
+    "cpus": 6,
+    "node": "v22.14.0"
+  },
+  "target": "local",
+  "mode": "inline",
+  "health": {
+    "ok": true,
+    "instance": {
+      "id": "06490a56",
+      "seq": 11,
+      "uptimeMs": 13194,
+      "bootMs": 2905
+    },
+    "rssMb": 186,
+    "node": "v22.14.0",
+    "config": {
+      "runtime": "local-vercel-like",
+      "gitSha": "280230f",
+      "platform": {},
+      "importMode": "inline",
+      "parseInWorker": true,
+      "chunkSize": 500,
+      "dbPoolMax": 5,
+      "dbNamedStatements": false,
+      "authCookieCache": false,
+      "compress": true,
+      "audit": true,
+      "embeddings": "fake::256",
+      "vector": "pgvector",
+      "s3Host": "s3.us-east-005.backblazeb2.com",
+      "dbHost": "localhost",
+      "envFile": ".env.local"
+    }
+  },
+  "origin": {
+    "city": "San Isidro",
+    "region": "Lima region",
+    "asn": "AS265691",
+    "org": "AS265691 WI-NET TELECOM S.A.C.",
+    "ip_hash": "f32ae220",
+    "label": "SanIsidro(AS265691)"
+  },
+  "results": []
+}

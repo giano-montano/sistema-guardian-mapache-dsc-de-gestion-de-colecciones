@@ -1,5 +1,5 @@
 import { envFile } from "./lib/env.js";
-// Toda la variación entre runtimes (local, Cloud Run, Render) entra por variables de entorno.
+// Toda la variación entre runtimes (local, Render, Vercel) entra por variables de entorno.
 // Una sola imagen; nada de "if cloudrun" en el código salvo lo que el entorno declara.
 
 const env = process.env;
@@ -16,7 +16,7 @@ function required(name: string): string {
 }
 
 export const config = {
-  runtime: env.RUNTIME_NAME || (env.K_SERVICE ? "cloudrun" : env.RENDER ? "render" : "local"),
+  runtime: env.RUNTIME_NAME || (env.K_SERVICE ? "cloudrun" : env.RENDER ? "render" : env.VERCEL ? "vercel" : "local"),
   // Metadatos que el propio proveedor inyecta: sirven para que el bench verifique dónde corrió cada muestra.
   platform: {
     kService: env.K_SERVICE,
@@ -25,7 +25,9 @@ export const config = {
     cloudRunTaskIndex: env.CLOUD_RUN_TASK_INDEX,
     renderServiceId: env.RENDER_SERVICE_ID,
     renderInstanceId: env.RENDER_INSTANCE_ID,
-    region: env.GCP_REGION || env.RENDER_REGION || undefined,
+    vercelEnv: env.VERCEL_ENV,
+    vercelDeploymentId: env.VERCEL_DEPLOYMENT_ID,
+    region: env.GCP_REGION || env.RENDER_REGION || env.VERCEL_REGION || undefined,
   },
   gitSha: env.GIT_SHA || "dev",
   port: num(env.PORT, 8080),
@@ -41,16 +43,25 @@ export const config = {
     url: env.BETTER_AUTH_URL || `http://localhost:${num(env.PORT, 8080)}`,
     cookieCache: bool(env.AUTH_COOKIE_CACHE, false),
     trustedOrigins: (env.AUTH_TRUSTED_ORIGINS || "").split(",").filter(Boolean),
+    // Header con la IP real del cliente detrás del proxy del runtime (rate limit de BetterAuth).
+    ipHeaders: (env.AUTH_IP_HEADERS || "x-forwarded-for").split(",").filter(Boolean),
+  },
+  // D-12: objetos en un almacenamiento S3 compatible (Backblaze B2), buckets privados.
+  s3: {
+    endpoint: env.S3_ENDPOINT || "",
+    region: env.S3_REGION || "us-east-005",
+    accessKeyId: env.S3_ACCESS_KEY_ID || "",
+    secretAccessKey: env.S3_SECRET_ACCESS_KEY || "",
+    bucketMedia: env.S3_BUCKET_MEDIA || "mapache-lab-media",
   },
   media: {
     tokenSecret: env.MEDIA_TOKEN_SECRET || "",
     ttlSeconds: num(env.MEDIA_TOKEN_TTL_SECONDS, 300),
     workerUrl: env.MEDIA_WORKER_URL || "",
-    r2AccountId: env.CLOUDFLARE_ACCOUNT_ID || "",
-    r2Bucket: env.R2_BUCKET_MEDIA || "",
-    r2AccessKeyId: env.R2_ACCESS_KEY_ID || "",
-    r2SecretAccessKey: env.R2_SECRET_ACCESS_KEY || "",
     maxUploadBytes: num(env.MEDIA_MAX_UPLOAD_BYTES, 15 * 1024 * 1024),
+    // Tope propio de fotos + miniaturas: B2 sin tarjeta no permite fijar topes y no documenta qué hace
+    // al pasar los 10 GB gratis, así que la API no deja llegar (los respaldos usan el resto).
+    quotaBytes: num(env.MEDIA_QUOTA_BYTES, 8 * 1024 ** 3),
   },
   import: {
     mode: (IMPORT_MODES.includes(env.IMPORT_MODE as ImportMode) ? env.IMPORT_MODE : "inline") as ImportMode,
@@ -58,6 +69,9 @@ export const config = {
     chunkSize: num(env.IMPORT_CHUNK_SIZE, 500),
     leaseSeconds: num(env.IMPORT_LEASE_SECONDS, 60),
     resumeOnBoot: bool(env.RESUME_ON_BOOT, true),
+    // Sin proceso de larga vida (Vercel) no hay "al arrancar": el lote con lease vencido se retoma
+    // cuando alguien consulta su estado (GET /imports/:id).
+    resumeOnRead: bool(env.RESUME_ON_READ, true),
     audit: bool(env.AUDIT_IMPORT, true),
     maxUploadBytes: num(env.IMPORT_MAX_UPLOAD_BYTES, 25 * 1024 * 1024),
   },
@@ -111,6 +125,7 @@ export function publicConfig() {
     audit: config.import.audit,
     embeddings: config.embeddings.provider ? `${config.embeddings.provider}:${config.embeddings.model}:${config.embeddings.dim}` : null,
     vector: config.vector.service,
+    s3Host: safeHost(config.s3.endpoint),
     dbHost: safeHost(config.databaseUrl),
     envFile,
   };

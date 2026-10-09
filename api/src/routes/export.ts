@@ -62,7 +62,9 @@ exporter.get("/pieces.xlsx", async (c) => {
   c.header("X-Export-Ms", String(ms));
   c.header("content-type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   c.header("content-disposition", 'attachment; filename="piezas.xlsx"');
-  return c.body(new Uint8Array(buf));
+  // Se responde como stream: Vercel corta las respuestas no streaming de más de 4,5 MB, y el .xlsx de
+  // 20 000 piezas pesa ~4,5 MB (E8). En Render da igual.
+  return c.body(Readable.toWeb(Readable.from([buf])) as ReadableStream);
 });
 
 exporter.get("/pieces.csv", (c) => {

@@ -1,5 +1,5 @@
 // E6 (RNF-14) — Restauración COMPLETA en una BD vacía y verificación.
-//   npx tsx infra/backup/restore-test.ts --file <ruta.dump>     |     --latest  (baja el último de R2)
+//   npx tsx infra/backup/restore-test.ts --file <ruta.dump>     |     --latest  (baja el último de B2)
 // Levanta el servicio "restore" de docker-compose (pgvector/pgvector:pg17, puerto 5434), restaura con
 // pg_restore y verifica conteos y que la búsqueda de texto funcione (columna generada + índices).
 // La duración es el tiempo de restauración de referencia (RTO del procedimiento).
@@ -15,12 +15,12 @@ import { newRunId, origin, sleep } from "../../bench/lib/meta.ts";
 
 let file = opt("file");
 if (flag("latest")) {
-  const aws = new AwsClient({ accessKeyId: need("R2_ACCESS_KEY_ID"), secretAccessKey: need("R2_SECRET_ACCESS_KEY"), service: "s3", region: "auto" });
-  const bucket = process.env.R2_BUCKET_BACKUPS || "mapache-lab-backups";
-  const base = `https://${need("CLOUDFLARE_ACCOUNT_ID")}.r2.cloudflarestorage.com/${bucket}`;
-  const list = await (await aws.fetch(`${base}?list-type=2&prefix=pg/`)).text();
+  const aws = new AwsClient({ accessKeyId: need("S3_ACCESS_KEY_ID"), secretAccessKey: need("S3_SECRET_ACCESS_KEY"), service: "s3", region: need("S3_REGION") });
+  const bucket = process.env.S3_BUCKET_BACKUPS || "mapache-lab-backups";
+  const base = `${need("S3_ENDPOINT").replace(/\/$/, "")}/${bucket}`;
+  const list = await (await aws.fetch(`${base}?list-type=2&prefix=pg/daily/`)).text();
   const keys = [...list.matchAll(/<Key>([^<]+)<\/Key>/g)].map((m) => m[1]).sort();
-  if (!keys.length) throw new Error("no hay respaldos en R2");
+  if (!keys.length) throw new Error("no hay respaldos en B2");
   file = path.join(os.tmpdir(), path.basename(keys.at(-1)!));
   fs.writeFileSync(file, Buffer.from(await (await aws.fetch(`${base}/${keys.at(-1)}`)).arrayBuffer()));
 }

@@ -1,0 +1,82 @@
+{
+  "runId": "E4-media-local-20261009T030652-d5d0",
+  "startedAt": "2026-10-09T03:07:05.590Z",
+  "argv": [
+    "--target",
+    "local",
+    "--synthetic",
+    "2",
+    "--thumb",
+    "--n",
+    "10"
+  ],
+  "envFile": ".env.local",
+  "git": {
+    "sha": "280230f",
+    "dirty": true
+  },
+  "machine": {
+    "os": "Windows_NT 10.0.19045",
+    "cpus": 6,
+    "node": "v22.14.0"
+  },
+  "target": "local",
+  "n": 10,
+  "photos": 2,
+  "uploaded": [
+    "c/0/p/1108/ead2345d-4794-48c3-85d9-12b859e23907.png",
+    "c/0/p/1108/44b26a77-a365-43da-b213-8d9fbce5f9f2.png",
+    "c/0/p/1108/8c8aab0a-7bb5-4ee3-b710-e26af284500e.png",
+    "c/0/p/1108/0c875397-b910-476e-bc51-1a3fa3b4e137.png"
+  ],
+  "health": {
+    "ok": true,
+    "instance": {
+      "id": "77dad23b",
+      "seq": 10,
+      "uptimeMs": 42814,
+      "bootMs": 1324
+    },
+    "rssMb": 71.1,
+    "node": "v22.14.0",
+    "config": {
+      "runtime": "local-vercel-like",
+      "gitSha": "280230f",
+      "platform": {},
+      "importMode": "inline",
+      "parseInWorker": true,
+      "chunkSize": 500,
+      "dbPoolMax": 5,
+      "dbNamedStatements": false,
+      "authCookieCache": false,
+      "compress": true,
+      "audit": true,
+      "embeddings": "fake::256",
+      "vector": "pgvector",
+      "s3Host": "s3.us-east-005.backblazeb2.com",
+      "dbHost": "localhost",
+      "envFile": ".env.local"
+    }
+  },
+  "origin": {
+    "city": "San Isidro",
+    "region": "Lima region",
+    "asn": "AS265691",
+    "org": "AS265691 WI-NET TELECOM S.A.C.",
+    "ip_hash": "f32ae220",
+    "label": "SanIsidro(AS265691)"
+  },
+  "latency": {
+    "n": 10,
+    "min": 289.6840000000011,
+    "p50": 336.3171000000002,
+    "p95": 1123.1093,
+    "p99": 1123.1093,
+    "max": 1123.1093,
+    "mean": 430.6485600000001,
+    "p95ci": [
+      385.1148000000003,
+      1123.1093
+    ]
+  }
+}

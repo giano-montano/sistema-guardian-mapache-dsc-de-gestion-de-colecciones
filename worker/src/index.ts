@@ -1,24 +1,44 @@
-// Worker de medios (D2). Proxy a un bucket R2 PRIVADO. No consulta la BD: toda la autorización
-// viene firmada en un JWT HS256 emitido por la API (pieza, colección, vigencia, alcance).
+// Worker de medios (D2). Proxy a un bucket PRIVADO de Backblaze B2 (D-12), firmando cada request con
+// S3 SigV4 (aws4fetch). No consulta la BD: toda la autorización viene firmada en un JWT HS256 emitido
+// por la API (pieza, colección, vigencia, alcance).
 //
-//   GET /m/<key>?t=<jwt>        lectura   (scope=read; la clave debe estar bajo c/<col>/p/<pieza>/)
-//   GET /m/<key>?t=<jwt>&v=thumb  miniatura generada en la subida (<key>.thumb.webp)
-//   PUT /u/<key>?t=<jwt>[&thumb=1] subida  (scope=write; clave exacta, tamaño y tipo firmados)
+//   GET /m/<key>?t=<jwt>          lectura   (scope=read; la clave debe estar bajo c/<col>/p/<pieza>/)
+//   GET /m/<key>?t=<jwt>&v=thumb  miniatura (<key>.thumb.webp, la genera el navegador al subir)
+//   PUT /u/<key>?t=<jwt>          subida    (scope=write; clave exacta, tamaño y tipo firmados)
 //
-// Límite que importa en Free: 10 ms de CPU por invocación. La verificación HMAC con Web Crypto y el
-// streaming de R2 casi no consumen CPU; la miniatura sí, y se mide aparte (Server-Timing).
+// Límite que importa en Free: 10 ms de CPU por invocación. La verificación HMAC y la firma SigV4 son
+// unos pocos HMAC-SHA256 con Web Crypto; el cuerpo pasa en streaming sin tocarlo (UNSIGNED-PAYLOAD).
+// Las miniaturas ya no se hacen aquí: Cloudflare Images pide suscripción (observado el 2026-10-08).
+// El egress de B2 hacia Cloudflare es gratis (socio de la Bandwidth Alliance).
 //
 // Además, un Cron Trigger (wrangler.jsonc) hace GET a KEEPALIVE_URL (el /health de Render, que no toca
 // la BD) para que Render no apague la instancia en el horario del museo. Es una práctica tolerada:
 // se documenta como riesgo, no como garantía.
+import { AwsClient } from "aws4fetch";
+
 export interface Env {
-  MEDIA: R2Bucket;
-  IMAGES?: ImagesBinding;
   MEDIA_TOKEN_SECRET: string;
+  S3_ENDPOINT: string;
+  S3_REGION: string;
+  S3_BUCKET_MEDIA: string;
+  S3_ACCESS_KEY_ID: string;
+  S3_SECRET_ACCESS_KEY: string;
   ALLOWED_ORIGINS?: string;
-  THUMB_WIDTH?: string;
   KEEPALIVE_URL?: string;
 }
+
+let cachedS3: { id: string; client: AwsClient } | undefined;
+function s3(env: Env) {
+  if (!cachedS3 || cachedS3.id !== env.S3_ACCESS_KEY_ID)
+    cachedS3 = {
+      id: env.S3_ACCESS_KEY_ID,
+      client: new AwsClient({ accessKeyId: env.S3_ACCESS_KEY_ID, secretAccessKey: env.S3_SECRET_ACCESS_KEY, service: "s3", region: env.S3_REGION }),
+    };
+  return cachedS3.client;
+}
+const objectUrl = (env: Env, key: string) => `${env.S3_ENDPOINT.replace(/\/$/, "")}/${env.S3_BUCKET_MEDIA}/${key.split("/").map(encodeURIComponent).join("/")}`;
+// Headers del origen que se devuelven al navegador (el resto, como x-amz-*, se descarta).
+const PASS = ["content-type", "content-length", "content-range", "accept-ranges", "etag", "last-modified"];
 
 interface Claims {
   sub: string;
@@ -92,19 +112,28 @@ export default {
       if (claims.scope !== "read") return deny(403, "alcance incorrecto", cors);
       if (!key.startsWith(prefix)) return deny(403, "la clave no corresponde a la pieza del token", cors);
       const objectKey = url.searchParams.get("v") === "thumb" ? `${key}.thumb.webp` : key;
+      // Se reenvían Range e If-None-Match: el navegador recibe 206/304 sin bajar la foto entera.
+      const fwd: Record<string, string> = {};
+      for (const h of ["range", "if-none-match", "if-modified-since"]) {
+        const v = req.headers.get(h);
+        if (v) fwd[h] = v;
+      }
       const tr = Date.now();
-      const obj = await env.MEDIA.get(objectKey, { onlyIf: req.headers, range: req.headers });
-      const r2Ms = Date.now() - tr;
-      if (!obj) return deny(404, "no existe", cors);
+      const signed = await s3(env).sign(objectUrl(env, objectKey), { method: "GET", headers: fwd });
+      const signMs = Date.now() - tr;
+      const res = await fetch(signed);
+      const originMs = Date.now() - tr;
+      if (res.status === 404) return deny(404, "no existe", cors);
+      if (![200, 206, 304].includes(res.status)) return deny(502, `origen respondió ${res.status}`, cors);
       const headers = new Headers(cors);
-      obj.writeHttpMetadata(headers);
-      headers.set("etag", obj.httpEtag);
+      for (const h of PASS) {
+        const v = res.headers.get(h);
+        if (v) headers.set(h, v);
+      }
       // Privado: el navegador puede cachear unos minutos, ningún CDN compartido.
       headers.set("cache-control", "private, max-age=300");
-      headers.set("server-timing", `verify;dur=${verifyMs}, r2;dur=${r2Ms}, total;dur=${Date.now() - t0}`);
-      if (!("body" in obj)) return new Response(null, { status: 304, headers });
-      const status = req.headers.has("range") && obj.range ? 206 : 200;
-      return new Response(obj.body, { status, headers });
+      headers.set("server-timing", `verify;dur=${verifyMs}, sign;dur=${signMs}, origin;dur=${originMs}, total;dur=${Date.now() - t0}`);
+      return new Response(res.status === 304 ? null : res.body, { status: res.status, headers });
     }
 
     if (kind === "u" && req.method === "PUT") {
@@ -115,30 +144,22 @@ export default {
       if (claims.max !== undefined && len > claims.max) return deny(413, "más grande que lo firmado", cors);
       const ct = req.headers.get("content-type") ?? "";
       if (claims.ct && ct !== claims.ct) return deny(415, "tipo distinto al firmado", cors);
+      if (!req.body) return deny(400, "cuerpo vacío", cors);
       const tp = Date.now();
-      const put = await env.MEDIA.put(key, req.body, { httpMetadata: { contentType: ct } });
+      // Cuerpo en streaming con longitud fija (S3 exige Content-Length) y sin hash del contenido.
+      const { readable, writable } = new FixedLengthStream(len);
+      const pipe = req.body.pipeTo(writable);
+      const signed = await s3(env).sign(objectUrl(env, key), {
+        method: "PUT",
+        headers: { "content-type": ct, "x-amz-content-sha256": "UNSIGNED-PAYLOAD" },
+      });
+      const res = await fetch(signed.url, { method: "PUT", headers: signed.headers, body: readable });
+      await pipe;
       const putMs = Date.now() - tp;
-      let thumbMs = -1;
-      let thumbError = "";
-      if (url.searchParams.get("thumb") === "1" && env.IMAGES) {
-        const tt = Date.now();
-        try {
-          const src = await env.MEDIA.get(key);
-          if (src) {
-            const out = await env.IMAGES.input(src.body)
-              .transform({ width: Number(env.THUMB_WIDTH ?? 400) })
-              .output({ format: "image/webp", quality: 80 });
-            const res = out.response();
-            await env.MEDIA.put(`${key}.thumb.webp`, await res.arrayBuffer(), { httpMetadata: { contentType: "image/webp" } });
-          }
-        } catch (e) {
-          thumbError = (e as Error).message;
-        }
-        thumbMs = Date.now() - tt;
-      }
-      return new Response(JSON.stringify({ key, size: put?.size, etag: put?.etag, thumbMs, thumbError: thumbError || undefined }), {
+      if (!res.ok) return deny(502, `origen respondió ${res.status}: ${(await res.text()).slice(0, 200)}`, cors);
+      return new Response(JSON.stringify({ key, size: len, etag: res.headers.get("etag") }), {
         status: 201,
-        headers: { "content-type": "application/json", "server-timing": `verify;dur=${verifyMs}, r2put;dur=${putMs}, thumb;dur=${thumbMs}`, ...cors },
+        headers: { "content-type": "application/json", "server-timing": `verify;dur=${verifyMs}, put;dur=${putMs}`, ...cors },
       });
     }
     return deny(405, "método no permitido", cors);

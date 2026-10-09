@@ -49,7 +49,28 @@ export class Api {
     return t;
   }
 
+  /**
+   * Sube el Excel. Si la API tiene S3 (B2): pide una URL prefirmada, sube directo y manda la clave
+   * (obligatorio en Vercel por el límite de 4,5 MB; se usa igual en Render para medir lo mismo).
+   * Sin S3 (local), multipart. `Api.lastUpload` guarda los tiempos de cada paso.
+   */
+  static lastUpload: { via: string; signMs?: number; putMs?: number } = { via: "" };
   async upload(p: string, file: string, query = ""): Promise<Timing> {
+    const bytes = fs.readFileSync(file);
+    const sig = await this.post(`${p}/upload-url`, { filename: path.basename(file), bytes: bytes.length });
+    if (sig.status !== 501) {
+      if (!sig.ok) throw new Error(`upload-url: ${sig.status} ${sig.body.toString().slice(0, 200)}`);
+      const s = json<{ key: string; url: string; headers: Record<string, string> }>(sig);
+      const put = await request(s.url, { method: "PUT", body: bytes, headers: s.headers, timeoutMs: 600_000 });
+      if (!put.ok) throw new Error(`PUT a B2: ${put.status} ${put.body.toString().slice(0, 200)}`);
+      Api.lastUpload = { via: "s3", signMs: sig.totalMs, putMs: put.totalMs };
+      return this.post(p + query, { key: s.key, filename: path.basename(file) }, { timeoutMs: 1_800_000 });
+    }
+    Api.lastUpload = { via: "multipart" };
+    return this.multipart(p, file, query);
+  }
+
+  async multipart(p: string, file: string, query = ""): Promise<Timing> {
     const boundary = `----lab${randomUUID()}`;
     const name = path.basename(file);
     const head = Buffer.from(`--${boundary}\r\ncontent-disposition: form-data; name="file"; filename="${name}"\r\ncontent-type: application/octet-stream\r\n\r\n`);
