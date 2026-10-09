@@ -1,0 +1,22 @@
+{
+  "antes-E1": {
+    "at": "2026-10-09T03:29:43.724Z",
+    "logical_size": 0,
+    "data_transfer_bytes": 0,
+    "compute_time_seconds": 79,
+    "active_time_seconds": 312,
+    "cpu_used_sec": 0,
+    "synthetic_storage_size": 0,
+    "written_data_bytes": 0
+  },
+  "despues-E1-vercel": {
+    "at": "2026-10-09T03:40:35.157Z",
+    "logical_size": 0,
+    "data_transfer_bytes": 0,
+    "compute_time_seconds": 79,
+    "active_time_seconds": 312,
+    "cpu_used_sec": 0,
+    "synthetic_storage_size": 0,
+    "written_data_bytes": 0
+  }
+}

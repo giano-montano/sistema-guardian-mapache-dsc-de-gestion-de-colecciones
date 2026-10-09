@@ -1,0 +1,9 @@
+fecha_utc,run_id,experimento,objetivo,origen,region,config,metrica,muestra,valor,unidad,comando
+2026-10-09T03:22:44.659Z,ext-2026-10-09T03:22:44.659Z,E2,neon,local,,pg180006,transacciones,1,1,bool,npm run check-extensions -w api
+2026-10-09T03:22:44.659Z,ext-2026-10-09T03:22:44.659Z,E2,neon,local,,pg180006,jsonb_gin,2,1,bool,npm run check-extensions -w api
+2026-10-09T03:22:44.659Z,ext-2026-10-09T03:22:44.659Z,E2,neon,local,,pg180006,pg_trgm,3,1,bool,npm run check-extensions -w api
+2026-10-09T03:22:44.659Z,ext-2026-10-09T03:22:44.659Z,E2,neon,local,,pg180006,unaccent,4,1,bool,npm run check-extensions -w api
+2026-10-09T03:22:44.659Z,ext-2026-10-09T03:22:44.659Z,E2,neon,local,,pg180006,fts_spanish,5,1,bool,npm run check-extensions -w api
+2026-10-09T03:22:44.659Z,ext-2026-10-09T03:22:44.659Z,E2,neon,local,,pg180006,cte_recursiva,6,1,bool,npm run check-extensions -w api
+2026-10-09T03:22:44.659Z,ext-2026-10-09T03:22:44.659Z,E2,neon,local,,pg180006,pgvector,7,1,bool,npm run check-extensions -w api
+2026-10-09T03:22:44.659Z,ext-2026-10-09T03:22:44.659Z,E2,neon,local,,pg180006,pgvector_hnsw,8,1,bool,npm run check-extensions -w api

@@ -1,6 +1,6 @@
 # Pasos humanos
 
-Actualizado el 2026-10-08 (noche). **Ya no queda ningún paso de consola pendiente.** Lo único que queda es una sesión de ~1 a 1,5 h con la PC encendida mientras corren las mediciones desde Lima (ver "Lo que sigue"). La tarde del paso 7 se reemplazó por el frío provocado (`bench/cold-forced.ts`, DECISIONS).
+Actualizado el 2026-10-08 (noche). **Queda un paso de 1 minuto (R1, abajo)**; lo demás lo corre el agente. Lo único que queda es una sesión de ~1 a 1,5 h con la PC encendida mientras corren las mediciones desde Lima (ver "Lo que sigue"). La tarde del paso 7 se reemplazó por el frío provocado (`bench/cold-forced.ts`, DECISIONS).
 
 Reglas:
 - **Los secretos van directo a `.env`**, nunca al chat. Al chat solo va lo marcado como "Devuélveme".
@@ -8,6 +8,14 @@ Reglas:
 - No agregues tarjeta en ningún servicio. Si alguno **la exige** para seguir, detente y avísame: es justo lo que decide RNF-13.
 
 Ya hechos: H1 (Excel en `data/private/`), H2 (región N. Virginia), H9 (`lab` en GitHub), pasos 1 a 6 y P-01 a P-06 (2026-10-08). Ya no aplican: H3 (GCP) y E5, por D-10; R2 e Images, por D-12; el paso 7, por el frío provocado.
+
+---
+
+## R1. Dar a Render acceso al repo (1 min, bloquea solo la medición de Render)
+Render respondió *"passed in repository URL is invalid or unfetchable"*: su GitHub App no ve el repo privado.
+1. github.com → avatar → **Settings** → **Applications** → **Installed GitHub Apps** → **Render** → **Configure**.
+2. **Repository access** → agrega `sistema-guardian-mapache-dsc-de-gestion-de-colecciones` → **Save**.
+- **Devuélveme:** "listo". **Verificación:** `bash infra/render/create.sh` imprime `RENDER_SERVICE_ID=srv-…`.
 
 ---
 

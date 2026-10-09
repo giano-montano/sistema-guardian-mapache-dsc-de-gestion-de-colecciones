@@ -1,0 +1,15 @@
+fecha_utc,run_id,experimento,objetivo,origen,region,config,metrica,muestra,valor,unidad,comando
+2026-10-09T03:29:43.726Z,E2-neon-usage-20261009T032943-b505,E2,neon,SanIsidro(AS265691),,"{""label"":""antes-E1""}",logical_size,1,0,bytes,bench/neon-usage.ts snapshot --label antes-E1
+2026-10-09T03:29:43.727Z,E2-neon-usage-20261009T032943-b505,E2,neon,SanIsidro(AS265691),,"{""label"":""antes-E1""}",data_transfer_bytes,1,0,bytes,bench/neon-usage.ts snapshot --label antes-E1
+2026-10-09T03:29:43.727Z,E2-neon-usage-20261009T032943-b505,E2,neon,SanIsidro(AS265691),,"{""label"":""antes-E1""}",compute_time_seconds,1,79,s,bench/neon-usage.ts snapshot --label antes-E1
+2026-10-09T03:29:43.728Z,E2-neon-usage-20261009T032943-b505,E2,neon,SanIsidro(AS265691),,"{""label"":""antes-E1""}",active_time_seconds,1,312,s,bench/neon-usage.ts snapshot --label antes-E1
+2026-10-09T03:29:43.728Z,E2-neon-usage-20261009T032943-b505,E2,neon,SanIsidro(AS265691),,"{""label"":""antes-E1""}",cpu_used_sec,1,0,s,bench/neon-usage.ts snapshot --label antes-E1
+2026-10-09T03:29:43.728Z,E2-neon-usage-20261009T032943-b505,E2,neon,SanIsidro(AS265691),,"{""label"":""antes-E1""}",synthetic_storage_size,1,0,bytes,bench/neon-usage.ts snapshot --label antes-E1
+2026-10-09T03:29:43.728Z,E2-neon-usage-20261009T032943-b505,E2,neon,SanIsidro(AS265691),,"{""label"":""antes-E1""}",written_data_bytes,1,0,bytes,bench/neon-usage.ts snapshot --label antes-E1
+2026-10-09T03:40:35.159Z,E2-neon-usage-20261009T034035-c35f,E2,neon,SanIsidro(AS265691),,"{""label"":""despues-E1-vercel""}",logical_size,1,0,bytes,bench/neon-usage.ts snapshot --label despues-E1-vercel
+2026-10-09T03:40:35.160Z,E2-neon-usage-20261009T034035-c35f,E2,neon,SanIsidro(AS265691),,"{""label"":""despues-E1-vercel""}",data_transfer_bytes,1,0,bytes,bench/neon-usage.ts snapshot --label despues-E1-vercel
+2026-10-09T03:40:35.160Z,E2-neon-usage-20261009T034035-c35f,E2,neon,SanIsidro(AS265691),,"{""label"":""despues-E1-vercel""}",compute_time_seconds,1,79,s,bench/neon-usage.ts snapshot --label despues-E1-vercel
+2026-10-09T03:40:35.161Z,E2-neon-usage-20261009T034035-c35f,E2,neon,SanIsidro(AS265691),,"{""label"":""despues-E1-vercel""}",active_time_seconds,1,312,s,bench/neon-usage.ts snapshot --label despues-E1-vercel
+2026-10-09T03:40:35.161Z,E2-neon-usage-20261009T034035-c35f,E2,neon,SanIsidro(AS265691),,"{""label"":""despues-E1-vercel""}",cpu_used_sec,1,0,s,bench/neon-usage.ts snapshot --label despues-E1-vercel
+2026-10-09T03:40:35.162Z,E2-neon-usage-20261009T034035-c35f,E2,neon,SanIsidro(AS265691),,"{""label"":""despues-E1-vercel""}",synthetic_storage_size,1,0,bytes,bench/neon-usage.ts snapshot --label despues-E1-vercel
+2026-10-09T03:40:35.162Z,E2-neon-usage-20261009T034035-c35f,E2,neon,SanIsidro(AS265691),,"{""label"":""despues-E1-vercel""}",written_data_bytes,1,0,bytes,bench/neon-usage.ts snapshot --label despues-E1-vercel

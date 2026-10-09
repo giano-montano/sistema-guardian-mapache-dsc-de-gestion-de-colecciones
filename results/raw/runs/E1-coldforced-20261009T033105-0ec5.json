@@ -1,0 +1,62 @@
+{
+  "runId": "E1-coldforced-20261009T033105-0ec5",
+  "startedAt": "2026-10-09T03:31:23.599Z",
+  "argv": [
+    "--targets",
+    "vercel",
+    "--count",
+    "3"
+  ],
+  "envFile": ".env",
+  "git": {
+    "sha": "c7e3f30",
+    "dirty": false
+  },
+  "machine": {
+    "os": "Windows_NT 10.0.19045",
+    "cpus": 6,
+    "node": "v22.14.0"
+  },
+  "targets": [
+    "vercel"
+  ],
+  "count": 3,
+  "runtimeCold": false,
+  "origin": {
+    "city": "San Isidro",
+    "region": "Lima region",
+    "asn": "AS265691",
+    "org": "AS265691 WI-NET TELECOM S.A.C.",
+    "ip_hash": "f32ae220",
+    "label": "SanIsidro(AS265691)"
+  },
+  "rows": [
+    {
+      "t": "vercel",
+      "i": 1,
+      "newInstance": false,
+      "health": 408.1760999999997,
+      "bycode": 1921.8784000000005,
+      "dbconn": 0.1,
+      "status": 200
+    },
+    {
+      "t": "vercel",
+      "i": 2,
+      "newInstance": false,
+      "health": 406.9395000000004,
+      "bycode": 1954.5482999999986,
+      "dbconn": 0.1,
+      "status": 200
+    },
+    {
+      "t": "vercel",
+      "i": 3,
+      "newInstance": false,
+      "health": 390.33810000000085,
+      "bycode": 1921.7259000000013,
+      "dbconn": 0.1,
+      "status": 200
+    }
+  ]
+}

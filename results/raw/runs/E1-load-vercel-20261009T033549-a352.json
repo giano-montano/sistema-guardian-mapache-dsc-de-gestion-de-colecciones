@@ -1,0 +1,239 @@
+{
+  "runId": "E1-load-vercel-20261009T033549-a352",
+  "startedAt": "2026-10-09T03:38:29.885Z",
+  "argv": [
+    "--target",
+    "vercel",
+    "--clients",
+    "10",
+    "--duration",
+    "120",
+    "--import",
+    "data/synth/import-4380.xlsx",
+    "--import-at",
+    "30"
+  ],
+  "envFile": ".env",
+  "git": {
+    "sha": "c7e3f30",
+    "dirty": false
+  },
+  "machine": {
+    "os": "Windows_NT 10.0.19045",
+    "cpus": 6,
+    "node": "v22.14.0"
+  },
+  "target": "vercel",
+  "cfg": {
+    "clients": 10,
+    "durationS": 120,
+    "importFile": "data/synth/import-4380.xlsx",
+    "importAt": 30,
+    "mode": "inline",
+    "think": [
+      0,
+      2000
+    ]
+  },
+  "health": {
+    "ok": true,
+    "instance": {
+      "id": "ad584133",
+      "seq": 459,
+      "uptimeMs": 207678,
+      "bootMs": 1095
+    },
+    "rssMb": 164.5,
+    "node": "v22.23.2",
+    "config": {
+      "runtime": "vercel",
+      "gitSha": "c7e3f30",
+      "platform": {
+        "vercelEnv": "production",
+        "vercelDeploymentId": "dpl_3uWfnJQ877D2CMTQ9dhrvfihfZuL",
+        "region": "us-east4"
+      },
+      "importMode": "inline",
+      "parseInWorker": true,
+      "chunkSize": 500,
+      "dbPoolMax": 5,
+      "dbNamedStatements": false,
+      "authCookieCache": false,
+      "compress": true,
+      "audit": true,
+      "embeddings": "cloudflare::0",
+      "vector": "pgvector",
+      "s3Host": "s3.us-east-005.backblazeb2.com",
+      "dbHost": "ep-super-waterfall-b7mza0hz-pooler.c-13.us-east-1.aws.neon.tech",
+      "envFile": null
+    }
+  },
+  "origin": {
+    "city": "San Isidro",
+    "region": "Lima region",
+    "asn": "AS265691",
+    "org": "AS265691 WI-NET TELECOM S.A.C.",
+    "ip_hash": "f32ae220",
+    "label": "SanIsidro(AS265691)"
+  },
+  "batch": {
+    "id": "f98e8d15-e2e8-4516-9e9d-28c0603207d7",
+    "filename": "import-4380.xlsx",
+    "file_format": "xlsx",
+    "status": "applied",
+    "mode": "inline",
+    "total_rows": 4380,
+    "applied_rows": 4380,
+    "chunk_size": 500,
+    "counts": {
+      "new": 4380
+    },
+    "stats": {
+      "sheet": "Inventario",
+      "copy_ms": 393,
+      "parse_ms": 1115,
+      "analyze_ms": 93,
+      "receive_ms": 246,
+      "stage_rows": 4380,
+      "upload_via": "s3",
+      "classify_ms": 99,
+      "apply_runner": "vercel:abcd8ad1",
+      "apply_thread": "main",
+      "load_file_ms": 100,
+      "parse_thread": "worker_thread",
+      "stage_cpu_ms": 1215,
+      "upload_bytes": 2170132,
+      "map_normalize_ms": 124,
+      "apply_ms_last_run": 1988,
+      "apply_rss_peak_mb": 192.3,
+      "stage_rss_peak_mb": 271.9,
+      "stage_rss_delta_mb": 93.2,
+      "apply_chunks_last_run": 9,
+      "apply_cpu_ms_last_run": 185
+    },
+    "error": null,
+    "lease_owner": "vercel:abcd8ad1",
+    "lease_until": null,
+    "created_at": "2026-10-09T03:36:58.279Z",
+    "approved_at": "2026-10-09T03:37:00.879Z",
+    "finished_at": "2026-10-09T03:37:02.901Z",
+    "chunks_done": 9,
+    "chunks_total": 9
+  },
+  "verify": {
+    "ok": true,
+    "status": "applied",
+    "chunks": 9,
+    "chunks_done": 9,
+    "pieces_touched": 4380,
+    "rows_expected_applied": 4380,
+    "pieces_in_pending_chunks": 0,
+    "duplicate_code_i": 0,
+    "dangling_targets": 0
+  },
+  "importResult": {
+    "status": 200,
+    "ms": 5101.606599999999,
+    "body": {
+      "batch": {
+        "id": "f98e8d15-e2e8-4516-9e9d-28c0603207d7",
+        "filename": "import-4380.xlsx",
+        "file_format": "xlsx",
+        "status": "applied",
+        "mode": "inline",
+        "total_rows": 4380,
+        "applied_rows": 4380,
+        "chunk_size": 500,
+        "counts": {
+          "new": 4380
+        },
+        "stats": {
+          "sheet": "Inventario",
+          "copy_ms": 393,
+          "parse_ms": 1115,
+          "analyze_ms": 93,
+          "receive_ms": 246,
+          "stage_rows": 4380,
+          "upload_via": "s3",
+          "classify_ms": 99,
+          "apply_runner": "vercel:abcd8ad1",
+          "apply_thread": "main",
+          "load_file_ms": 100,
+          "parse_thread": "worker_thread",
+          "stage_cpu_ms": 1215,
+          "upload_bytes": 2170132,
+          "map_normalize_ms": 124,
+          "apply_ms_last_run": 1988,
+          "apply_rss_peak_mb": 192.3,
+          "stage_rss_peak_mb": 271.9,
+          "stage_rss_delta_mb": 93.2,
+          "apply_chunks_last_run": 9,
+          "apply_cpu_ms_last_run": 185
+        },
+        "error": null,
+        "lease_owner": "vercel:abcd8ad1",
+        "lease_until": null,
+        "created_at": "2026-10-09T03:36:58.279Z",
+        "approved_at": "2026-10-09T03:37:00.879Z",
+        "finished_at": "2026-10-09T03:37:02.901Z",
+        "chunks_done": 9,
+        "chunks_total": 9
+      },
+      "stage": {
+        "sheet": "Inventario",
+        "stage_rows": 4380,
+        "load_file_ms": 100,
+        "parse_ms": 1115,
+        "map_normalize_ms": 124,
+        "copy_ms": 393,
+        "analyze_ms": 93,
+        "stage_cpu_ms": 1215,
+        "stage_rss_peak_mb": 271.9,
+        "stage_rss_delta_mb": 93.2,
+        "parse_thread": "worker_thread"
+      },
+      "classify_ms": 99,
+      "apply": {
+        "async": false,
+        "result": {
+          "status": "applied",
+          "chunks": 9,
+          "ms": 1988
+        }
+      },
+      "total_request_ms": 4878
+    }
+  },
+  "phases": [
+    {
+      "t": 30013,
+      "status": "upload",
+      "applied": 0
+    },
+    {
+      "t": 32693,
+      "status": "uploaded",
+      "applied": 0
+    },
+    {
+      "t": 34921,
+      "status": "staging",
+      "applied": 0
+    },
+    {
+      "t": 37128,
+      "status": "applying",
+      "applied": 4380
+    },
+    {
+      "t": 37139,
+      "status": "upload_response_200",
+      "applied": 0
+    },
+    {
+      "t": 39333,
+      "status": "applied",
+      "applied": 4380
+    }
+  ]
+}

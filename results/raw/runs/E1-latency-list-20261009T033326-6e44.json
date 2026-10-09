@@ -1,0 +1,73 @@
+{
+  "runId": "E1-latency-list-20261009T033326-6e44",
+  "startedAt": "2026-10-09T03:33:28.310Z",
+  "argv": [
+    "--targets",
+    "vercel",
+    "--scenario",
+    "list",
+    "--n",
+    "100",
+    "--warmup",
+    "10"
+  ],
+  "envFile": ".env",
+  "git": {
+    "sha": "c7e3f30",
+    "dirty": false
+  },
+  "machine": {
+    "os": "Windows_NT 10.0.19045",
+    "cpus": 6,
+    "node": "v22.14.0"
+  },
+  "scenario": "list",
+  "n": 100,
+  "warmup": 10,
+  "user": "bench-admin@lab.local",
+  "targets": {
+    "vercel": {
+      "health": {
+        "ok": true,
+        "instance": {
+          "id": "ad584133",
+          "seq": 117,
+          "uptimeMs": 64865,
+          "bootMs": 1095
+        },
+        "rssMb": 110,
+        "node": "v22.23.2",
+        "config": {
+          "runtime": "vercel",
+          "gitSha": "c7e3f30",
+          "platform": {
+            "vercelEnv": "production",
+            "vercelDeploymentId": "dpl_3uWfnJQ877D2CMTQ9dhrvfihfZuL",
+            "region": "us-east4"
+          },
+          "importMode": "inline",
+          "parseInWorker": true,
+          "chunkSize": 500,
+          "dbPoolMax": 5,
+          "dbNamedStatements": false,
+          "authCookieCache": false,
+          "compress": true,
+          "audit": true,
+          "embeddings": "cloudflare::0",
+          "vector": "pgvector",
+          "s3Host": "s3.us-east-005.backblazeb2.com",
+          "dbHost": "ep-super-waterfall-b7mza0hz-pooler.c-13.us-east-1.aws.neon.tech",
+          "envFile": null
+        }
+      },
+      "origin": {
+        "city": "San Isidro",
+        "region": "Lima region",
+        "asn": "AS265691",
+        "org": "AS265691 WI-NET TELECOM S.A.C.",
+        "ip_hash": "f32ae220",
+        "label": "SanIsidro(AS265691)"
+      }
+    }
+  }
+}
