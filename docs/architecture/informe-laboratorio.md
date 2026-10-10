@@ -4,6 +4,7 @@
 |---|---|
 | **Proyecto** | Sistema de Gestión y Digitalización de Colecciones Museográficas: Museo de Artes y Tradiciones Populares "Luis Repetto Málaga" |
 | **Equipo** | Grupo 11, curso 1INF47 (PUCP, 2026-2) |
+| **Nombre del producto** | Sistema Guardián Mapache DSC de Gestión de Colecciones |
 | **Origen** | Rama `lab` del repositorio, commit `221cf39` (2026-10-09) |
 | **Estado** | Informe final del laboratorio. No quedan experimentos ni pasos humanos pendientes |
 | **Anexos** | [A. Evidencia medida](anexos/A-evidencia.md) · [B. Alternativas descartadas](anexos/B-alternativas.md) · [C. Presupuesto de cuotas](anexos/C-cuotas.md) |
@@ -713,7 +714,7 @@ Definir el destinatario de cada aviso, y qué hace esa persona, es tarea del pro
 | Cuerpo de respuesta en Vercel | 4,5 MB (salvo streaming) | Exportaciones y descargas grandes en streaming |
 | Duración de un request en Vercel | 300 s | Todo trabajo largo en bloques que se puedan retomar |
 | CPU activa de Vercel | 4 h/mes por cuenta | Nada de CPU pesada en la API (miniaturas, modelos). Sesiones largas. Pocos arranques en frío |
-| Proceso sin larga vida | — | Nada "al arrancar" ni estado en memoria. Leases y estado en la BD. Rate limit compartido si hace falta |
+| Proceso sin larga vida | — | Nada "al arrancar" ni estado en memoria. Leases y estado en la BD. Rate limit compartido si hace falta. Pool de `pg` registrado con `attachDatabasePool` (`@vercel/functions`) para no dejar conexiones colgadas al suspenderse la instancia (el lab no lo usa) |
 | Almacenamiento de Neon | 1 GB | Purgar staging y archivos; vigilar `audit_log` y los vectores; `halfvec` si hace falta |
 | Cómputo de Neon | 100 CU-h/mes; escala a cero a los 5 min | `/health` sin BD; sin pings que la despierten; pool que suelte las conexiones |
 | B2 | 10 GB gratis; sin topes editables | Tope propio de 8 GB; conciliación de huérfanos; retención de respaldos por ciclo de vida |
