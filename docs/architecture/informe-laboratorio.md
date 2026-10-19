@@ -764,13 +764,13 @@ Solo lo que toca la infraestructura. Lo demás es diseño del producto.
 
 Cerrado después del informe: autenticación entre dominios (D-13, 5.8) y respaldo de archivos (D-14, 5.7). El repo del producto será de una **cuenta de usuario de GitHub, no de una organización**: según el foro de Vercel, Hobby no despliega desde repos privados de una organización (<https://community.vercel.com/t/why-cant-hobby-accounts-deploy-from-organizations/10015>, 2026-10-09). El pipeline de CI/CD concreto se pospone para el producto: un solo GitHub Actions que despliega por CLI.
 
-1. **Restauración documentada de BD y fotos** antes de la entrega final (criterio de RNF-14; D-14).
+1. **Restauración documentada de BD y fotos** antes de la entrega final (criterio de RNF-14; D-14). Antes hay que subir a PostgreSQL 18 el servicio `restore` de `docker-compose.yml`: está en 17, y `pg_restore` 17 no lee los dumps de Neon (18).
 2. **Desplegar en la nube lo que solo se validó en local** (riesgo bajo, ver 3.3):
    - el Worker de medios, con su CPU contra los 10 ms;
    - el workflow de respaldo: está en `main` pero **nunca corrió con éxito**, porque el repo no tiene los secretos cargados (falló del 2026-10-09 al 18 con *"Falta DATABASE_URL_DIRECT"*). Se desactivó el 2026-10-18. En el producto lleva los secretos de las cuentas del museo y `ref` apuntado a la rama del producto;
    - la latencia de Workers AI;
    - la retoma de lotes en Vercel.
-3. **Avisos y runbook de aprovisionamiento** con las cuentas del museo (5.9). Incluye la clave de restauración de B2 (D-14).
+3. **Avisos y runbook de aprovisionamiento:** hay un borrador en [`runbook.md`](runbook.md). Falta completarlo con las cuentas del museo (5.9).
 4. **Precalentar Neon o no** (5.2).
 
 ---

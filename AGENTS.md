@@ -91,4 +91,5 @@ results/RESULTS.md      tablas y matriz final; results/raw/*.csv datos crudos; r
 data/private/           Excel, perfil y fotos reales (ignorado por git)
 data/synth/             datasets sintéticos generados (ignorado por git; se regeneran con tools/synth)
 docs/architecture/      informe técnico final del lab (arquitectura, infraestructura y stack) + anexos de evidencia, alternativas y cuotas
+                        runbook.md (borrador de operación) · c4/ modelo LikeC4 (guía en c4/AGENTS.md; `npm run c4`)
 ```

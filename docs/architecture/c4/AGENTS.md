@@ -1,0 +1,222 @@
+# Modelo C4 con LikeC4: guía para el equipo y sus agentes
+
+Esta carpeta guarda la arquitectura del sistema **como código**. Es un solo modelo en archivos `.c4`, y de él salen todos los diagramas: contexto, contenedores, componentes, despliegue y flujos. Se edita como texto, se revisa en un diff y se valida con un comando.
+
+Si eres un agente de IA, lee esta guía completa antes de tocar un `.c4`. Si tienes la skill `likec4-dsl`, úsala para la sintaxis. Si no, usa la documentación oficial: <https://likec4.dev/dsl/>.
+
+## Fuente de verdad
+
+El modelo **dibuja** decisiones; no las toma.
+
+| Qué | Dónde manda |
+|---|---|
+| Decisiones (stack, proveedores, D-xx) | [`../../../DECISIONS.md`](../../../DECISIONS.md) |
+| Por qué cada contenedor y cada proveedor | [`../informe-laboratorio.md`](../informe-laboratorio.md), secciones 4 y 5 |
+| Requisitos (RF, RNF) | La ERS y el catálogo del grupo |
+
+Si el modelo y `DECISIONS.md` no coinciden, gana `DECISIONS.md`: se corrige el modelo. Si algo que quieres modelar contradice una decisión cerrada, **no lo modeles**: avísale al arquitecto. Lo que está en discusión lleva el tag `#propuesto`.
+
+## Ver y validar
+
+Desde la raíz del repo. No hace falta instalar nada: `npx` baja la versión fijada.
+
+| Para | Comando |
+|---|---|
+| Ver los diagramas con recarga en vivo | `npm run c4` (abre `http://localhost:5173`) |
+| Validar todo el modelo | `npm run c4:validate` |
+| Validar solo lo que editaste (agentes) | `npx -y likec4@1.59.4 validate --json --no-layout --file <archivo.c4> docs/architecture/c4` |
+| Exportar PNG para los documentos del curso | `npm run c4:png` (deja las imágenes en `internals/c4/`, fuera de git; la primera vez baja Playwright) |
+
+En VS Code, la extensión **LikeC4** muestra la vista previa y los errores mientras escribes.
+
+**Versión fijada: 1.59.4.** Si se sube, se cambia en `package.json` y aquí, en el mismo commit.
+
+## Estructura
+
+```
+docs/architecture/c4/
+  likec4.config.json   define el proyecto (todo .c4 bajo esta carpeta le pertenece)
+  spec.c4              vocabulario: tipos, relaciones, nodos y tags. Se cambia solo si el equipo lo acuerda
+  model/
+    contexto.c4        nivel 1: personas, el sistema y los sistemas externos
+    contenedores.c4    nivel 2: `extend sistema { ... }`
+    componentes-api.c4 nivel 3: `extend sistema.api { ... }`; un archivo por contenedor que lo amerite
+  deployment.c4        nodos por proveedor y región, con `instanceOf`
+  views/
+    estaticas.c4       vistas de contexto, contenedores y componentes
+    flujos.c4          vistas dinámicas: secuencia y colaboración
+    despliegue.c4      vistas de despliegue
+```
+
+Hoy solo existen `likec4.config.json`, `spec.c4` y esta guía. El resto se crea al modelar.
+
+## Vocabulario (`spec.c4`)
+
+| Nivel | Tipo | Úsalo para |
+|---|---|---|
+| 1 | `persona` | Un rol humano: personal del museo, administrador |
+| 1 | `sistema` | El sistema propio. Hay **uno**, con id `sistema` |
+| 1 | `externo` | Lo que no operamos ni configuramos más allá de una clave: Workers AI, Groq |
+| 2 | `spa` | La SPA en el navegador |
+| 2 | `api` | La API (Hono) |
+| 2 | `worker` | El Worker de medios (Cloudflare) |
+| 2 | `bd` | PostgreSQL (Neon) |
+| 2 | `almacen` | Los buckets de B2 |
+| 2 | `tarea` | Trabajos programados: el respaldo en GitHub Actions |
+| 3 | `componente` | Un módulo dentro de un contenedor. Corresponde a una carpeta de código |
+
+Neon y B2 son **contenedores del sistema**, aunque sean servicios gestionados: guardan nuestros datos y los configuramos nosotros. Qué proveedor los aloja se ve en el despliegue, no en el modelo lógico.
+
+**Relaciones:** el tipo dice el protocolo y el título, qué se hace.
+
+| Tipo | Protocolo |
+|---|---|
+| `-[https]->` | HTTP sobre TLS |
+| `-[sql]->` | SQL (`pg`) |
+| `-[s3]->` | API S3 firmada con SigV4 |
+| `-[programado]->` | Disparo por cron |
+
+**Tags:**
+
+| Tag | Marca |
+|---|---|
+| `#propuesto` | Algo en discusión, todavía no decidido |
+| `#fuera-del-nucleo` | Lo que la matriz ISO deja fuera del núcleo (búsqueda semántica, IA) |
+| `#no-probado` | Lo que el lab no midió en la nube |
+| `#plan-b` | Lo que solo existe con el plan B (Render) |
+
+**Nodos de despliegue:** `proveedor` (una cuenta: Vercel, Neon, B2, Cloudflare, GitHub), `region` dentro del proveedor, y `cliente` (el navegador del usuario).
+
+## Convenciones
+
+- **Ids** en ASCII, minúsculas y con guiones, sin tildes: `importacion`, `workers-ai`, `respaldo-diario`. Sin puntos: el punto separa la ruta (`sistema.api.importacion`).
+- **Títulos y descripciones** en español, con tildes. Cada elemento lleva:
+  - un **título**;
+  - una **descripción** de una o dos líneas que diga su responsabilidad;
+  - una **tecnología** en contenedores y componentes;
+  - **metadatos** para la trazabilidad:
+    - `requisitos`, con los RF y RNF que cubre;
+    - `codigo`, con la carpeta que lo implementa;
+    - `decision`, con la D-xx que lo fija, si hay una.
+- **Las relaciones** van del que inicia hacia el que responde. El título es un verbo en presente: "lee y escribe piezas".
+- **Entre archivos**, toda referencia usa la ruta completa: `sistema.api`, no `api`. Dentro de un mismo bloque se puede usar el nombre corto.
+- **Los números no se copian.** Latencias y cuotas viven en el informe: se enlazan con `link ../informe-laboratorio.md 'Informe 5.1'`.
+- **Nada sensible:** ni secretos, ni URLs con credenciales, ni datos reales del museo (RNF-18).
+- **Un componente es un módulo con responsabilidad propia**, del tamaño de una carpeta. Las clases, las tablas y las funciones no son componentes.
+
+## Chuleta de sintaxis
+
+Validada con LikeC4 1.59.4 contra este `spec.c4`.
+
+**Elemento con todo lo que pide la convención:**
+
+```likec4
+model {
+  extend sistema {
+    api = api 'API' {
+      technology 'TypeScript, Hono, Node 22'
+      description 'Negocio, autorización, importación, exportación y tokens de medios'
+      metadata {
+        requisitos ['RNF-04', 'RNF-08']
+        codigo 'api/src'
+        decision 'D-11'
+      }
+      link ../informe-laboratorio.md 'Informe 5.1'
+    }
+    api -[sql]-> bd 'lee y escribe piezas'
+  }
+  sistema.api -[https]-> workers-ai 'pide el embedding de la consulta'
+}
+```
+
+**Vistas estáticas:** `include *` dentro de una vista `of X` muestra X, sus hijos directos y los vecinos con los que se relacionan.
+
+```likec4
+views {
+  view contexto {
+    title 'Contexto'
+    include *
+  }
+  view contenedores of sistema {
+    title 'Contenedores'
+    include *
+  }
+  view componentes-api of sistema.api {
+    title 'Componentes de la API'
+    include *
+  }
+}
+```
+
+**Despliegue:** hereda las relaciones del modelo lógico.
+
+```likec4
+deployment {
+  cliente navegador 'Navegador (Lima)' {
+    instanceOf sistema.spa
+  }
+  proveedor vercel 'Vercel Hobby' {
+    region iad1 'iad1 (N. Virginia)' {
+      instanceOf sistema.api
+    }
+  }
+}
+views {
+  deployment view despliegue {
+    title 'Despliegue'
+    include navegador.**, vercel.**
+  }
+}
+```
+
+**Flujo:** `<-` es la respuesta. Hay más bloques: `alt`/`when`/`else`, `opt`, `loop`, `parallel` y `try`/`catch`.
+
+```likec4
+views {
+  dynamic view busqueda-por-codigo {
+    title 'Búsqueda por código (RNF-04)'
+    variant sequence
+    personal -> sistema.spa 'escribe el código'
+    sistema.spa -> sistema.api 'GET /api/piezas?codigo='
+    sistema.api -> sistema.bd 'busca por identificador'
+    sistema.api <- sistema.bd 'pieza'
+    sistema.spa <- sistema.api 'JSON'
+  }
+}
+```
+
+**Errores típicos:**
+- Usar un tipo que no está en `spec.c4`.
+- Un id con punto o con tilde.
+- Una referencia corta que cruza de archivo.
+- Una relación entre un padre y su propio hijo, que LikeC4 prohíbe.
+
+## Qué entregable del curso sale de dónde
+
+| Entregable | Sale de | Dónde vive |
+|---|---|---|
+| Diagrama de Componentes (Modelo de Implementación) | Vistas de componentes (nivel 3) | Este modelo |
+| Diagrama de Despliegue | `deployment view` | Este modelo |
+| Diagrama de Secuencias | Vista dinámica con `variant sequence` | Este modelo |
+| Diagrama de Colaboración | La misma vista dinámica sin `variant`: muestra los pasos numerados sobre los elementos | Este modelo |
+| Modelo de Base de Datos | Las migraciones SQL, que son la fuente de verdad | El código. Para el curso, un ER generado a partir de ellas, en `internals/` |
+| Diagrama de Clases con diccionario, Diagrama de Estados | Insumos que arma el arquitecto | `internals/`, fuera de git |
+
+Las vistas dinámicas son solo para los flujos que la infraestructura obliga a resolver de una forma concreta (informe, sección 4):
+- importación por lotes;
+- exportación en streaming;
+- fotos por token;
+- búsqueda semántica;
+- respaldo.
+
+No hace falta una por cada caso de uso.
+
+## Flujo de trabajo (agentes y personas)
+
+1. Lee `DECISIONS.md` y las secciones 4 y 5 del informe antes de modelar algo nuevo.
+2. Edita el archivo del nivel que corresponde. Si de verdad hace falta un tipo nuevo, propónlo en `spec.c4`, no lo inventes en el modelo.
+3. Valida con `--file` por cada archivo editado: `filteredErrors` tiene que ser 0. Si `totalErrors` es mayor que 0 pero tus archivos están limpios, el error es de otro archivo: avisa, no lo "arregles" a ciegas.
+4. Mira la vista en `npm run c4`: que se lea sin cruces absurdos y que nada quede suelto.
+5. Haz un commit por cambio de modelo, con lo que cambió y por qué.
+
+Las imágenes exportadas **no** se commitean: se regeneran desde el modelo.

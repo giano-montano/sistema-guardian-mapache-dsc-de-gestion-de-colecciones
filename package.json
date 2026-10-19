@@ -9,6 +9,9 @@
     "db:down": "docker compose down",
     "build": "npm run build -w api",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "c4": "npx -y likec4@1.59.4 serve docs/architecture/c4",
+    "c4:validate": "npx -y likec4@1.59.4 validate docs/architecture/c4",
+    "c4:png": "npx -y likec4@1.59.4 export png -o internals/c4 docs/architecture/c4"
   }
 }
