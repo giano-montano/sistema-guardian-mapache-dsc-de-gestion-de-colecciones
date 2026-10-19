@@ -65,7 +65,7 @@ model {
 
     adjuntos = componente 'Fotos y documentos' {
       technology 'aws4fetch, jose'
-      description 'Firma las URL de subida con tipo y tamaño, registra las referencias, aplica el tope de 8 GB, emite los tokens del Worker y concilia los objetos huérfanos'
+      description 'Firma las URL de subida con tipo y tamaño, registra las referencias, aplica el tope de almacenamiento, emite los tokens del Worker y concilia los objetos huérfanos'
       metadata {
         requisitos ['RF-10', 'RF-11', 'RNF-12', 'RNF-13']
         codigo 'api/src/adjuntos'

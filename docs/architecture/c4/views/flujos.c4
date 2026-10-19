@@ -7,7 +7,7 @@ views {
 
   dynamic view importacion-por-lotes {
     title 'Importación de Excel por lotes'
-    description 'El archivo no pasa por la API (4,5 MB), todo corre dentro del request (300 s) y la aplicación va en bloques con lease y retoma (RF-28 a RF-39, RNF-05, RNF-19)'
+    description 'El archivo no pasa por la API, todo corre dentro del request y la aplicación va en bloques con lease y retoma (RF-28 a RF-39, RNF-05, RNF-19). Los límites que lo imponen están en el informe'
     link ../../informe-laboratorio.md#53-importación-de-excel-y-trabajo-pesado 'Informe 5.3'
     variant sequence
 
@@ -21,7 +21,7 @@ views {
 
     // 2. Staging: un request
     sistema.spa -> sistema.api.importacion 'POST /api/imports con la clave del archivo'
-    sistema.api.importacion -> sistema.bd 'crea el lote y toma el lease de 60 s'
+    sistema.api.importacion -> sistema.bd 'crea el lote y toma el lease'
     sistema.api.importacion -> sistema.medios 'lee el Excel, con reintento y backoff'
     sistema.api.importacion -> sistema.api.importacion 'parsea en un worker_thread, fuera del event loop'
     sistema.api.importacion -> sistema.bd 'escribe el staging con COPY'
@@ -29,11 +29,11 @@ views {
     sistema.api.importacion -> sistema.bd 'clasifica: nuevas, cambios, duplicados y errores; suelta el lease'
     sistema.spa <- sistema.api.importacion 'previsualización del lote'
 
-    // 3. Aprobación explícita (RF-36) y aplicación: otro request, con su propio tope de 300 s
+    // 3. Aprobación explícita (RF-36) y aplicación: otro request, con su propio tope de duración
     responsable-colecciones -> sistema.spa 'revisa la previsualización y aprueba'
     sistema.spa -> sistema.api.importacion 'POST /api/imports/:id/approve'
     sistema.api.importacion -> sistema.bd 'toma el lease'
-    loop 'por cada bloque de 500 filas, en su propia transacción' {
+    loop 'por cada bloque de filas, en su propia transacción' {
       sistema.api.importacion -> sistema.api.piezas 'aplica las filas del bloque'
       sistema.api.piezas -> sistema.bd 'inserta y actualiza las fichas'
       sistema.api.importacion -> sistema.api.auditoria 'registra los cambios del bloque con el id del lote'
@@ -49,7 +49,7 @@ views {
       sistema.spa -> sistema.api.importacion 'GET /api/imports/:id'
       sistema.api.importacion -> sistema.bd 've el lease vencido y lo toma'
       sistema.api.importacion -> sistema.api.importacion 'sigue desde el último bloque confirmado' {
-        notes 'Los bloques confirmados no se repiten y no quedan datos a medias. Qué pasa con un lote que nadie vuelve a abrir sigue abierto (informe 6.5, punto 6)'
+        notes 'Los bloques confirmados no se repiten y no quedan datos a medias'
       }
       sistema.spa <- sistema.api.importacion 'estado del lote'
     }
@@ -66,10 +66,10 @@ views {
     sistema.spa -> sistema.spa 'genera la miniatura en el navegador'
     sistema.spa -> sistema.api.adjuntos 'POST /api/media/upload-url con pieza, tipo y tamaño'
     sistema.api.adjuntos -> sistema.api.piezas 'verifica la pieza, su colección y el permiso'
-    sistema.api.adjuntos -> sistema.bd 'suma lo registrado contra el tope de 8 GB'
+    sistema.api.adjuntos -> sistema.bd 'suma lo registrado contra el tope de almacenamiento'
     alt {
       when 'hay espacio' {
-        sistema.spa <- sistema.api.adjuntos 'URL prefirmadas de la foto y la miniatura, bajo c/<colección>/p/<pieza>/' {
+        sistema.spa <- sistema.api.adjuntos 'URL prefirmadas de la foto y la miniatura, bajo el prefijo de la pieza' {
           notes 'La firma cubre content-type y content-length: si cambian, B2 responde 403'
         }
         sistema.spa -> sistema.medios 'PUT de la foto y de la miniatura'
@@ -89,10 +89,10 @@ views {
     sistema.spa -> sistema.api.adjuntos 'GET /api/piezas/:id/medios'
     sistema.api.adjuntos -> sistema.api.piezas 'verifica que la pieza sea visible para el usuario'
     sistema.api.adjuntos -> sistema.bd 'lee las referencias'
-    sistema.spa <- sistema.api.adjuntos 'URL del Worker con un JWT HS256 de lectura: pieza, colección, 300 s'
+    sistema.spa <- sistema.api.adjuntos 'URL del Worker con un token de lectura de corta vida'
     sistema.spa -> sistema.worker 'GET de la foto con ?t=token'
-    sistema.worker -> sistema.worker 'valida firma, alg, vigencia y alcance; la clave debe estar bajo la pieza' {
-      notes 'Sin BD: toda la autorización viaja en el token. El límite es de 10 ms de CPU por invocación, que el lab no midió en la nube'
+    sistema.worker -> sistema.worker 'valida la firma, la vigencia y el alcance; la clave debe estar bajo la pieza' {
+      notes 'Sin BD: toda la autorización viaja en el token. La CPU por invocación del Worker no se midió en la nube'
     }
     alt {
       when 'token válido' {

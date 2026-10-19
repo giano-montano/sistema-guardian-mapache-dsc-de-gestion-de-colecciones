@@ -26,8 +26,8 @@ Desde la raíz del repo. No hace falta instalar nada: `npx` baja la versión fij
 | Ver los diagramas con recarga en vivo | `npx -y likec4@1.59.4 serve docs/architecture/c4` (abre `http://localhost:5173`) |
 | Validar todo el modelo | `npx -y likec4@1.59.4 validate docs/architecture/c4` |
 | Validar solo lo que editaste (agentes) | `npx -y likec4@1.59.4 validate --json --no-layout --file <archivo.c4> docs/architecture/c4` |
-| Exportar PNG para los documentos del curso | `npx -y likec4@1.59.4 export png --light -o internals/c4 docs/architecture/c4` (deja las imágenes en `internals/c4/`, fuera de git; la primera vez baja Playwright). Los flujos salen como diagrama de colaboración |
-| Exportar los flujos como diagrama de secuencia | `npx -y likec4@1.59.4 export png --light --sequence -f importacion-por-lotes -f fotos-por-token --flat -t 60 -o internals/c4/secuencia docs/architecture/c4` (sin `--sequence`, la exportación ignora `variant sequence`) |
+| Exportar PNG para los documentos del curso | `npx -y likec4@1.59.4 export png --light --flat -o internals/insumos-para-entregables-curso/diagramas-c4/estaticas-y-colaboracion docs/architecture/c4` (deja las imágenes fuera de git; la primera vez baja Playwright). Los flujos salen como diagrama de colaboración |
+| Exportar los flujos como diagrama de secuencia | `npx -y likec4@1.59.4 export png --light --sequence -f importacion-por-lotes -f fotos-por-token --flat -t 60 -o internals/insumos-para-entregables-curso/diagramas-c4/secuencia docs/architecture/c4` (sin `--sequence`, la exportación ignora `variant sequence`) |
 
 En VS Code, la extensión **LikeC4** muestra la vista previa y los errores mientras escribes.
 
@@ -204,8 +204,8 @@ views {
 | Diagrama de Despliegue | `deployment view` | Este modelo |
 | Diagrama de Secuencias | Vista dinámica con `variant sequence` | Este modelo |
 | Diagrama de Colaboración | La misma vista dinámica sin `variant`: muestra los pasos numerados sobre los elementos | Este modelo |
-| Modelo de Base de Datos | Las migraciones SQL, que son la fuente de verdad | El código. Para el curso, un ER generado a partir de ellas, en `internals/` |
-| Diagrama de Clases con diccionario, Diagrama de Estados | Insumos que arma el arquitecto | `internals/`, fuera de git |
+| Modelo de Base de Datos | Las migraciones SQL, que son la fuente de verdad | El código. Para el curso, un ER generado a partir de ellas, en `internals/insumos-para-entregables-curso/` |
+| Diagrama de Clases con diccionario, Diagrama de Estados | Insumos que arma el arquitecto | `internals/insumos-para-entregables-curso/`, fuera de git |
 
 Las vistas dinámicas son solo para los flujos que la infraestructura obliga a resolver de una forma concreta (informe, sección 4):
 - importación por lotes;

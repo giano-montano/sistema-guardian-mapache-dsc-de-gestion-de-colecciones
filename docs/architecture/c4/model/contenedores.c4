@@ -30,7 +30,7 @@ model {
     worker = worker 'Worker de medios' {
       #no-probado
       technology 'Cloudflare Workers, TypeScript'
-      description 'Sirve las fotos del bucket privado. Valida el token de la API (pieza, colección y vigencia) y firma la lectura hacia B2. No consulta la BD'
+      description 'Sirve las fotos del bucket privado. Valida el token de la API (pieza, alcance y vigencia) y firma la lectura hacia B2. No consulta la BD'
       metadata {
         requisitos ['RNF-08', 'RNF-12']
         codigo 'worker/src'

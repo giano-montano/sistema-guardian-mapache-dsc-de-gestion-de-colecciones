@@ -34,7 +34,7 @@ internals/                 fuera de git: la ERS, el catálogo de requisitos e in
                            documentos del curso que no viven en el repo
 ```
 
-**En el repo vive solo lo que importa para construir el sistema:** el C4, el despliegue, las decisiones y el runbook. Los demás entregables del curso (clases con diccionario, estados, colaboración, BD) los arma el arquitecto. Sus insumos van en `internals/` y no se commitean.
+**En el repo vive solo lo que importa para construir el sistema:** el C4, el despliegue, las decisiones y el runbook. Los demás entregables del curso (clases con diccionario, estados, colaboración, BD) los arma el arquitecto. Sus insumos van en `internals/insumos-para-entregables-curso/` y no se commitean.
 
 ## Decisiones cerradas (no se reabren sin el arquitecto)
 
