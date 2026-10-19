@@ -49,7 +49,7 @@ docs/architecture/c4/
     despliegue.c4      vistas de despliegue
 ```
 
-Hoy existen el contexto, los contenedores, el despliegue y sus vistas. Faltan los componentes y los flujos.
+Hoy existen el contexto, los contenedores, los componentes de la API (dos vistas: dependencias y datos), el despliegue y sus vistas. Faltan los flujos.
 
 ## Vocabulario (`spec.c4`)
 

@@ -81,11 +81,8 @@ model {
       link ../../informe-laboratorio.md#57-respaldo-y-restauración 'Informe 5.7'
     }
 
-    spa -[https]-> api 'llama a la API REST/JSON en /api/* con la cookie de sesión'
     spa -[https]-> worker 'pide fotos y miniaturas con el token emitido por la API'
     spa -[s3]-> medios 'sube Excel, fotos y miniaturas con URL prefirmada'
-    api -[sql]-> bd 'lee y escribe piezas, sesiones, lotes y auditoría'
-    api -[s3]-> medios 'lee los Excel subidos'
     worker -[s3]-> medios 'lee fotos y miniaturas'
     respaldo -[programado]-> bd 'vuelca la BD con pg_dump por la conexión directa'
     respaldo -[s3]-> respaldos 'sube el dump'
@@ -99,11 +96,5 @@ model {
   consulta -> sistema.spa 'busca piezas y consulta fichas'
   administrador -> sistema.spa 'administra usuarios, roles, vocabularios y configuración'
 
-  // Sistemas externos (fuera del núcleo)
-  sistema.api -[https]-> workers-ai 'pide los embeddings de las piezas y de la consulta' {
-    #fuera-del-nucleo
-  }
-  sistema.api -[https]-> groq 'pide las funciones de IA asistiva' {
-    #fuera-del-nucleo
-  }
+  // Las relaciones de la API salen de sus componentes (componentes-api.c4)
 }

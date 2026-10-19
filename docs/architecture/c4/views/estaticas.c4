@@ -1,4 +1,4 @@
-// Vistas estáticas: contexto (nivel 1) y contenedores (nivel 2).
+// Vistas estáticas: contexto (nivel 1), contenedores (nivel 2) y componentes (nivel 3).
 views {
 
   view contexto {
@@ -11,5 +11,29 @@ views {
     title 'Contenedores'
     description 'Las piezas desplegables del sistema y cómo se comunican'
     include *
+    // Estas relaciones agregan las de varios componentes: sin título, LikeC4 muestra "[...]"
+    include sistema.api -> sistema.bd with {
+      title 'lee y escribe piezas, sesiones, lotes, auditoría y vectores'
+    }
+    include sistema.api -> sistema.medios with {
+      title 'lee los archivos subidos y concilia los objetos'
+    }
+  }
+
+  // El nivel 3 va en dos vistas: con todo junto son unas 40 flechas, ilegibles y demasiado grandes
+  // para exportar a PNG
+  view componentes-api of sistema.api {
+    title 'Componentes de la API'
+    description 'Los módulos de la API (D-16) y cómo dependen entre sí. Lo que cada uno lee y escribe está en la vista de datos'
+    include sistema.api.*, sistema.spa
+  }
+
+  view componentes-api-datos of sistema.api {
+    title 'Componentes de la API: datos y servicios externos'
+    description 'Qué componente usa la BD, el bucket de medios y los servicios de IA'
+    include sistema.api.*, sistema.bd, sistema.medios, workers-ai, groq
+    exclude sistema.api.* -> sistema.api.*
+    exclude sistema.api.http
+    autoLayout LeftRight
   }
 }
