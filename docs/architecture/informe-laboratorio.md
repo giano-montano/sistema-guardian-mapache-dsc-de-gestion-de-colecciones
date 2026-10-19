@@ -228,7 +228,7 @@ Lo que **no** puede afirmarse con esta evidencia, y qué hacer al respecto:
 | Limitación | Afecta a | Qué hacer en el producto |
 |---|---|---|
 | **Datos sintéticos.** Su forma es fiel, su contenido no | Calidad de la búsqueda semántica y del FTS en español; distribución real de códigos duplicados | Evaluar la calidad con datos reales **dentro de la infraestructura de producción**, ya con las cuentas del museo |
-| **Validado solo en local**: RNF-19, Worker de medios, subida de fotos, respaldo, búsqueda semántica | Comportamiento en la nube; **CPU del Worker contra su límite de 10 ms**; latencia de Workers AI | Repetir en la nube en el primer despliegue del producto (ver 6.7) |
+| **Validado solo en local**: RNF-19, Worker de medios, subida de fotos, respaldo, búsqueda semántica | Comportamiento en la nube; **CPU del Worker contra su límite de 10 ms**; latencia de Workers AI | Repetir en la nube en el primer despliegue del producto (ver 6.7). **Riesgo bajo:** el código y B2 son los reales, y lo que cambia en la nube no toca lo crítico. El Worker hace un HMAC y una firma SigV4 y pasa el cuerpo en streaming. La retoma de lotes vive en la BD, y Vercel solo cambia cómo muere el request. El respaldo usa Docker y `pg_dump`, que el runner tiene. Workers AI no participa en la búsqueda por código (RNF-04) |
 | **Un único origen de medición** (un ISP en San Isidro) | Latencias desde la red del museo | Medir desde el museo en la puesta en marcha |
 | **Muestras pequeñas** en frío, importación y exportación (n = 2 o 3); latencia con n = 100 (el plan pedía ≥ 200) | Peor caso real del frío | Holgado frente a 5 s (peor caso: 2,7 s), pero no es un percentil |
 | **Cómputo de Neon proyectado con un modelo**, no medido (la API de consumo no reflejó la sesión) | Riesgo de agotar 100 CU-h | Revisar el consumo real el primer mes (6.6) |
@@ -236,7 +236,7 @@ Lo que **no** puede afirmarse con esta evidencia, y qué hacer al respecto:
 | **Precios y cuotas al 2026-10-08** | Toda la sección de costo | Revalidar en el alta de las cuentas institucionales (P-01): R2 mostró que la página de precios no basta |
 | **Cuentas del lab personales**; la de Vercel compartida con otros proyectos | Cuotas por cuenta; términos de Hobby | En producción, cuentas dedicadas del museo |
 | **No se probó**: frontend y sesión desde el navegador, LLM | Sesión con la SPA en el mismo origen (D-13) | Ver 5.8 |
-| **RNF-14 pide respaldar también los archivos**, y el lab solo respaldó la BD | Cumplimiento de RNF-14 | Ver 5.7 |
+| **RNF-14 pide respaldar también los archivos**, y el lab solo respaldó la BD | Restauración de las fotos desde el versionado de B2 (D-14) | Ver 5.7 |
 | **~100 ms extra de Vercel** frente a Render, sin aislar (probablemente el salto por el borde de São Paulo) | Ninguna decisión | Ninguna |
 
 ---
@@ -523,7 +523,7 @@ Los flujos que la infraestructura obliga a resolver de una forma concreta están
   - guardar una versión de consulta comprimida de cada foto;
   - mover los respaldos a otro destino gratuito;
   - reevaluar el proveedor.
-- **RNF-14 también pide respaldar los archivos.** Hoy las fotos tienen **una sola copia**, en B2 (ver 5.7).
+- **RNF-14 también pide respaldar los archivos.** Se cubre con el versionado de B2, sin una copia en otro proveedor (D-14, ver 5.7).
 - **Hay que medir la CPU del Worker en la nube** antes de darlo por bueno. Validar el token y firmar con SigV4 son pocos HMAC, pero el límite de 10 ms no se verificó.
 - **CORS:** el Worker tiene su propia lista de orígenes permitidos (`ALLOWED_ORIGINS`), que se configura junto con el frontend (5.8).
 
@@ -585,12 +585,12 @@ Los flujos que la infraestructura obliga a resolver de una forma concreta están
 **Resultados:** en local, dump de 19,9 MB y **restauración completa en 8,7 s**, con conteos, FTS y columnas generadas OK. En la nube **no corrió**: el workflow está en `main`, sin secretos cargados, por decisión del arquitecto.
 
 **Tradeoffs y consideraciones**
-- **RNF-14 pide respaldar la BD y también los archivos, y hoy solo se cubre la BD.** Las fotos tienen una sola copia en B2. Opciones:
-  - una segunda copia en otro proveedor gratuito (no cabe en el mismo B2 a mediano plazo);
-  - versionado del bucket, que protege de borrados pero no de perder la cuenta;
-  - una descarga periódica a un medio del museo.
-
-  **Decisión pendiente.**
+- **RNF-14 pide respaldar la BD y también los archivos. Para los archivos se usa el versionado de B2** (D-14, decisión del arquitecto):
+  - B2 guarda todas las versiones por defecto: borrar agrega un marcador y sobrescribir crea una versión nueva.
+  - **Las claves de la API y del Worker no llevan `deleteFiles`.** Así nada en la app puede borrar una foto de forma permanente; RNF-10 ya prohíbe el borrado físico.
+  - **Regla de ciclo de vida** para el prefijo `c/`: las versiones ocultas se borran a los **90 días**. Esa es la ventana para deshacer, y el espacio queda acotado (las versiones ocultas cuentan en los 10 GB).
+  - **Restauración:** un script con una clave aparte, que sí tiene `deleteFiles` y vive solo en el runbook, quita los marcadores o recupera la versión previa y verifica contra `media_object`. Antes de la entrega final se documenta una restauración completa de BD y fotos.
+  - **Riesgo aceptado:** las fotos y los dumps quedan en la misma cuenta de B2. Perder la cuenta o el proveedor se lleva las fotos sin copia. Si se reabre, la respuesta prevista es una segunda copia semanal en Koofr Free (10 GB, sin tarjeta) con `rclone`, cifrada en el cliente (D-14).
 - **"Restauración probada" es el criterio de aceptación.** Hay que documentar al menos una restauración completa antes de la entrega final, y conviene una restauración de prueba periódica.
 - **Un respaldo que falla en silencio no es un respaldo.** El aviso de fallo de GitHub llega al dueño del repo: tiene que ser una cuenta institucional que alguien lea (P-01).
 - **El workflow del lab hace checkout de `ref: lab`.** Hay que apuntarlo a la rama del producto.
@@ -695,7 +695,7 @@ Definir el destinatario de cada aviso, y qué hace esa persona, es tarea del pro
 | RNF-19 (*Deseable*) | Bloques transaccionales con lease; retoma al consultar | Corte en el bloque 3 de 9; invariantes OK (A.7) | ✓ local |
 | RNF-13 | Capas gratuitas sin tarjeta; tope propio en B2 | [Anexo C](anexos/C-cuotas.md): todas las cuotas con margen | ✓ proyectado (Neon CU-h con modelo) |
 | RNF-14 (BD) | `pg_dump` diario → B2 con retención; restauración verificada | Dump de 19,9 MB; restauración en 8,7 s (A.7) | ✓ local; falta correr el workflow en la nube |
-| RNF-14 (archivos) | — | — | ✗ **sin cubrir** (5.7) |
+| RNF-14 (archivos) | Versionado de B2; claves de la app sin `deleteFiles`; las versiones ocultas viven 90 días; script de restauración (D-14) | No medido | ◐ **diseñado, sin probar**; no cubre perder la cuenta de B2 (riesgo aceptado, 6.6) |
 | RNF-08 / RF-57 | Permisos y visibilidad en el SQL (búsqueda, exportación, semántica); token por pieza en medios | 4xx esperados bajo carga (A.3.3); casos negativos del Worker denegados (A.7) | ✓ nube + local |
 | RNF-12 / RF-10 | B2 privado; la BD solo guarda referencias (`media_object`); miniaturas en el navegador | Subidas prefirmada y por Worker; 403 si cambian el tipo o el tamaño (A.7) | ✓ local contra B2 |
 | RF-28 | Subida prefirmada; SheetJS; `COPY` | .xlsx y .xls con 4 380 filas; 20 000 filas en 11,4 s (A.3.1) | ✓ medido en la nube |
@@ -754,6 +754,7 @@ Definir el destinatario de cada aviso, y qué hace esa persona, es tarea del pro
 | Frío de Neon | Latencia del primer request | Primer request > 5 s | Precalentar al abrir el login; E2b |
 | B2 sin topes ni avisos editables | Suma de `media_object` + dumps | Se acerca a 8 GB | Versión comprimida, mover los respaldos o reevaluar el proveedor |
 | Workers AI | Errores de cuota; latencia | La latencia del embedding hace pasar el umbral | `halfvec` / otro modelo / caché de consultas |
+| Fotos y dumps en una sola cuenta de B2 (D-14) | Avisos o cambios de la cuenta de B2 | Problema con la cuenta, o el curso no acepta el versionado como respaldo de archivos | Segunda copia semanal en Koofr Free con `rclone`, cifrada (D-14) |
 | Sin TI que lea los avisos (P-01) | — | — | Destinatario explícito por aviso y runbook de qué hacer |
 | Capas gratuitas que cambian sin aviso | Revalidación en cada alta | Un servicio pide tarjeta o cambia sus cuotas | Repetir el descarte con el Anexo B |
 
@@ -761,16 +762,16 @@ Definir el destinatario de cada aviso, y qué hace esa persona, es tarea del pro
 
 Solo lo que toca la infraestructura. Lo demás es diseño del producto.
 
-1. **Respaldo de archivos** (5.7): RNF-14 es exigible. (La autenticación entre dominios se cerró con D-13, 5.8.)
-2. **Dueño del repo del producto** (P-01). Según el foro de Vercel, Hobby no despliega desde repos **privados de una organización** de GitHub (*"Pro accounts are still required for private orgs"*, <https://community.vercel.com/t/why-cant-hobby-accounts-deploy-from-organizations/10015>, 2026-10-09; no está en la documentación oficial). Hay que decidir entre una cuenta de usuario institucional o un repo público, o probar antes que el despliegue por CLI desde Actions (`vercel deploy --prebuilt`) no esté bloqueado.
-3. **Desplegar en la nube lo que solo se validó en local:**
+Cerrado después del informe: autenticación entre dominios (D-13, 5.8) y respaldo de archivos (D-14, 5.7). El repo del producto será de una **cuenta de usuario de GitHub, no de una organización**: según el foro de Vercel, Hobby no despliega desde repos privados de una organización (<https://community.vercel.com/t/why-cant-hobby-accounts-deploy-from-organizations/10015>, 2026-10-09). El pipeline de CI/CD concreto se pospone para el producto: un solo GitHub Actions que despliega por CLI.
+
+1. **Restauración documentada de BD y fotos** antes de la entrega final (criterio de RNF-14; D-14).
+2. **Desplegar en la nube lo que solo se validó en local** (riesgo bajo, ver 3.3):
    - el Worker de medios, con su CPU contra los 10 ms;
    - el workflow de respaldo: está en `main` pero **nunca corrió con éxito**, porque el repo no tiene los secretos cargados (falló del 2026-10-09 al 18 con *"Falta DATABASE_URL_DIRECT"*). Se desactivó el 2026-10-18. En el producto lleva los secretos de las cuentas del museo y `ref` apuntado a la rama del producto;
    - la latencia de Workers AI;
    - la retoma de lotes en Vercel.
-4. **Avisos y runbook de aprovisionamiento** con las cuentas del museo (5.9).
-5. **Precalentar Neon o no** (5.2).
-6. **Corregir la ERS v2** (3 s → 5 s) y las referencias cruzadas de 2.5.
+3. **Avisos y runbook de aprovisionamiento** con las cuentas del museo (5.9). Incluye la clave de restauración de B2 (D-14).
+4. **Precalentar Neon o no** (5.2).
 
 ---
 

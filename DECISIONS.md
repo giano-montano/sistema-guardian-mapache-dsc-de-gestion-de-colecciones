@@ -56,6 +56,7 @@ Cloud Run quedó **descartado por el arquitecto** (D-10). Con eso, cada pieza se
 | D-08 | Umbral de RNF-04 | **Cerrada por el arquitecto: 5 s** (2026-10-08) |
 | D-11 | Runtime: Render Free vs Vercel Hobby | **Cerrada: Vercel Hobby** (2026-10-08; E1 medido en los dos runtimes, P-05 = A). Render queda como plan B con el mismo código. Ver "Cierre" en D-11 |
 | D-12 | Almacenamiento de objetos (reabierta porque R2 pidió tarjeta) | **Cerrada**: Backblaze B2 (visto bueno del arquitecto, 2026-10-08). El alta no pidió tarjeta; cuenta en `us-east-005` |
+| D-14 | Respaldo de las fotos (RNF-14, archivos) | **Cerrada por el arquitecto: solo versionado en B2**, con el riesgo aceptado de perder la cuenta o el proveedor (2026-10-18). Ver D-14 |
 | D-13 | Dónde va el frontend | **Cerrada por el arquitecto: mismo proyecto de Vercel que la API** (2026-10-18). Ver D-13 |
 | D-02 | Embeddings | **Cerrada por descarte**: Workers AI (2026-10-08) |
 | D-03 | BD | **Cerrada por descarte**: Neon; E2b solo si E2 la reabre (2026-10-08) |
@@ -119,6 +120,24 @@ Hechos de B2 que importan (<https://www.backblaze.com/cloud-storage/pricing>, <h
 - El texto que trajo el arquitecto de otra fuente (asistente externo) coincide en lo principal. Las cifras de arriba están verificadas en las páginas oficiales; lo que esas páginas no dicen está marcado como "por verificar".
 
 Qué cambia en el código (detalle en el handoff): la API (`api/src/routes/media.ts`), los respaldos (`infra/backup/*.ts`) y el bench (`bench/media.ts`) pasan del endpoint fijo de R2 a uno configurable (`S3_ENDPOINT`). El Worker deja el binding `MEDIA` de R2 y firma GET/PUT contra B2 con `aws4fetch`. Las miniaturas con el Images binding de Cloudflare hay que confirmarlas sin tarjeta; si no se puede, se generan en el navegador al subir.
+
+### D-14: Respaldo de las fotos con el versionado de B2 (cerrada por el arquitecto, 2026-10-18)
+
+RNF-14 (exigible) pide respaldar *"la base de datos y los archivos"*, y su origen (RNF-024 del catálogo v1.2) nombra *"fallas del servicio, corrupción o borrados accidentales masivos"*. El arquitecto eligió cubrir los archivos **solo con el versionado de B2**, sin una segunda copia en otro proveedor.
+
+- **Lo que ya da B2, sin configurar nada:** *"By default, Backblaze B2 retains all of the files that you upload and all of the different versions"*. Un `DeleteObject` sin `versionId` solo agrega un marcador de borrado (la versión anterior sigue ahí), y sobrescribir crea una versión nueva. El borrado permanente de una versión (`b2_delete_file_version`) exige la capacidad `deleteFiles`; ocultar (`b2_hide_file`) entra en `writeFiles` (<https://www.backblaze.com/docs/cloud-storage-lifecycle-rules>, <https://www.backblaze.com/docs/cloud-storage-application-key-capabilities>, <https://www.backblaze.com/apidocs/s3-delete-object>, consultadas el 2026-10-18).
+- **Diseño:**
+  1. **Las claves de la API y del Worker no llevan `deleteFiles`.** RNF-10 ya prohíbe el borrado físico por usuarios funcionales, así que la app nunca necesita borrar un objeto de forma permanente. Si la API se equivoca o le roban la clave, a lo sumo oculta archivos.
+  2. **Regla de ciclo de vida para las fotos** (prefijo `c/`): `daysFromHidingToDeleting = 90`. Un borrado o una sobrescritura se puede deshacer durante 90 días, y el espacio que ocupan las versiones viejas queda acotado. Sin esta regla se guardarían para siempre y llenarían la cuota.
+  3. **Restauración:** un script con una clave aparte, que sí tiene `deleteFiles` y vive solo en el gestor de secretos y en el runbook (P-01), lista las versiones del prefijo, quita los marcadores de borrado posteriores a una fecha o recupera la versión previa, y verifica el resultado contra `media_object`.
+  4. **Criterio de RNF-14:** antes de la entrega final se documenta una restauración completa (BD con `restore-test.ts` y fotos con el script del punto 3).
+- **Cuota:** las versiones ocultas *"count as part of your Backblaze B2 storage amount"* y no entran en el tope propio de 8 GB, que solo suma `media_object`. Con RNF-10, los borrados son raros.
+- **Riesgo aceptado:** las fotos y los dumps de la BD quedan **en la misma cuenta y el mismo proveedor**. Perder la cuenta, una suspensión, un cambio de la capa gratuita o que su titular borre el bucket se lleva las fotos sin copia. La BD sí conserva una segunda fuente, que es Neon en vivo.
+- **Alternativas presentadas:**
+  - **Koofr Free**: 10 GB *"Free forever"* y *"No credit card required"*, <https://koofr.eu/pricing/>, 2026-10-18; rclone semanal desde Actions, cifrado en el cliente. Era la recomendada.
+  - **Google Drive del museo**: 15 GB compartidos con Gmail y Fotos; OAuth propio y publicado para que el permiso no venza a los 7 días, <https://rclone.org/drive/>.
+  - **Una descarga a un medio del museo**: choca con RNF-13, *"sin depender de infraestructura propia del museo"*.
+- **Se reabre si** la evaluación del curso no acepta el versionado como respaldo de archivos, o si aparece un problema con la cuenta de B2. La respuesta prevista es la segunda copia en Koofr: un job semanal con `rclone sync --backup-dir`, cifrado con `rclone crypt` y con una papelera de 90 días.
 
 ### D-13: Frontend en el mismo proyecto de Vercel (cerrada por el arquitecto, 2026-10-18)
 
@@ -292,3 +311,4 @@ La capa gratuita de GCP exige una cuenta de facturación *"Paid or Free Trial [.
 - 2026-10-08: `bench/cpu-sample.ts` no se corrió en Render: no hay cuota de CPU que proyectar y no cambia D-11.
 - 2026-10-08: el servicio de Render se creó por API después de que el arquitecto vinculara GitHub desde el dashboard de Render. La GitHub App ya tenía acceso, y lo que faltaba era ese vínculo del lado de Render. El servicio que se creó en el dashboard (`srv-db46jgvlot8c73808ajg`, Oregon, `main`) no se usaba: su build falló porque buscó `./Dockerfile`. Se borró por API con la orden del arquitecto (2026-10-08).
 - 2026-10-18: el workflow `backup-postgres` de `main` se **desactivó** (`gh workflow disable`, a pedido del arquitecto). Desde el 2026-10-09 fallaba a diario con *"Falta DATABASE_URL_DIRECT"*, porque el repo no tiene secretos cargados: nunca hizo un respaldo. El archivo sigue en `main` como plantilla y se reactiva con `gh workflow enable backup-postgres`.
+- 2026-10-18: se **borró el proyecto viejo de Neon** `mapache-lab` (`holy-silence-56788668`, `aws-us-east-2`, solo la base vacía de 31,7 MB) por orden del arquitecto. Queda únicamente `mapache-lab-use1`.
