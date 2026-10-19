@@ -26,7 +26,8 @@ Desde la raíz del repo. No hace falta instalar nada: `npx` baja la versión fij
 | Ver los diagramas con recarga en vivo | `npx -y likec4@1.59.4 serve docs/architecture/c4` (abre `http://localhost:5173`) |
 | Validar todo el modelo | `npx -y likec4@1.59.4 validate docs/architecture/c4` |
 | Validar solo lo que editaste (agentes) | `npx -y likec4@1.59.4 validate --json --no-layout --file <archivo.c4> docs/architecture/c4` |
-| Exportar PNG para los documentos del curso | `npx -y likec4@1.59.4 export png -o internals/c4 docs/architecture/c4` (deja las imágenes en `internals/c4/`, fuera de git; la primera vez baja Playwright) |
+| Exportar PNG para los documentos del curso | `npx -y likec4@1.59.4 export png --light -o internals/c4 docs/architecture/c4` (deja las imágenes en `internals/c4/`, fuera de git; la primera vez baja Playwright). Los flujos salen como diagrama de colaboración |
+| Exportar los flujos como diagrama de secuencia | `npx -y likec4@1.59.4 export png --light --sequence -f importacion-por-lotes -f fotos-por-token --flat -t 60 -o internals/c4/secuencia docs/architecture/c4` (sin `--sequence`, la exportación ignora `variant sequence`) |
 
 En VS Code, la extensión **LikeC4** muestra la vista previa y los errores mientras escribes.
 
@@ -49,7 +50,7 @@ docs/architecture/c4/
     despliegue.c4      vistas de despliegue
 ```
 
-Hoy existen el contexto, los contenedores, los componentes de la API (dos vistas: dependencias y datos), el despliegue y sus vistas. Faltan los flujos.
+Hoy existen el contexto, los contenedores, los componentes de la API (dos vistas: dependencias y datos), el despliegue y dos flujos: la importación por lotes y las fotos por token. La exportación, la búsqueda semántica y el respaldo son casi lineales y no tienen vista dinámica: basta con su relación en el modelo y la sección del informe.
 
 ## Vocabulario (`spec.c4`)
 
