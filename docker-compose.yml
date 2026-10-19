@@ -15,7 +15,8 @@ services:
       retries: 30
   restore:
     # BD vacía para probar restauraciones completas (E6). Se levanta solo con --profile restore.
-    image: pgvector/pgvector:pg17
+    # Misma versión mayor que Neon (18): pg_restore no garantiza leer dumps de una versión más nueva.
+    image: pgvector/pgvector:pg18
     profiles: [restore]
     environment:
       POSTGRES_USER: lab

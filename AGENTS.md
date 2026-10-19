@@ -79,7 +79,7 @@ AGENTS.md / CLAUDE.md   contexto persistente
 PLAN.md                 plan por experimento: comandos, criterios, orden y reglas de medición
 HUMAN_STEPS.md          checklist del arquitecto
 DECISIONS.md            decisiones abiertas (arquitecto), cerradas, hallazgos para el producto y decisiones del agente
-docker-compose.yml      Postgres 17 + pgvector local (5433) y BD de restauración (5434, perfil "restore")
+docker-compose.yml      Postgres 17 + pgvector local (5433) y BD de restauración en Postgres 18, como Neon (5434, perfil "restore")
 api/                    app Node única + Dockerfile (E1, E2, E3, E8, E9) · migrations/ en SQL plano
 worker/                 Cloudflare Worker de medios (E4, E9) + Cron Trigger de keep-alive de Render
 tools/                  perfilado, comparación de perfiles, generación sintética, env-init · fixtures/ perfil público

@@ -1,6 +1,6 @@
 // E6 (RNF-14) — Restauración COMPLETA en una BD vacía y verificación.
 //   npx tsx infra/backup/restore-test.ts --file <ruta.dump>     |     --latest  (baja el último de B2)
-// Levanta el servicio "restore" de docker-compose (pgvector/pgvector:pg17, puerto 5434), restaura con
+// Levanta el servicio "restore" de docker-compose (pgvector/pgvector:pg18, puerto 5434), restaura con
 // pg_restore y verifica conteos y que la búsqueda de texto funcione (columna generada + índices).
 // La duración es el tiempo de restauración de referencia (RTO del procedimiento).
 import { execFileSync, spawnSync } from "node:child_process";

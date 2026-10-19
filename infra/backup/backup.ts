@@ -54,7 +54,7 @@ if (!flag("local-only")) {
 const o = await origin();
 const csv = new CsvWriter("e6_backup.csv", newRunId("E6-backup"), o.label, `infra/backup/backup.ts ${process.argv.slice(2).join(" ")}`);
 const w = (metrica: string, valor: number | string, unidad: string) =>
-  csv.write({ experimento: "E6", objetivo: new URL(url).hostname, config: { pgMajor: major, ...counts }, metrica, muestra: 1, valor, unidad });
+  csv.write({ experimento: "E6", objetivo: new URL(url).hostname.endsWith(".neon.tech") ? "neon" : new URL(url).hostname, config: { pgMajor: major, ...counts }, metrica, muestra: 1, valor, unidad });
 w("dump_ms", dumpMs.toFixed(0), "ms");
 w("dump_bytes", bytes, "bytes");
 if (Number.isFinite(uploadMs)) w("upload_ms", uploadMs.toFixed(0), "ms");

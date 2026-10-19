@@ -86,7 +86,7 @@ En este orden. Los scripts son los del lab (nombres `mapache-lab-*`, que se reno
 - **Verificación:**
   - aparece un objeto nuevo en `pg/daily/` del bucket de respaldos;
   - `npx tsx infra/backup/restore-test.ts --latest` restaura y verifica.
-- **Pendiente:** el servicio `restore` de `docker-compose.yml` usa PostgreSQL 17. Un `pg_restore` 17 no puede leer un dump hecho con `pg_dump` 18, que es el de Neon. Hay que subirlo a la imagen de pgvector para PostgreSQL 18 antes de probar con un dump de la nube.
+- **Probado** el 2026-10-19, por script desde Lima: un dump de Neon subido a B2 y restaurado con `restore-test.ts --latest` (informe, A.8). Desde Actions no corrió.
 
 ### 2.7 Cierre
 - Revalida cada cuota del [Anexo C](anexos/C-cuotas.md) y anota la fecha de consulta.
@@ -140,14 +140,14 @@ Si alguno pasa del 50 %, se revisa la fila correspondiente de la tabla de riesgo
 **Error reciente (menos de 6 h).** Usa el historial de Neon: se restaura la rama a un instante anterior desde la consola. Es más rápido que un dump y no pierde lo hecho antes del error. *No probado en el lab.*
 
 **Desde un dump** (pérdida del proyecto, o un error de hace más de 6 h):
-1. Prueba el dump en local: `npx tsx infra/backup/restore-test.ts --latest`. Primero resuelve el pendiente de PostgreSQL 18 de 2.6.
+1. Prueba el dump en local: `npx tsx infra/backup/restore-test.ts --latest`. Usa PostgreSQL 18, la misma versión que Neon.
 2. Crea una BD vacía, en un proyecto nuevo de Neon (us-east-1) o en una rama nueva, y aplica las extensiones.
 3. Restaura con `pg_restore --no-owner --no-privileges --exit-on-error`, usando el `pg_restore` de PostgreSQL 18, contra la conexión directa de esa BD.
 4. Corre `ANALYZE`.
 5. Verifica conteos, búsqueda por código y búsqueda de texto, como hace `restore-test.ts`.
 6. Apunta `DATABASE_URL` y `DATABASE_URL_DIRECT` a la BD restaurada, actualiza los secretos del respaldo y vuelve a desplegar (2.5 y 2.6).
 
-En local, la restauración completa con 20 000 piezas tomó 8,7 s. *Contra Neon no se probó.*
+Con un dump real de Neon (20 000 piezas), la restauración completa en local tomó 5,4 s (2026-10-19). *Restaurar **dentro** de Neon no se probó.*
 
 ### 4.3 Restaurar fotos (D-14)
 Hay **90 días** desde el borrado o la sobrescritura. Después, la versión vieja se elimina sola.
@@ -202,6 +202,5 @@ Hay **90 días** desde el borrado o la sobrescritura. Después, la versión viej
 
 1. Titulares, destinatarios y gestor de secretos (P-01).
 2. La regla de 90 días para `c/` en `infra/b2/setup.ts`, las claves de B2 separadas por función y el script de restauración de fotos (D-14).
-3. El servicio `restore` en PostgreSQL 18 (2.6).
-4. Probar en la nube el Worker de medios y el respaldo (informe 6.7, punto 2).
-5. El pipeline de CI/CD, cuando se defina. Hoy los despliegues son por script desde la máquina de quien despliega.
+3. Probar en la nube el Worker de medios y el respaldo disparado por Actions (informe 6.7, punto 2).
+4. El pipeline de CI/CD, cuando se defina. Hoy los despliegues son por script desde la máquina de quien despliega.

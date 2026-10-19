@@ -214,7 +214,7 @@ Hay que corregirlas en los documentos del curso antes de derivar otros entregabl
 | E3 | Búsqueda semántica: latencia y filtro de permisos | Fuera del núcleo, RNF-08 | Local | `bench/latency --scenario semantic` | 13 ms (256 dims); la latencia en la nube no se midió |
 | E4 | Worker de medios: casos negativos y lectura | RNF-08, RNF-12 | Local (`wrangler dev`) contra **B2 real** | `bench/media.ts` | Todo denegado (8/8) |
 | E5 | Corte de facturación de GCP | RNF-13 | — | — | No aplica (D-10) |
-| E6 | Respaldo y restauración completa | RNF-14 | Local (el workflow está listo en GitHub) | `infra/backup/backup.ts`, `restore-test.ts` | Dump de 19,9 MB; restauración en 8,7 s |
+| E6 | Respaldo y restauración completa | RNF-14 | Dump de Neon → B2 → restauración local, por script desde Lima (2026-10-19). El workflow de Actions no corrió | `infra/backup/backup.ts`, `restore-test.ts` | Dump de 18,2 MB; restauración en 5,4 s (A.8) |
 | E7 | Cuotas: BD, cómputo y egress | RNF-13 | Nube (Neon) + modelo | `bench/storage`, `neon-usage`, `usage-model.json` | ≈ 360 MB de 1 GB; ≤ 78 CU-h de 100 (modelo) |
 | E8 | Exportación de 20 000 piezas y búsqueda por atributos | RF-42/43, RF-45/48/49 | **Nube** (Vercel y Render) | `bench/export.ts` | ≤ 3,2 s en Vercel; ≤ 18,7 s en Render |
 | E9 | Subida de fotos: prefirmada, por el Worker y miniaturas | RF-10, RNF-12 | Local contra **B2 real** | `bench/media.ts` | 403 si cambian el tipo o el tamaño firmados |
@@ -228,7 +228,7 @@ Lo que **no** puede afirmarse con esta evidencia, y qué hacer al respecto:
 | Limitación | Afecta a | Qué hacer en el producto |
 |---|---|---|
 | **Datos sintéticos.** Su forma es fiel, su contenido no | Calidad de la búsqueda semántica y del FTS en español; distribución real de códigos duplicados | Evaluar la calidad con datos reales **dentro de la infraestructura de producción**, ya con las cuentas del museo |
-| **Validado solo en local**: RNF-19, Worker de medios, subida de fotos, respaldo, búsqueda semántica | Comportamiento en la nube; **CPU del Worker contra su límite de 10 ms**; latencia de Workers AI | Repetir en la nube en el primer despliegue del producto (ver 6.7). **Riesgo bajo:** el código y B2 son los reales, y lo que cambia en la nube no toca lo crítico. El Worker hace un HMAC y una firma SigV4 y pasa el cuerpo en streaming. La retoma de lotes vive en la BD, y Vercel solo cambia cómo muere el request. El respaldo usa Docker y `pg_dump`, que el runner tiene. Workers AI no participa en la búsqueda por código (RNF-04) |
+| **Validado solo en local**: RNF-19, Worker de medios, subida de fotos, disparo programado del respaldo, búsqueda semántica | Comportamiento en la nube; **CPU del Worker contra su límite de 10 ms**; latencia de Workers AI | Repetir en la nube en el primer despliegue del producto (ver 6.7). **Riesgo bajo:** el código y B2 son los reales, y lo que cambia en la nube no toca lo crítico. El Worker hace un HMAC y una firma SigV4 y pasa el cuerpo en streaming. La retoma de lotes vive en la BD, y Vercel solo cambia cómo muere el request. El respaldo ya corrió contra Neon y B2 reales, por script (A.8): falta que lo dispare Actions con los secretos. Workers AI no participa en la búsqueda por código (RNF-04) |
 | **Un único origen de medición** (un ISP en San Isidro) | Latencias desde la red del museo | Medir desde el museo en la puesta en marcha |
 | **Muestras pequeñas** en frío, importación y exportación (n = 2 o 3); latencia con n = 100 (el plan pedía ≥ 200) | Peor caso real del frío | Holgado frente a 5 s (peor caso: 2,7 s), pero no es un percentil |
 | **Cómputo de Neon proyectado con un modelo**, no medido (la API de consumo no reflejó la sesión) | Riesgo de agotar 100 CU-h | Revisar el consumo real el primer mes (6.6) |
@@ -582,7 +582,7 @@ Los flujos que la infraestructura obliga a resolver de una forma concreta están
 - `infra/backup/backup.ts` y `restore-test.ts`.
 - Los secretos del workflow los carga `infra/backup/github-setup.sh` con `gh secret set`, sin mostrarlos.
 
-**Resultados:** en local, dump de 19,9 MB y **restauración completa en 8,7 s**, con conteos, FTS y columnas generadas OK. En la nube **no corrió**: el workflow está en `main`, sin secretos cargados, por decisión del arquitecto.
+**Resultados:** el 2026-10-19 se corrió la cadena con los datos de la nube, por script desde Lima: dump de Neon (PostgreSQL 18) de 18,2 MB, subida a B2 en 2,1 s y **restauración completa en 5,4 s**, con conteos, FTS y columnas generadas OK ([A.8](anexos/A-evidencia.md#a8-e6-con-datos-de-la-nube-respaldo-y-restauración-rnf-14)). El workflow de Actions **no corrió**: está en `main`, sin secretos cargados.
 
 **Tradeoffs y consideraciones**
 - **RNF-14 pide respaldar la BD y también los archivos. Para los archivos se usa el versionado de B2** (D-14, decisión del arquitecto):
@@ -594,7 +594,7 @@ Los flujos que la infraestructura obliga a resolver de una forma concreta están
 - **"Restauración probada" es el criterio de aceptación.** Hay que documentar al menos una restauración completa antes de la entrega final, y conviene una restauración de prueba periódica.
 - **Un respaldo que falla en silencio no es un respaldo.** El aviso de fallo de GitHub llega al dueño del repo: tiene que ser una cuenta institucional que alguien lea (P-01).
 - **El workflow del lab hace checkout de `ref: lab`.** Hay que apuntarlo a la rama del producto.
-- **Versión de `pg_dump`:** debe ser igual o más nueva que la del servidor (PostgreSQL 18).
+- **Versiones:** `pg_dump` debe ser igual o más nuevo que el servidor (PostgreSQL 18), y `pg_restore` conviene que sea de la misma versión. En A.8, la 17 leyó el dump de la 18, pero PostgreSQL no lo garantiza. El servicio `restore` local ya está en 18.
 - **El historial de 6 h de Neon no reemplaza el respaldo.** Sirve para deshacer un error reciente, no para recuperarse de perder el proyecto.
 
 ### 5.8 Autenticación, sesión y frontend (no probado)
@@ -694,7 +694,7 @@ Definir el destinatario de cada aviso, y qué hace esa persona, es tarea del pro
 | RNF-05 (20 000 piezas y 10 usuarios) | Parseo en `worker_thread`; Fluid reparte instancias | p95 ≤ 331 ms durante la importación; 0 % de 5xx (A.3.3) | ✓ medido en la nube |
 | RNF-19 (*Deseable*) | Bloques transaccionales con lease; retoma al consultar | Corte en el bloque 3 de 9; invariantes OK (A.7) | ✓ local |
 | RNF-13 | Capas gratuitas sin tarjeta; tope propio en B2 | [Anexo C](anexos/C-cuotas.md): todas las cuotas con margen | ✓ proyectado (Neon CU-h con modelo) |
-| RNF-14 (BD) | `pg_dump` diario → B2 con retención; restauración verificada | Dump de 19,9 MB; restauración en 8,7 s (A.7) | ✓ local; falta correr el workflow en la nube |
+| RNF-14 (BD) | `pg_dump` diario → B2 con retención; restauración verificada | Dump de Neon de 18,2 MB; restauración en 5,4 s (A.8) | ✓ con datos de la nube, por script; falta el disparo programado desde Actions |
 | RNF-14 (archivos) | Versionado de B2; claves de la app sin `deleteFiles`; las versiones ocultas viven 90 días; script de restauración (D-14) | No medido | ◐ **diseñado, sin probar**; no cubre perder la cuenta de B2 (riesgo aceptado, 6.6) |
 | RNF-08 / RF-57 | Permisos y visibilidad en el SQL (búsqueda, exportación, semántica); token por pieza en medios | 4xx esperados bajo carga (A.3.3); casos negativos del Worker denegados (A.7) | ✓ nube + local |
 | RNF-12 / RF-10 | B2 privado; la BD solo guarda referencias (`media_object`); miniaturas en el navegador | Subidas prefirmada y por Worker; 403 si cambian el tipo o el tamaño (A.7) | ✓ local contra B2 |
@@ -764,10 +764,10 @@ Solo lo que toca la infraestructura. Lo demás es diseño del producto.
 
 Cerrado después del informe: autenticación entre dominios (D-13, 5.8) y respaldo de archivos (D-14, 5.7). El repo del producto será de una **cuenta de usuario de GitHub, no de una organización**: según el foro de Vercel, Hobby no despliega desde repos privados de una organización (<https://community.vercel.com/t/why-cant-hobby-accounts-deploy-from-organizations/10015>, 2026-10-09). El pipeline de CI/CD concreto se pospone para el producto: un solo GitHub Actions que despliega por CLI.
 
-1. **Restauración documentada de BD y fotos** antes de la entrega final (criterio de RNF-14; D-14). Antes hay que subir a PostgreSQL 18 el servicio `restore` de `docker-compose.yml`: está en 17, y `pg_restore` 17 no lee los dumps de Neon (18).
+1. **Restauración documentada de BD y fotos** antes de la entrega final (criterio de RNF-14; D-14). La parte de la BD ya pasó con un dump de Neon (A.8): falta repetirla con el respaldo programado y documentarla.
 2. **Desplegar en la nube lo que solo se validó en local** (riesgo bajo, ver 3.3):
    - el Worker de medios, con su CPU contra los 10 ms;
-   - el workflow de respaldo: está en `main` pero **nunca corrió con éxito**, porque el repo no tiene los secretos cargados (falló del 2026-10-09 al 18 con *"Falta DATABASE_URL_DIRECT"*). Se desactivó el 2026-10-18. En el producto lleva los secretos de las cuentas del museo y `ref` apuntado a la rama del producto;
+   - el workflow de respaldo: la cadena se probó por script (A.8), pero el workflow de `main` **nunca corrió con éxito**, porque el repo no tiene los secretos cargados (falló del 2026-10-09 al 18 con *"Falta DATABASE_URL_DIRECT"*). Se desactivó el 2026-10-18. En el producto lleva los secretos de las cuentas del museo y `ref` apuntado a la rama del producto;
    - la latencia de Workers AI;
    - la retoma de lotes en Vercel.
 3. **Avisos y runbook de aprovisionamiento:** hay un borrador en [`runbook.md`](runbook.md). Falta completarlo con las cuentas del museo (5.9).

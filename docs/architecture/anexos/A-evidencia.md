@@ -11,6 +11,7 @@ Anexo de [`../informe-laboratorio.md`](../informe-laboratorio.md). Reúne las ta
 - **Dataset:** `synth-20000-s42` (20 000 piezas sintéticas, 39 357 identificadores y 8 colecciones).
 - **Umbral de RNF-04:** 5 s (D-08). La columna de 3 s de la ERS v2 se conserva como dato.
 - **Etiqueta "local":** el mismo código contra Postgres 17 en Docker y, cuando se indica, contra B2 real. Lo local **no** cuenta como medición de nube.
+- **A.8 es posterior** (2026-10-19): sus crudos están en `results/raw/e6_backup.csv`, en la punta de la rama `lab`.
 
 ## A.1 E0: RTT desde Lima a regiones de AWS (insumo de la región, D-06)
 
@@ -226,3 +227,16 @@ Fecha: 2026-10-08. Origen: Lima → localhost. Crudos en `results/raw/local/`.
 | Fases de la importación de 4 380 filas (hilo principal) | parseo 8,1 s · COPY 4,5 s · clasificación 0,2 s · aplicación 3,3 s |
 
 **Conclusión:** el parseo de Excel con SheetJS bloquea el event loop. Con CPU escasa, sacarlo del hilo principal es lo que decide si RNF-04 se cumple durante una importación.
+
+## A.8 E6 con datos de la nube: respaldo y restauración (RNF-14)
+
+Fecha: 2026-10-19. Origen: la PC del arquitecto en Lima, por script; no desde GitHub Actions. BD: Neon `aws-us-east-1`, PostgreSQL 18.6, con el dataset de la convención. Destino: el bucket de respaldos de B2 (`us-east-005`).
+
+| Paso | Resultado | Comando |
+|---|---|---|
+| Dump (`pg_dump -Fc` desde `postgres:18`, conexión directa) | 18,2 MB. 44,3 s en la primera corrida (probablemente incluye bajar la imagen) y 23,5 s en la segunda | `infra/backup/backup.ts` |
+| Subida a `pg/daily/` | 2,1 s | ídem |
+| Restauración completa en una BD vacía, `pg_restore` 17.11 | 4,6 s. 20 000 piezas, 39 357 identificadores, ningún `search_tsv` nulo, 4 225 resultados de FTS e inserción posterior OK. **PASA** | `infra/backup/restore-test.ts --latest` |
+| Lo mismo con `pg_restore` 18.6 | 5,4 s; ídem. **PASA** | ídem, con el servicio `restore` en `pgvector/pgvector:pg18` |
+
+**Conclusión:** la cadena dump de Neon → B2 → restauración funciona con los datos de la nube. Lo que queda sin probar es el disparo programado desde Actions, con sus secretos. El servicio de restauración quedó en PostgreSQL 18: la 17 leyó este dump, pero no está garantizado.

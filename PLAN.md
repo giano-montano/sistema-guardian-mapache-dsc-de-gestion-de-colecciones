@@ -15,7 +15,7 @@ El stack sale por descarte (`DECISIONS.md` § Stack propuesto) y aquí se **veri
 | E2 Neon | Filtro excluyente, frío tras escalar a cero, pooler | Listo; Neon creado (PG 18.6, sin tarjeta) | Paso 6 (push) |
 | E3 pgvector + Workers AI | RNF-08/RF-57 en la búsqueda semántica, latencia con embedding | Listo | Paso 4 (`CLOUDFLARE_AI_TOKEN`) |
 | E4 Worker de medios | 9 casos denegados, CPU < 10 ms con la firma S3 | Probado en local con `wrangler dev` contra B2 real (2026-10-08): todo denegado | Despliegue del Worker |
-| E6 Respaldo (RNF-14, **exigible**) | pg_dump → B2 programado y restauración | PASA en local | A0, pasos 4b y 6 |
+| E6 Respaldo (RNF-14, **exigible**) | pg_dump → B2 programado y restauración | PASA con un dump de Neon, por script (2026-10-19); el workflow no corrió | A0, pasos 4b y 6 |
 | E7 Cuotas | 1 GB de Neon, 100 CU-h, 5 GB de Render o CPU activa de Vercel, 10 GB de B2 | Adelanto local | Paso 6 |
 | E8 Exportación y atributos | RF-42/43, RF-48/49 en 512 MB (Render) o 2 GB (Vercel) | Listo | E1 desplegado |
 | E9 Subida de fotos | Prefirmada vs Worker, miniaturas en el navegador, tope de 8 GB | Probado en local contra B2 real; la URL prefirmada firma tipo y tamaño | Despliegue del Worker |

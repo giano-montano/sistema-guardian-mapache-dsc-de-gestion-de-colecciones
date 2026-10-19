@@ -1,0 +1,14 @@
+fecha_utc,run_id,experimento,objetivo,origen,region,config,metrica,muestra,valor,unidad,comando
+2026-10-19T07:59:24.872Z,E6-backup-20261019T075924-2f38,E6,neon,SanIsidro(AS265691),,"{""pgMajor"":18,""pieces"":20000,""identifiers"":39357}",dump_ms,1,44343,ms,infra/backup/backup.ts 
+2026-10-19T07:59:24.872Z,E6-backup-20261019T075924-2f38,E6,neon,SanIsidro(AS265691),,"{""pgMajor"":18,""pieces"":20000,""identifiers"":39357}",dump_bytes,1,19093062,bytes,infra/backup/backup.ts 
+2026-10-19T07:59:24.873Z,E6-backup-20261019T075924-2f38,E6,neon,SanIsidro(AS265691),,"{""pgMajor"":18,""pieces"":20000,""identifiers"":39357}",upload_ms,1,2085,ms,infra/backup/backup.ts 
+2026-10-19T07:59:40.802Z,E6-restore-20261019T075940-e4d2,E6,restore-local,SanIsidro(AS265691),,"{""file"":""mapache-2026-10-19T07-58-38-110Z.dump""}",restore_ms,1,4624,ms,infra/backup/restore-test.ts --latest
+2026-10-19T07:59:40.802Z,E6-restore-20261019T075940-e4d2,E6,restore-local,SanIsidro(AS265691),,"{""file"":""mapache-2026-10-19T07-58-38-110Z.dump""}",restored_pieces,1,20000,rows,infra/backup/restore-test.ts --latest
+2026-10-19T07:59:40.802Z,E6-restore-20261019T075940-e4d2,E6,restore-local,SanIsidro(AS265691),,"{""file"":""mapache-2026-10-19T07-58-38-110Z.dump""}",fts_hits_after_restore,1,4225,rows,infra/backup/restore-test.ts --latest
+2026-10-19T07:59:40.803Z,E6-restore-20261019T075940-e4d2,E6,restore-local,SanIsidro(AS265691),,"{""file"":""mapache-2026-10-19T07-58-38-110Z.dump""}",restore_ok,1,1,bool,infra/backup/restore-test.ts --latest
+2026-10-19T08:00:49.580Z,E6-restore-20261019T080049-d842,E6,restore-local,SanIsidro(AS265691),,"{""file"":""mapache-2026-10-19T07-58-38-110Z.dump""}",restore_ms,1,5430,ms,infra/backup/restore-test.ts --latest
+2026-10-19T08:00:49.581Z,E6-restore-20261019T080049-d842,E6,restore-local,SanIsidro(AS265691),,"{""file"":""mapache-2026-10-19T07-58-38-110Z.dump""}",restored_pieces,1,20000,rows,infra/backup/restore-test.ts --latest
+2026-10-19T08:00:49.582Z,E6-restore-20261019T080049-d842,E6,restore-local,SanIsidro(AS265691),,"{""file"":""mapache-2026-10-19T07-58-38-110Z.dump""}",fts_hits_after_restore,1,4225,rows,infra/backup/restore-test.ts --latest
+2026-10-19T08:00:49.582Z,E6-restore-20261019T080049-d842,E6,restore-local,SanIsidro(AS265691),,"{""file"":""mapache-2026-10-19T07-58-38-110Z.dump""}",restore_ok,1,1,bool,infra/backup/restore-test.ts --latest
+2026-10-19T08:01:29.497Z,E6-backup-20261019T080129-327c,E6,neon,SanIsidro(AS265691),,"{""pgMajor"":18,""pieces"":20000,""identifiers"":39357}",dump_ms,1,23464,ms,infra/backup/backup.ts --local-only
+2026-10-19T08:01:29.497Z,E6-backup-20261019T080129-327c,E6,neon,SanIsidro(AS265691),,"{""pgMajor"":18,""pieces"":20000,""identifiers"":39357}",dump_bytes,1,19093062,bytes,infra/backup/backup.ts --local-only

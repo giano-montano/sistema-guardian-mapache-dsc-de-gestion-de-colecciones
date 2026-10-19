@@ -74,7 +74,7 @@ Lectura: con bge-m3 (1 024 dims) los vectores serían ~4×. Purgar staging y arc
 El lab solo mide en la nube lo que puede cambiar una decisión, es decir, el runtime (D-11). Lo demás queda **validado en local con el mismo código y contra B2 real**, o respaldado por la documentación, y se declara así en la matriz:
 - E3 (semántica) en la nube: está fuera del núcleo. pgvector 0.8.6 + HNSW está disponible en Neon (E2), y el tamaño se proyecta en E7.
 - E4/E9 (Worker de medios y fotos) en la nube: en local con `wrangler dev` + B2 pasaron 8/8 casos negativos, la subida prefirmada y por el Worker, y la miniatura (handoff-3).
-- E6 en la nube: pasa en local. Según el arquitecto, *"subir un respaldo tiene muchas más formas de poderse realizar y gratis"*: `pg_dump` sirve con cualquier destino, así que el destino no condiciona el stack.
+- E6 en la nube: el workflow de Actions no corrió (sin secretos). El 2026-10-19 se corrió la misma cadena por script desde Lima: dump de Neon → B2 → restauración completa, y **PASA** (ver E6). Según el arquitecto, *"subir un respaldo tiene muchas más formas de poderse realizar y gratis"*: `pg_dump` sirve con cualquier destino, así que el destino no condiciona el stack.
 - RNF-19 en Vercel: se validó en local con el mismo modo (`RESUME_ON_BOOT=0`, retoma al consultar).
 
 ## E1: Runtime (Vercel Hobby y Render Free; Cloud Run descartado por D-10)
@@ -179,7 +179,16 @@ _No se despliega en el lab (alcance recortado). Validado con `wrangler dev` cont
 _No aplica (D-10). R2 quedó descartado porque pidió tarjeta (D-12). El único riesgo de cobro que queda es B2 por encima de sus franquicias, y la API lo acota con su tope de 8 GB (D-12). Los consumos se proyectan en E7._
 
 ## E6: Respaldo y restauración (RNF-14)
-_En la nube no se corre, por decisión del arquitecto (alcance recortado). En local: PASA (dump de 19,9 MB, restauración en 8,7 s). El workflow de GitHub Actions ya está en `main`, sin secretos cargados._
+_El workflow de GitHub Actions no corrió en la nube: está en `main`, sin secretos, y se desactivó el 2026-10-18. La misma cadena se corrió **por script desde Lima** el 2026-10-19, con la BD de Neon (us-east-1) y el bucket de respaldos de B2 (us-east-005). Crudos en `results/raw/e6_backup.csv`._
+
+| Paso | Resultado | Comando |
+|---|---|---|
+| Dump de Neon (PostgreSQL 18.6; 20 000 piezas, 39 357 identificadores) | 18,2 MB. 44,3 s en la primera corrida (probablemente incluye bajar la imagen `postgres:18`) y 23,5 s en la segunda | `infra/backup/backup.ts` y `backup.ts --local-only` |
+| Subida a B2 (`pg/daily/`) | 2,1 s | `infra/backup/backup.ts` |
+| Restauración completa con `pg_restore` 17.11 | 4,6 s; conteos, FTS, columnas generadas e inserción posterior OK. **PASA** | `infra/backup/restore-test.ts --latest` |
+| Lo mismo con `pg_restore` 18.6 (servicio `restore` en `pgvector/pgvector:pg18`) | 5,4 s; ídem. **PASA** | ídem |
+
+Lectura: la cadena de RNF-14 para la BD funciona con los datos de la nube. Falta que la dispare Actions con los secretos, y eso queda para el producto. `pg_restore` 17 leyó el dump de 18, pero PostgreSQL no garantiza que una versión vieja lea dumps de una nueva, así que el servicio de restauración quedó en 18. Antes de esto, en local: dump de 19,9 MB y restauración en 8,7 s.
 
 ## E7: Cuotas de BD y egress
 
@@ -213,7 +222,7 @@ Cerrada el 2026-10-08 (noche, Lima). Un número sin más es una medición en la 
 | **RNF-05** 10 usuarios durante una importación, 20 000 piezas | ✓ p95 ≤ 331 ms, 0 % de 5xx | ✓ p95 ≤ 2,6 s durante el parseo, 0 % de 5xx | ✓ 20 000 piezas, 39 357 identificadores | — | — |
 | **RNF-19** sin datos a medias | ✓ local: corte en el bloque 3 de 9, retoma al consultar, invariantes OK | ✓ local: corte en el bloque 3 con `SIGKILL`, reanuda sola al vencer el lease (prueba en modo `inline`: mismo lease y mismos bloques). En la nube, 2 lotes con invariantes OK; el 500 por corte de B2 no creó lote | ✓ un bloque, una transacción (E2) | — | — |
 | **RNF-13** sin pagos ni tarjeta | ✓ CPU ≈ 12 min/mes (5 % de 4 h); 100 GB de transferencia; pausa en vez de cobrar (<https://vercel.com/docs/plans/hobby>, 2026-10-08) | ✓ 750 h/mes (el keep-alive gastaría ≈ 312); 5 GB de ancho de banda; suspende en vez de cobrar (cita, 2026-10-08) | ✓ ≈ 360 MB proyectados de 1 GB; ≤ 78 CU-h de 100 (modelo) (<https://neon.com/pricing>, 2026-10-08) | ✓ con riesgo: 10 GB gratis, sin topes editables sin tarjeta, tope propio de 8 GB (D-12). Worker: no desplegado en el lab | ✓ ~60 de 2 000 min/mes en un repo privado (cita, 2026-10-08) |
-| **RNF-14** respaldo y restauración probada | — | — | ✓ local: restauración completa en 8,7 s; conteos, FTS y columnas generadas OK | B2 sirve como destino; el destino no condiciona el stack | ✓ local: dump de 19,9 MB. Workflow en `main`, sin correr en la nube por decisión del arquitecto |
+| **RNF-14** respaldo y restauración probada | — | — | ✓ dump de Neon (PostgreSQL 18) restaurado completo en 5,4 s; conteos, FTS y columnas generadas OK (2026-10-19) | ✓ B2 como destino: subida en 2,1 s. El destino no condiciona el stack | ✓ por script desde Lima: dump de 18,2 MB. El workflow de Actions no corrió (sin secretos) |
 | **RNF-08 / RF-57** autorización en el servidor | ✓ de 5 a 8 % de 4xx bajo carga: denegaciones por permiso de colección | ✓ ídem (2,7 a 11,8 %) | — | ✓ local con B2 real: 8/8 casos negativos denegados | — |
 | **RF-28** importar .xlsx y .xls | ✓ .xlsx 3,6 s, .xls 3,7 a 4,9 s (4 380 filas); 20 000 filas (9,9 MB) en 11,4 s | ✓ .xlsx 11,1 s, .xls 12,0 a 12,3 s; 1 de 4 intentos dio 500 por corte de lectura en B2 (hallazgo) | ✓ `COPY` + JSONB | ✓ subida prefirmada: salva el límite de 4,5 MB de Vercel | — |
 | **RF-42 / RF-43** atributos, tesauro y filtros | ✓ p95: attr 266 ms, fts 252 ms | ✓ p95: attr 154 ms, fts 157 ms | ✓ CTE recursivas, FTS `spanish`, `pg_trgm`, `unaccent` y JSONB + GIN (E2) | — | — |
