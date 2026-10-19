@@ -49,7 +49,7 @@ docs/architecture/c4/
     despliegue.c4      vistas de despliegue
 ```
 
-Hoy solo existen `likec4.config.json`, `spec.c4` y esta guía. El resto se crea al modelar.
+Hoy existen el contexto, los contenedores y sus vistas (`model/contexto.c4`, `model/contenedores.c4` y `views/estaticas.c4`). El resto se crea al modelar.
 
 ## Vocabulario (`spec.c4`)
 
@@ -98,7 +98,8 @@ Neon y B2 son **contenedores del sistema**, aunque sean servicios gestionados: g
   - **metadatos** para la trazabilidad:
     - `requisitos`, con los RF y RNF que cubre;
     - `codigo`, con la carpeta que lo implementa;
-    - `decision`, con la D-xx que lo fija, si hay una.
+    - `decision`, con la D-xx que lo fija, si hay una;
+    - `casos-de-uso`, solo en las personas: los CU de la ERS en los que el actor es principal (ERS 2.3).
 - **Las relaciones** van del que inicia hacia el que responde. El título es un verbo en presente: "lee y escribe piezas".
 - **Entre archivos**, toda referencia usa la ruta completa: `sistema.api`, no `api`. Dentro de un mismo bloque se puede usar el nombre corto.
 - **Los números no se copian.** Latencias y cuotas viven en el informe: se enlazan con `link ../informe-laboratorio.md 'Informe 5.1'`.

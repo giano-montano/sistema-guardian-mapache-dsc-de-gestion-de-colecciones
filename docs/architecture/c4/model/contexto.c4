@@ -1,0 +1,72 @@
+// Nivel 1: personas, el sistema y los sistemas externos.
+// Las personas son los actores de la ERS (2.3). Los roles reales son configurables (RF-52) y su
+// asignación inicial está pendiente con el museo (P-04 de la ERS).
+// Las relaciones de las personas se declaran contra la SPA, en contenedores.c4; esta vista las agrega.
+model {
+
+  responsable-colecciones = persona 'Responsable de colecciones' {
+    description 'Responsable del acervo. Aprueba lotes de importación, bajas y correcciones de identificador, y exporta'
+    metadata {
+      casos-de-uso ['CU-03', 'CU-05', 'CU-08', 'CU-24', 'CU-25', 'CU-30', 'CU-31']
+    }
+  }
+
+  catalogacion = persona 'Personal de documentación y catalogación' {
+    description 'Registra y cataloga piezas, asocia fotos y documentos, carga inventarios en Excel y registra estado y ubicación'
+    metadata {
+      casos-de-uso ['CU-01', 'CU-02', 'CU-04', 'CU-06', 'CU-07', 'CU-09', 'CU-14', 'CU-15', 'CU-16', 'CU-18', 'CU-19', 'CU-20', 'CU-21', 'CU-26']
+    }
+  }
+
+  conservacion = persona 'Personal de conservación' {
+    description 'Consulta y actualiza el estado de las piezas'
+    metadata {
+      casos-de-uso ['CU-16']
+    }
+  }
+
+  curador = persona 'Curador' {
+    description 'Revisa y valida los registros pendientes de curación'
+    metadata {
+      casos-de-uso ['CU-27']
+    }
+  }
+
+  consulta = persona 'Usuario de consulta' {
+    description 'Busca piezas y consulta fichas, solo con los campos visibles para su rol (RF-57)'
+    metadata {
+      casos-de-uso ['CU-28', 'CU-29', 'CU-33']
+    }
+  }
+
+  administrador = persona 'Administrador del sistema' {
+    description 'Administra usuarios, roles, vocabularios y ubicaciones, y configura el sistema'
+    metadata {
+      casos-de-uso ['CU-10', 'CU-11', 'CU-12', 'CU-13', 'CU-17', 'CU-32', 'CU-34', 'CU-35', 'CU-36', 'CU-37', 'CU-38', 'CU-39', 'CU-40', 'CU-41']
+    }
+  }
+
+  sistema = sistema 'Sistema de Gestión de Colecciones' {
+    description 'Catálogo central de las piezas del MATP: fichas, fotos, vocabularios, estado y ubicación, importación de Excel, consulta, reportes y seguridad'
+    metadata {
+      requisitos ['RF-01..RF-59', 'RNF-01..RNF-19']
+    }
+  }
+
+  workers-ai = externo 'Cloudflare Workers AI' {
+    #fuera-del-nucleo #no-probado
+    technology 'bge-m3'
+    description 'Convierte en vectores el texto visible de las piezas y de las consultas, para la búsqueda semántica'
+    metadata {
+      decision 'D-02'
+    }
+    link ../../informe-laboratorio.md#56-búsqueda-semántica-e-ia-fuera-del-núcleo 'Informe 5.6'
+  }
+
+  groq = externo 'Groq' {
+    #fuera-del-nucleo #no-probado
+    technology 'LLM'
+    description 'Modelo de lenguaje para las funciones de IA asistiva del grupo, por definir'
+    link ../../informe-laboratorio.md#56-búsqueda-semántica-e-ia-fuera-del-núcleo 'Informe 5.6'
+  }
+}

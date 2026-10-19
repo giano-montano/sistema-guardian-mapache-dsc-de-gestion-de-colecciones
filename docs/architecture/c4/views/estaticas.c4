@@ -1,0 +1,15 @@
+// Vistas estáticas: contexto (nivel 1) y contenedores (nivel 2).
+views {
+
+  view contexto {
+    title 'Contexto'
+    description 'Quién usa el sistema y con qué sistemas externos habla'
+    include *
+  }
+
+  view contenedores of sistema {
+    title 'Contenedores'
+    description 'Las piezas desplegables del sistema y cómo se comunican'
+    include *
+  }
+}
