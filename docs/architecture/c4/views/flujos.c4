@@ -65,7 +65,7 @@ views {
     catalogacion -> sistema.spa 'elige la foto de una pieza'
     sistema.spa -> sistema.spa 'genera la miniatura en el navegador'
     sistema.spa -> sistema.api.adjuntos 'POST /api/media/upload-url con pieza, tipo y tamaño'
-    sistema.api.adjuntos -> sistema.api.piezas 'verifica la pieza, su colección y el permiso'
+    sistema.api.adjuntos -> sistema.api.piezas 'verifica que la pieza exista y el permiso'
     sistema.api.adjuntos -> sistema.bd 'suma lo registrado contra el tope de almacenamiento'
     alt {
       when 'hay espacio' {

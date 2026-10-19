@@ -1,6 +1,6 @@
 // Nivel 3: componentes de la API (D-16). Cada uno es una carpeta de api/src con sus rutas, su lógica
 // y su SQL, y cada RF de la ERS está en un solo componente.
-// La política del usuario (acciones, colecciones y campos visibles) la arma http con acceso y viaja
+// La política del usuario (acciones permitidas y campos visibles) la arma http con acceso y viaja
 // con el request: cada componente la aplica en su propio SQL (RNF-08).
 // La auditoría la escribe cada componente en su misma transacción (D-17).
 model {
@@ -143,7 +143,7 @@ model {
     piezas -> vocabularios 'resuelve los términos preferidos'
     importacion -> piezas 'valida y aplica las filas con las reglas de la ficha'
     importacion -> configuracion 'lee las reglas de importación y de duplicados'
-    adjuntos -> piezas 'verifica la pieza y su colección'
+    adjuntos -> piezas 'verifica que la pieza exista y el permiso'
     reportes -> consulta 'reutiliza la consulta paginada con permisos'
     reportes -> configuracion 'lee los datos de la institución'
     ia -> consulta 'filtra por las piezas visibles para el usuario'
