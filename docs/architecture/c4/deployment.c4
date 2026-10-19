@@ -1,0 +1,92 @@
+// Despliegue: una cuenta por proveedor y la región donde corre cada contenedor (D-06: N. Virginia).
+// Las relaciones se heredan del modelo lógico; aquí solo van las que existen por el despliegue.
+deployment {
+
+  cliente navegador 'Navegador' {
+    description 'Computadora, tablet o teléfono del personal del museo, en Lima'
+    instanceOf sistema.spa
+  }
+
+  proveedor vercel 'Vercel Hobby' {
+    description 'Un solo proyecto: sirve los estáticos de la SPA en / y la API en /api/*, en el mismo origen (D-13)'
+    metadata {
+      decision ['D-11', 'D-13']
+    }
+    link ../informe-laboratorio.md#51-cómputo-de-la-api 'Informe 5.1'
+
+    region iad1 'iad1 (Washington D. C.)' {
+      description 'Función de Node con Fluid compute'
+      api = instanceOf sistema.api
+    }
+  }
+
+  proveedor neon 'Neon Free' {
+    metadata {
+      decision 'D-03'
+    }
+    link ../informe-laboratorio.md#52-datos-postgresql 'Informe 5.2'
+
+    region aws-us-east-1 'aws-us-east-1 (N. Virginia)' {
+      description 'Escala a cero a los 5 minutos sin uso'
+      instanceOf sistema.bd
+    }
+  }
+
+  proveedor backblaze 'Backblaze B2' {
+    metadata {
+      decision ['D-12', 'D-14']
+    }
+    link ../informe-laboratorio.md#55-fotos-y-medios 'Informe 5.5'
+
+    region us-east-005 'us-east-005 (Reston, Virginia)' {
+      description 'La región se fija al crear la cuenta'
+      instanceOf sistema.medios
+      instanceOf sistema.respaldos
+    }
+  }
+
+  proveedor cloudflare 'Cloudflare' {
+    description 'Una cuenta para el Worker de medios y Workers AI'
+    metadata {
+      decision 'D-02'
+    }
+
+    region borde 'Red de borde (global)' {
+      description 'Workers Free: el Worker corre en el punto de presencia más cercano al usuario'
+      worker = instanceOf sistema.worker
+    }
+    instanceOf workers-ai
+  }
+
+  proveedor github 'GitHub' {
+    description 'Repositorio del producto en una cuenta de usuario; el respaldo corre en un runner alojado'
+    metadata {
+      decision 'D-14'
+    }
+    link ../informe-laboratorio.md#57-respaldo-y-restauración 'Informe 5.7'
+    instanceOf sistema.respaldo
+  }
+
+  proveedor groq 'Groq' {
+    instanceOf groq
+  }
+
+  // Plan B del runtime (D-11): la misma API, si se deja Vercel
+  proveedor render 'Render Free' {
+    #plan-b
+    description 'Solo si se activa el plan B. Vercel mantiene el origen con un rewrite hacia Render, o Hono sirve la SPA'
+    link ../informe-laboratorio.md#51-cómputo-de-la-api 'Informe 5.1'
+
+    region virginia 'Virginia' {
+      api = instanceOf sistema.api {
+        #plan-b
+      }
+    }
+  }
+
+  // Con Render, el Worker hace de keep-alive (se duerme a los 15 min sin uso)
+  cloudflare.borde.worker -[programado]-> render.virginia.api 'mantiene viva la API con GET /health' {
+    #plan-b
+    technology 'Cron Trigger cada 10 min, lun-sáb de 07:00 a 19:00'
+  }
+}

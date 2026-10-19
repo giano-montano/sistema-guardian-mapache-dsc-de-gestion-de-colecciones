@@ -49,7 +49,7 @@ docs/architecture/c4/
     despliegue.c4      vistas de despliegue
 ```
 
-Hoy existen el contexto, los contenedores y sus vistas (`model/contexto.c4`, `model/contenedores.c4` y `views/estaticas.c4`). El resto se crea al modelar.
+Hoy existen el contexto, los contenedores, el despliegue y sus vistas. Faltan los componentes y los flujos.
 
 ## Vocabulario (`spec.c4`)
 
@@ -166,10 +166,12 @@ deployment {
 views {
   deployment view despliegue {
     title 'Despliegue'
-    include navegador.**, vercel.**
+    include navegador, navegador.**, vercel, vercel.iad1, vercel.**
   }
 }
 ```
+
+Incluye cada nodo por su nombre además de `nodo.**`: si no, LikeC4 no dibuja la caja de un nodo con una sola instancia, y el proveedor y la región desaparecen del diagrama.
 
 **Flujo:** `<-` es la respuesta. Hay más bloques: `alt`/`when`/`else`, `opt`, `loop`, `parallel` y `try`/`catch`.
 
