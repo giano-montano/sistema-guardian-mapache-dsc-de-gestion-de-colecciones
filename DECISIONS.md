@@ -24,7 +24,7 @@ Cloud Run quedó **descartado por el arquitecto** (D-10). Con eso, cada pieza se
 | Mantener viva la API | **No hace falta** (D-11 = Vercel): el peor frío medido fue de 2,7 s. **Solo si se activa el plan B (Render):** Cron Trigger del mismo Worker de medios → `GET /health` cada 10 min, de lunes a sábado de 07:00 a 19:00 en Lima (P-03), que ya está en `worker/src/index.ts` | Cron de GitHub Actions: en un repo privado, ~3 900 corridas al mes gastan buena parte de los 2 000 min gratis (<https://docs.github.com/en/billing/concepts/product-billing/github-actions>, 2026-10-08), y su hora de ejecución no es puntual | E1: con el cron activo, `cold.ts` no debe ver instancias nuevas dentro de la ventana |
 | Neon despierto | **Sin keep-alive**: escala a cero a los 5 min y eso no se puede desactivar | Tenerlo despierto 24/7 con 0,25 CU consume ≈ 186 CU-h/mes, y el plan da **100 CU-h** (<https://neon.com/pricing>, 2026-10-08). Por eso el keep-alive de Render **no toca la BD** | E2: el frío de Neon (`dbconn`) se suma al primer request de cada sesión |
 | Respaldo (RNF-14) | **GitHub Actions** diario: `pg_dump` → B2 (bucket privado aparte, con regla de ciclo de vida para la retención) | Render no tiene cron gratis, el cron de Vercel Hobby no puede correr `pg_dump` y un Worker tampoco | E6: restauración completa medida desde el dump de la nube |
-| LLM y frontend | Groq; estático en Cloudflare (fuera del lab) | — | — |
+| LLM y frontend | Groq. SPA estática **en el mismo proyecto de Vercel que la API**, con un solo origen (D-13; fuera del lab) | Cloudflare estático con la API en `*.vercel.app`: la cookie de BetterAuth sería de terceros (D-13) | — |
 
 ### Estrategias operativas y su riesgo (son riesgos, nunca garantías)
 
@@ -56,6 +56,7 @@ Cloud Run quedó **descartado por el arquitecto** (D-10). Con eso, cada pieza se
 | D-08 | Umbral de RNF-04 | **Cerrada por el arquitecto: 5 s** (2026-10-08) |
 | D-11 | Runtime: Render Free vs Vercel Hobby | **Cerrada: Vercel Hobby** (2026-10-08; E1 medido en los dos runtimes, P-05 = A). Render queda como plan B con el mismo código. Ver "Cierre" en D-11 |
 | D-12 | Almacenamiento de objetos (reabierta porque R2 pidió tarjeta) | **Cerrada**: Backblaze B2 (visto bueno del arquitecto, 2026-10-08). El alta no pidió tarjeta; cuenta en `us-east-005` |
+| D-13 | Dónde va el frontend | **Cerrada por el arquitecto: mismo proyecto de Vercel que la API** (2026-10-18). Ver D-13 |
 | D-02 | Embeddings | **Cerrada por descarte**: Workers AI (2026-10-08) |
 | D-03 | BD | **Cerrada por descarte**: Neon; E2b solo si E2 la reabre (2026-10-08) |
 | D-04 | Vectorial | **Cerrada por descarte**: pgvector; E3-B no se corre (2026-10-08) |
@@ -85,7 +86,7 @@ Qué cambia en la arquitectura si gana Vercel:
 
 **Verificación pedida por el arquitecto (2026-10-08, <https://vercel.com/docs/functions/limitations> y <https://vercel.com/docs/plans/hobby>):**
 - **No hay límite de CPU por request** en Hobby. El de 10 ms de CPU por request es de Cloudflare Workers, no de Vercel. Cada invocación tiene **2 GB / 1 vCPU** y hasta **300 s** (*"Hobby: 300s default and maximum"*). Lo que se acota es el **total del mes: 4 CPU-hrs de CPU activa**, y la espera de E/S no cuenta (*"Waiting for I/O (e.g. calling AI models, database queries) does not count towards active CPU time"*).
-- **No obliga a usar Next.js.** Vercel soporta Hono *"with zero-configuration"* (<https://vercel.com/docs/frameworks/backend/hono>) y cualquier función de Node. Next.js solo agrega ventajas al frontend, y el frontend va estático en Cloudflare.
+- **No obliga a usar Next.js.** Vercel soporta Hono *"with zero-configuration"* (<https://vercel.com/docs/frameworks/backend/hono>) y cualquier función de Node. Next.js solo agrega ventajas al frontend, y el frontend es una SPA estática (D-13).
 - **El límite de 4,5 MB vale también para la respuesta** (*"request body or the response body"*), salvo en streaming (*"streaming functions, which don't have this limit"*, <https://vercel.com/kb/guide/how-to-bypass-vercel-body-size-limit-serverless-functions>). El .xlsx de 20 000 piezas pesa ~4,5 MB (E8), así que **las exportaciones salen en streaming** (el CSV y el PDF ya lo estaban; el .xlsx se cambió).
 
 **Lectura del agente:** en lo técnico, Vercel es mejor para RNF-04 y RNF-05 (10× la CPU y sin spin-up). La duda es institucional: el proyecto no es comercial *hoy* (nadie cobra por escribirlo y el museo no busca lucro con él), pero (a) "personal" choca con una cuenta institucional del museo con colaboradores (P-01), y (b) si en el futuro alguien cobra por mantenerlo, deja de calificar para Hobby y hay que pasar a Pro (de pago) o migrar. Opciones para P-05:
@@ -118,6 +119,16 @@ Hechos de B2 que importan (<https://www.backblaze.com/cloud-storage/pricing>, <h
 - El texto que trajo el arquitecto de otra fuente (asistente externo) coincide en lo principal. Las cifras de arriba están verificadas en las páginas oficiales; lo que esas páginas no dicen está marcado como "por verificar".
 
 Qué cambia en el código (detalle en el handoff): la API (`api/src/routes/media.ts`), los respaldos (`infra/backup/*.ts`) y el bench (`bench/media.ts`) pasan del endpoint fijo de R2 a uno configurable (`S3_ENDPOINT`). El Worker deja el binding `MEDIA` de R2 y firma GET/PUT contra B2 con `aws4fetch`. Las miniaturas con el Images binding de Cloudflare hay que confirmarlas sin tarjeta; si no se puede, se generan en el navegador al subir.
+
+### D-13: Frontend en el mismo proyecto de Vercel (cerrada por el arquitecto, 2026-10-18)
+
+Reemplaza "estático en Cloudflare". La SPA se sirve como estático del mismo despliegue de Vercel (`.vercel/output/static`), con la API en `/api/*`.
+- **Por qué:** con la SPA en Cloudflare y la API en `*.vercel.app`, la cookie de sesión de BetterAuth es de terceros. Con un solo origen es de primera parte, la API no necesita CORS y no depende de que el museo tenga dominio (P-01). Cierra el tema "autenticación entre dominios" (informe 5.8).
+- **Costo:** lo estático no gasta CPU activa, y una SPA de cientos de KB por visita es una fracción mínima de los 100 GB de transferencia de Hobby (<https://vercel.com/docs/plans/hobby>, 2026-10-09). No se midió.
+- **Consecuencias en el código:** todas las rutas de la API bajo `/api` (hoy solo auth lo está). El Worker de medios sigue en otro origen sin problema, porque usa un token en la URL y no cookies; su `ALLOWED_ORIGINS` lleva el origen de la SPA.
+- **Plan B:** si la API pasa a Render, un `rewrites` de Vercel hacia Render mantiene el mismo origen, o Hono sirve la SPA con `serveStatic`.
+- **Descartadas:** dominio propio común (depende de P-01), proxy desde un Worker de Cloudflare (una pieza más) y token *bearer* (expuesto al JavaScript de la página).
+- **Se reabre si** los términos de Hobby obligan a dejar Vercel, o si el museo consigue un dominio propio: con `app.` y `api.` del mismo sitio, la SPA podría volver a Cloudflare sin perder la cookie de primera parte.
 
 ### D-10: Cloud Run descartado (2026-10-08)
 
@@ -280,3 +291,4 @@ La capa gratuita de GCP exige una cuenta de facturación *"Paid or Free Trial [.
 - 2026-10-08: el `restart` de Render es sin corte (la instancia vieja responde hasta que la nueva pasa el health check), así que `cold-forced.ts --runtime-cold` ahora espera a que cambie el `instance id` en vez de dormir 5 s. La corrida anterior al cambio queda en el CSV con `runtime_cold=0` y no cuenta.
 - 2026-10-08: `bench/cpu-sample.ts` no se corrió en Render: no hay cuota de CPU que proyectar y no cambia D-11.
 - 2026-10-08: el servicio de Render se creó por API después de que el arquitecto vinculara GitHub desde el dashboard de Render. La GitHub App ya tenía acceso, y lo que faltaba era ese vínculo del lado de Render. El servicio que se creó en el dashboard (`srv-db46jgvlot8c73808ajg`, Oregon, `main`) no se usaba: su build falló porque buscó `./Dockerfile`. Se borró por API con la orden del arquitecto (2026-10-08).
+- 2026-10-18: el workflow `backup-postgres` de `main` se **desactivó** (`gh workflow disable`, a pedido del arquitecto). Desde el 2026-10-09 fallaba a diario con *"Falta DATABASE_URL_DIRECT"*, porque el repo no tiene secretos cargados: nunca hizo un respaldo. El archivo sigue en `main` como plantilla y se reactiva con `gh workflow enable backup-postgres`.

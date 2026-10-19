@@ -26,7 +26,7 @@ Desde el 2026-10-08 (D-10), el stack sale **por descarte** (`DECISIONS.md` § St
 - Los embeddings vienen de un proveedor externo gratuito, nunca de un modelo dentro de la API.
 - Los objetos van en un almacenamiento compatible con S3: **Backblaze B2**, región US East (D-12, reabierta el 2026-10-08 porque R2 pidió tarjeta). La BD guarda solo referencias. Las imágenes **nunca** son públicas (RF-50).
 - D2: un Cloudflare Worker hace de proxy al bucket privado (B2, firmando con S3) y valida un token HMAC/JWT emitido por la API (pieza, vigencia, permiso por colección). **No consulta la BD.**
-- El frontend estático en Cloudflare queda fuera del lab.
+- El frontend es una SPA estática **en el mismo proyecto de Vercel que la API** (D-13, 2026-10-18): la SPA en `/` y la API en `/api/*`, con un solo origen. Queda fuera del lab.
 - Costo cero **sin tarjeta ni exposición a cobros** que el museo tenga que gestionar (por eso se descartó Cloud Run, D-10). Cada cifra de capa gratuita se cita con la **URL oficial y la fecha de consulta**. Los agregadores no valen.
 
 ## Requisitos que mandan

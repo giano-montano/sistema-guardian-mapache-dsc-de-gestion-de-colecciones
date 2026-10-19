@@ -235,7 +235,7 @@ Lo que **no** puede afirmarse con esta evidencia, y qué hacer al respecto:
 | **Spin-up de Render citado**, no medido | Plan B | Solo importa si se activa Render |
 | **Precios y cuotas al 2026-10-08** | Toda la sección de costo | Revalidar en el alta de las cuentas institucionales (P-01): R2 mostró que la página de precios no basta |
 | **Cuentas del lab personales**; la de Vercel compartida con otros proyectos | Cuotas por cuenta; términos de Hobby | En producción, cuentas dedicadas del museo |
-| **No se probó**: autenticación entre dominios, frontend, LLM | Sesión y CORS | Ver 5.8 |
+| **No se probó**: frontend y sesión desde el navegador, LLM | Sesión con la SPA en el mismo origen (D-13) | Ver 5.8 |
 | **RNF-14 pide respaldar también los archivos**, y el lab solo respaldó la BD | Cumplimiento de RNF-14 | Ver 5.7 |
 | **~100 ms extra de Vercel** frente a Render, sin aislar (probablemente el salto por el borde de São Paulo) | Ninguna decisión | Ninguna |
 
@@ -247,8 +247,8 @@ Esta es la vista mínima: los contenedores que hubo que montar y el porqué de c
 
 ```
 Navegador (Lima)
- ├──► Cloudflare: frontend estático ...................... (fuera del lab)
- ├──► Vercel iad1: API Node (Hono) ─────SQL──────► Neon us-east-1 (PostgreSQL 18 + pgvector)
+ ├──► Vercel, mismo origen: SPA estática en / ............ (fuera del lab; D-13)
+ ├──► Vercel iad1: API Node (Hono) en /api ─SQL──► Neon us-east-1 (PostgreSQL 18 + pgvector)
  │        ├─ embeddings de la consulta ─────────► Cloudflare Workers AI
  │        ├─ lee el Excel subido; firma URLs ───► Backblaze B2 (privado)
  │        └─ emite tokens de medios (JWT)
@@ -266,7 +266,7 @@ GitHub Actions (cron diario) ── pg_dump ─────────► B2 (b
 | Worker de medios | Servir y recibir fotos del bucket privado, validando un token | Cloudflare Workers Free | El egress de B2 hacia Cloudflare es gratis, y las fotos no gastan CPU activa ni cuerpo de request de la API |
 | Embeddings | Vectorizar el texto visible de las piezas y la consulta | Cloudflare Workers AI | No se puede correr un modelo dentro de la API (decisión cerrada, y además la CPU y la RAM no alcanzan) |
 | Respaldo programado | `pg_dump` diario y retención | GitHub Actions | Ningún runtime gratuito corre `pg_dump` con cron |
-| Frontend | SPA estática | Cloudflare (fuera del lab) | — |
+| Frontend | SPA estática | Vercel Hobby, en el mismo proyecto y origen que la API (D-13; fuera del lab) | No existe aparte: comparte el origen para que la cookie de sesión sea de primera parte |
 
 Los flujos que la infraestructura obliga a resolver de una forma concreta están en la sección 5:
 - **Importación:** subida directa → API lee de B2 → bloques (5.3).
@@ -601,14 +601,14 @@ Los flujos que la infraestructura obliga a resolver de una forma concreta están
 
 **Cubre:** RF-50 a RF-53, RNF-07 y RNF-08.
 
-**Arquitectura (condicionada por la infraestructura): abierta.**
-- El frontend va estático en Cloudflare y la API en `*.vercel.app`. Son **sitios distintos**, así que la cookie de sesión de BetterAuth sería una cookie de terceros, y los navegadores las bloquean cada vez más. Hoy la API solo configura `trustedOrigins`. Opciones:
-  - **(a) Dominio propio común**, con `app.` y `api.` como subdominios del mismo sitio. Es lo más limpio, pero exige que el museo tenga dominio (P-01).
-  - **(b) Proxy desde Cloudflare** (Worker o Pages Functions) hacia la API, en el mismo origen. Suma un salto, y el proxy queda sujeto a los límites del Worker.
-  - **(c) Token *bearer*** en lugar de cookie. Evita el problema de terceros, pero el token queda expuesto al JavaScript de la página.
-- El Worker de medios no se ve afectado: usa su propio token en la URL.
+**Arquitectura (condicionada por la infraestructura): cerrada por D-13 (2026-10-18).**
+- **La SPA y la API comparten origen** en el mismo proyecto de Vercel: la SPA en `/` y la API en `/api/*`. *Lo impone* la cookie de sesión de BetterAuth: con la SPA en otro sitio (por ejemplo, Cloudflare) y la API en `*.vercel.app`, sería una cookie de terceros, y los navegadores las bloquean cada vez más. Con un solo origen es de primera parte, la API no necesita CORS y nada depende de que el museo tenga dominio (P-01).
+- **Consecuencia en el código:** todas las rutas de la API bajo `/api` (en el lab solo auth lo está).
+- **Plan B:** si la API pasa a Render, un `rewrites` de Vercel hacia Render conserva el origen, o Hono sirve la SPA con `serveStatic`.
+- El Worker de medios queda en otro origen y no se ve afectado: usa su propio token en la URL, no cookies.
+- **Descartadas:** dominio propio común (depende de P-01; vuelve a ser opción si el museo tiene dominio), proxy desde un Worker de Cloudflare (una pieza más) y token *bearer* (queda expuesto al JavaScript de la página).
 
-**Infraestructura:** el hosting estático de Cloudflare no se evaluó en el lab.
+**Infraestructura:** Vercel Hobby, en el mismo despliegue que la API (`.vercel/output/static`). Lo estático no gasta CPU activa y usa una fracción mínima de los 100 GB de transferencia. No se midió en el lab.
 
 **Stack**
 - BetterAuth 1.7.7 con su hash por defecto: **scrypt** de `node:crypto` (N=16384, r=16).
@@ -668,7 +668,7 @@ Definir el destinatario de cada aviso, y qué hace esa persona, es tarea del pro
 | Respaldo como trabajo programado fuera del runtime | Ningún runtime gratuito corre `pg_dump` con cron |
 | `/health` sin BD y sin keep-alive | Neon escala a cero, con 100 CU-h; Vercel no se duerme |
 
-**Infraestructura.** Vercel Hobby (plan B: Render Free) · Neon Free · Backblaze B2 · Cloudflare Workers (medios) · Cloudflare Workers AI (embeddings) · GitHub Actions (respaldo) · Cloudflare (frontend estático, no evaluado). Todo en N. Virginia.
+**Infraestructura.** Vercel Hobby (plan B: Render Free) · Neon Free · Backblaze B2 · Cloudflare Workers (medios) · Cloudflare Workers AI (embeddings) · GitHub Actions (respaldo) · el frontend estático va en el mismo proyecto de Vercel (D-13, no evaluado). Todo en N. Virginia.
 
 **Stack técnico.**
 - **Base:** TypeScript sobre Node 22 · Hono 4.13 · `pg` 8.23 + `pg-copy-streams` (sin ORM, SQL plano) · PostgreSQL 18 con `pg_trgm`, `unaccent`, FTS `spanish` y pgvector.
@@ -733,7 +733,7 @@ Definir el destinatario de cada aviso, y qué hace esa persona, es tarea del pro
 5. **URLs prefirmadas con el tipo y el tamaño firmados.**
 6. **Barrido de lotes huérfanos:** decidir entre un cron diario de Vercel y la retoma al abrir la pantalla.
 7. **Rate limit del login:** definir la regla para una IP compartida y configurar el header de IP de Vercel.
-8. **Autenticación entre dominios:** decidir entre dominio común, proxy o *bearer* antes de construir el frontend (5.8).
+8. **Un solo origen para la SPA y la API** (D-13): la API bajo `/api/*` y la SPA como estático del mismo despliegue (5.8).
 9. **Permisos y visibilidad en el SQL** en toda consulta nueva: búsquedas, exportaciones, reportes y semántica.
 10. **Solo campos visibles y sin datos personales** en lo que se vectoriza.
 11. **Módulos pesados con carga diferida** (`pdfkit` ya lo está; `better-auth` pesa en el arranque).
@@ -761,11 +761,11 @@ Definir el destinatario de cada aviso, y qué hace esa persona, es tarea del pro
 
 Solo lo que toca la infraestructura. Lo demás es diseño del producto.
 
-1. **Autenticación entre dominios** (5.8): bloquea el frontend.
-2. **Respaldo de archivos** (5.7): RNF-14 es exigible.
+1. **Respaldo de archivos** (5.7): RNF-14 es exigible. (La autenticación entre dominios se cerró con D-13, 5.8.)
+2. **Dueño del repo del producto** (P-01). Según el foro de Vercel, Hobby no despliega desde repos **privados de una organización** de GitHub (*"Pro accounts are still required for private orgs"*, <https://community.vercel.com/t/why-cant-hobby-accounts-deploy-from-organizations/10015>, 2026-10-09; no está en la documentación oficial). Hay que decidir entre una cuenta de usuario institucional o un repo público, o probar antes que el despliegue por CLI desde Actions (`vercel deploy --prebuilt`) no esté bloqueado.
 3. **Desplegar en la nube lo que solo se validó en local:**
    - el Worker de medios, con su CPU contra los 10 ms;
-   - el workflow de respaldo;
+   - el workflow de respaldo: está en `main` pero **nunca corrió con éxito**, porque el repo no tiene los secretos cargados (falló del 2026-10-09 al 18 con *"Falta DATABASE_URL_DIRECT"*). Se desactivó el 2026-10-18. En el producto lleva los secretos de las cuentas del museo y `ref` apuntado a la rama del producto;
    - la latencia de Workers AI;
    - la retoma de lotes en Vercel.
 4. **Avisos y runbook de aprovisionamiento** con las cuentas del museo (5.9).
