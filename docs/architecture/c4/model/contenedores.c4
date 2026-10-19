@@ -6,11 +6,12 @@ model {
 
     spa = spa 'SPA' {
       #no-probado
-      technology 'Aplicación web estática (framework por definir)'
+      technology 'React, Vite, TypeScript'
       description 'Interfaz responsive. Se sirve en el mismo origen que la API, así que la cookie de sesión es de primera parte. Genera las miniaturas en el navegador'
       metadata {
         requisitos ['RNF-01', 'RNF-02', 'RNF-03', 'RF-50']
-        decision 'D-13'
+        codigo 'web/src'
+        decision ['D-13', 'D-15']
       }
       link ../../informe-laboratorio.md#58-autenticación-sesión-y-frontend-no-probado 'Informe 5.8'
     }
