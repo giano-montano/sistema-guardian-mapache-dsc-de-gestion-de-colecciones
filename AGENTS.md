@@ -2,6 +2,8 @@
 
 Contexto persistente para cualquier agente o persona que trabaje en este repo. Si algo aquí contradice una instrucción nueva del arquitecto, prevalece la instrucción nueva y se actualiza este archivo.
 
+> **Rama cerrada desde el 2026-10-19.** El lab terminó. `docs/` sigue en la rama `dev`, donde empieza el diseño del producto: aquí solo se corrige evidencia, si hace falta.
+
 ## Qué es este repo
 
 Es un laboratorio de **pruebas de concepto** del Grupo 11 (curso 1INF47, PUCP, 2026-2) para el *Sistema de Gestión y Digitalización de Colecciones Museográficas* del Museo de Artes y Tradiciones Populares "Luis Repetto Málaga". **No es el producto.** Su único fin es producir **números medidos, fechados y reproducibles** para el *Documento de Alternativas de la Solución*.
