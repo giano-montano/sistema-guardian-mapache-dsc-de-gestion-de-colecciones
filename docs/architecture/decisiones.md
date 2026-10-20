@@ -4,7 +4,7 @@ Registro de las decisiones del diseño del producto, desde el 2026-10-19.
 
 Hay dos arquitecturas con un mismo diseño lógico:
 - la **gratuita**, que es el destino de producción del museo ([`gratuita/`](gratuita/));
-- la de **AWS**, para el prototipo del curso en el Learner Lab ([`aws/plataforma-aws.md`](aws/plataforma-aws.md)).
+- la **AWS académica** (`aws-academico`), para el prototipo del curso en el Learner Lab ([`aws-academico/plataforma.md`](aws-academico/plataforma.md)).
 
 Cada decisión dice a cuál aplica. Las que no dependen de la plataforma aplican a **ambas**.
 
@@ -19,7 +19,7 @@ La numeración sigue la del lab: **la próxima es D-26**.
 | [D-15](#d-15-framework-de-la-spa-react-con-vite-cerrada-2026-10-19) | Framework de la SPA | Ambas | Cerrada |
 | [D-16](#d-16-componentes-de-la-api-por-responsabilidad-cerrada-2026-10-19) | Componentes de la API | Ambas | Cerrada |
 | [D-17](#d-17-auditoría-escrita-por-la-aplicación-cerrada-2026-10-19) | Auditoría de cambios | Ambas | Cerrada |
-| [D-18](#d-18-arquitectura-paralela-en-aws-para-el-prototipo-cerrada-2026-10-19) | Arquitectura paralela en AWS | AWS | Cerrada |
+| [D-18](#d-18-arquitectura-paralela-en-aws-para-el-prototipo-cerrada-2026-10-19) | Arquitectura AWS académica, en paralelo | AWS | Cerrada |
 | [D-19](#d-19-runtime-en-aws-lambda-con-function-url-cerrada-2026-10-19) | Runtime de la API y de la SPA | AWS | Cerrada |
 | [D-20](#d-20-base-de-datos-en-aws-rds-for-postgresql-pública-con-tls-cerrada-2026-10-19) | Base de datos y su red | AWS | Cerrada |
 | [D-21](#d-21-objetos-en-aws-s3-privado-y-fotos-por-url-prefirmada-cerrada-2026-10-19) | Objetos y lectura de fotos | AWS | Cerrada |
@@ -68,7 +68,7 @@ Estados: *propuesta*, *cerrada* (con el visto bueno del arquitecto), *reemplazad
   - `autenticacion`, `acceso`, `configuracion`, `vocabularios`, `piezas`, `adjuntos`, `importacion`, `consulta`, `reportes` y `auditoria`;
   - `ia`, `#fuera-del-nucleo`.
 
-  Cada RF de la ERS está en un solo componente (metadato `requisitos` en `c4/model/componentes-api.c4`). M3 (estado y ubicación) entra en `piezas`, porque son campos de la ficha con historial. `http` arma la política (acciones, colecciones y campos visibles) con `acceso`, y cada componente la aplica en su propio SQL (RNF-08).
+  Cada RF de la ERS está en un solo componente (metadato `requisitos` en `model/componentes-api.c4` de cada modelo C4). M3 (estado y ubicación) entra en `piezas`, porque son campos de la ficha con historial. `http` arma la política (acciones, colecciones y campos visibles) con `acceso`, y cada componente la aplica en su propio SQL (RNF-08).
 - **Alternativas:** un componente por módulo de la ERS, más `http` y auditoría (9 componentes). Traza 1:1 con los CU, pero esconde en M1 y M5 los mecanismos que la infraestructura obliga a resolver aparte, y las vistas dinámicas quedarían apuntando a módulos grandes.
 - **Consecuencias:** el nivel 3 tiene dos vistas, `componentes-api` (dependencias entre componentes) y `componentes-api-datos` (qué toca la BD, el bucket y la IA), porque juntas suman unas 40 flechas. El componente de IA consume el núcleo sin cambiar sus tablas ni sus reglas: guarda sus propios vectores y filtra con la consulta del núcleo.
 - **Se reabre si:** un componente concentra tanto que hay que partirlo (por ejemplo, `piezas`, con 19 RF), o si dos componentes se acoplan tanto que conviene unirlos.
@@ -85,14 +85,14 @@ Estados: *propuesta*, *cerrada* (con el visto bueno del arquitecto), *reemplazad
 ### D-18: Arquitectura paralela en AWS para el prototipo (cerrada, 2026-10-19)
 
 - **Aplica a:** AWS.
-- **Contexto:** el curso pide un prototipo desplegado y entrega cuentas de AWS Academy Learner Lab. El prototipo no tiene que vivir para siempre. El destino de producción sigue siendo la arquitectura gratuita, que está diseñada para costo cero. Las restricciones del lab se verificaron el 2026-10-19 ([`aws/plataforma-aws.md`](aws/plataforma-aws.md), sección 2).
-- **Decisión:** una segunda arquitectura, solo para el prototipo, en `us-east-1`. Mantiene todo lo lógico (contexto, componentes, flujos, stack) y cambia solo la plataforma: el runtime, la BD, los objetos, el respaldo y la infraestructura. En el modelo C4 es **un solo proyecto**: lo común va sin tag, lo exclusivo de cada arquitectura lleva `#gratuita` o `#aws`, y cada una tiene sus propias vistas de contenedores, flujos de fotos y despliegue.
+- **Contexto:** el curso pide un prototipo desplegado y entrega cuentas de AWS Academy Learner Lab. El prototipo no tiene que vivir para siempre. El destino de producción sigue siendo la arquitectura gratuita, que está diseñada para costo cero. Las restricciones del lab se verificaron el 2026-10-19 ([`aws-academico/plataforma.md`](aws-academico/plataforma.md), sección 2).
+- **Decisión:** una segunda arquitectura, solo para el prototipo, en `us-east-1`. Mantiene todo lo lógico (contexto, componentes, flujos, stack) y cambia solo la plataforma: el runtime, la BD, los objetos, el respaldo y la infraestructura. Se llama **AWS académica** (`aws-academico`) porque existe para cumplir el fin académico del curso. Cada arquitectura tiene **su propio modelo C4** (`gratuita/c4` y `aws-academico/c4`); el contexto, los componentes y la importación se repiten a propósito y se cambian juntos. Lo decidió el arquitecto.
 - **Alternativas:**
   - **`us-west-2`:** también se permite, pero `us-east-1` es la misma región que la gratuita (D-06) y la que tiene el par de claves `vockey`.
-  - **Dos proyectos LikeC4:** duplicarían el contexto, los 12 componentes y el flujo de importación, que son iguales en las dos.
+  - **Un solo proyecto LikeC4 con tags por arquitectura:** evitaba repetir el contexto y los componentes, pero obligaba a filtrar cada vista por tag y mezclaba las dos arquitecturas en cada archivo. Se probó el 2026-10-19 y el arquitecto prefirió dos modelos.
 - **Consecuencias:**
-  - la documentación se separa en `gratuita/` (lab congelado) y `aws/`;
-  - las vistas propias de cada arquitectura terminan en `-gratuita` o `-aws`, y las comunes no llevan sufijo;
+  - la documentación se separa en `gratuita/` y `aws-academico/`, cada una con su `c4/`;
+  - un cambio lógico (persona, componente, dependencia) se hace en los dos modelos en el mismo commit (guía en `AGENTS.md`);
   - los recursos del proyecto llevan el prefijo `matp-`, porque la cuenta del lab tiene recursos de otro curso (INF384) y el crédito es compartido.
 - **Se reabre si:** el curso exige que el prototipo sea la arquitectura de producción, o si el museo termina desplegando en AWS.
 
@@ -113,7 +113,7 @@ Estados: *propuesta*, *cerrada* (con el visto bueno del arquitecto), *reemplazad
   - **Amplify Hosting con un rewrite hacia la Function URL:** se permite, pero es otra pieza más que desplegar sin ninguna ganancia para 10 usuarios.
   - **App Runner:** denegado.
 - **Consecuencias:**
-  - **evidencia:** una prueba real respondió 200 en ~0,4 s, y en 0,64 s el primer request; la cookie `Secure` pasó y se recibieron 8 MB en streaming ([`aws/plataforma-aws.md`](aws/plataforma-aws.md), sección 2);
+  - **evidencia:** una prueba real respondió 200 en ~0,4 s, y en 0,64 s el primer request; la cookie `Secure` pasó y se recibieron 8 MB en streaming ([`aws-academico/plataforma.md`](aws-academico/plataforma.md), sección 2);
   - la URL pública necesita los permisos `InvokeFunctionUrl` **e** `InvokeFunction`;
   - la app gana una entrada para Lambda (D-24), y en el C4 la API se despliega en `aws.us-east-1.lambda`.
 - **Se reabre si:** el lab habilita CloudFront (la SPA podría ir en S3), el proyecto consigue un dominio, o el arranque en frío con BetterAuth incumple RNF-04 (5 s).
@@ -149,7 +149,7 @@ Estados: *propuesta*, *cerrada* (con el visto bueno del arquitecto), *reemplazad
 - **Consecuencias:**
   - la firma SigV4 de S3 cumple el papel del token: fija la clave, la vigencia y el método;
   - el bucket lleva una regla de CORS para el origen de la Function URL;
-  - en el C4, `sistema.worker` lleva `#gratuita`, aparece la relación SPA → bucket «lee fotos con URL prefirmada» con `#aws`, y hay una vista `fotos-por-url-prefirmada-aws`;
+  - el modelo `aws-academico` no tiene `sistema.worker`; tiene la relación SPA → bucket «lee fotos con URL prefirmada» y la vista `fotos-por-url-prefirmada`;
   - el componente `adjuntos` emite un token o una URL según la arquitectura (D-24).
 - **Se reabre si:** el lab habilita CloudFront, o el volumen de lecturas hace que importe el egress.
 
@@ -163,7 +163,7 @@ Estados: *propuesta*, *cerrada* (con el visto bueno del arquitecto), *reemplazad
   - **Restauración:** `restore-db-instance-to-point-in-time` en una instancia nueva, y verificar conteos, FTS y columnas generadas.
 - **Alternativas:** mantener `pg_dump` con un trabajo programado hacia un bucket de respaldos. Da un archivo portátil, pero suma una pieza que RDS ya cubre. En AWS no hay contenedor de tarea ni bucket de respaldos.
 - **Consecuencias:**
-  - en el C4, `sistema.respaldo` y `sistema.respaldos` llevan `#gratuita`;
+  - el modelo `aws-academico` no tiene `sistema.respaldo` ni `sistema.respaldos`;
   - los respaldos quedan en la misma cuenta del lab, y si se pierde la cuenta, se pierden. Para un prototipo es aceptable;
   - la restauración se documenta antes de la entrega.
 - **Se reabre si:** el curso pide un respaldo fuera de la cuenta, o un volcado portátil para migrar los datos del prototipo a la arquitectura gratuita. En ese caso, `pg_dump` manual o programado.
@@ -180,7 +180,7 @@ Estados: *propuesta*, *cerrada* (con el visto bueno del arquitecto), *reemplazad
 - **Consecuencias:**
   - hay que verificar que `aws_lambda_permission` pueda conceder el segundo permiso de la Function URL;
   - los secretos no pasan por Terraform: un script los carga en SSM;
-  - el CI/CD queda para después, porque las credenciales temporales impiden desplegar desde GitHub con claves fijas ([`aws/plataforma-aws.md`](aws/plataforma-aws.md), sección 7).
+  - el CI/CD queda para después, porque las credenciales temporales impiden desplegar desde GitHub con claves fijas ([`aws-academico/plataforma.md`](aws-academico/plataforma.md), sección 7).
 - **Se reabre si:** Terraform no puede expresar algún recurso que el lab exige, o el equipo adopta otra herramienta para la arquitectura gratuita.
 
 ### D-24: Un solo código, con una entrada por plataforma (cerrada, 2026-10-19)

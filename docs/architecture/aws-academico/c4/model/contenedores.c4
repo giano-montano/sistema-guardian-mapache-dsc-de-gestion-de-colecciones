@@ -1,0 +1,61 @@
+// Nivel 2: contenedores del prototipo en AWS (D-18 a D-22). Sin Worker de medios (D-21) ni tarea de
+// respaldo (D-22): S3 valida la firma de cada lectura y RDS trae los backups.
+// La BD y el bucket son contenedores porque guardan nuestros datos; el servicio se ve en el despliegue.
+model {
+
+  extend sistema {
+
+    spa = spa 'SPA' {
+      technology 'React, Vite, TypeScript'
+      description 'Interfaz responsive. La sirve la API en el mismo origen, así que la cookie de sesión es de primera parte. Genera las miniaturas en el navegador'
+      metadata {
+        requisitos ['RNF-01', 'RNF-02', 'RNF-03', 'RF-50']
+        codigo 'web/src'
+        decision ['D-13', 'D-15', 'D-19']
+      }
+    }
+
+    api = api 'API' {
+      technology 'TypeScript, Hono 4, Node 22'
+      description 'Negocio, autorización y visibilidad de campos en el SQL, importación por bloques retomables, exportación en streaming y firma de las URL de los medios'
+      metadata {
+        requisitos ['RNF-04', 'RNF-05', 'RNF-08', 'RNF-09', 'RNF-15', 'RNF-16', 'RNF-19']
+        codigo 'api/src'
+        decision ['D-19', 'D-24']
+      }
+      link ../../plataforma.md 'Plataforma AWS académica'
+    }
+
+    bd = bd 'Base de datos' {
+      technology 'PostgreSQL 18, pgvector'
+      description 'Única fuente de verdad: piezas, usuarios y sesiones, lotes de importación, auditoría, vectores y referencias a los objetos'
+      metadata {
+        requisitos ['RNF-10', 'RNF-11', 'RNF-12', 'RNF-14']
+        codigo 'api/migrations'
+        decision ['D-04', 'D-20', 'D-22']
+      }
+    }
+
+    medios = almacen 'Bucket de medios' {
+      technology 'API S3, privado y versionado'
+      description 'Fotos, miniaturas y documentos de las piezas, y los Excel subidos para importar (se borran a los 7 días)'
+      metadata {
+        requisitos ['RF-10', 'RF-11', 'RF-28', 'RNF-12', 'RNF-14']
+        decision ['D-21', 'D-22']
+      }
+    }
+
+    spa -[s3]-> medios 'sube Excel, fotos y miniaturas con URL prefirmada'
+    spa -[s3]-> medios 'lee fotos y miniaturas con URL prefirmada de corta vida'
+  }
+
+  // Personas: usan el sistema desde el navegador
+  responsable-colecciones -> sistema.spa 'aprueba lotes, bajas y correcciones; exporta'
+  catalogacion -> sistema.spa 'cataloga piezas, sube fotos y carga inventarios'
+  conservacion -> sistema.spa 'actualiza el estado de las piezas'
+  curador -> sistema.spa 'valida los registros pendientes de curación'
+  consulta -> sistema.spa 'busca piezas y consulta fichas'
+  administrador -> sistema.spa 'administra usuarios, roles, vocabularios y configuración'
+
+  // Las relaciones de la API salen de sus componentes (componentes-api.c4)
+}

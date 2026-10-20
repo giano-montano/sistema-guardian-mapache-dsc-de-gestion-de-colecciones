@@ -9,11 +9,11 @@ model {
 
     http = componente 'Aplicación HTTP' {
       technology 'Hono'
-      description 'Monta las rutas bajo /api/*, valida la sesión, arma la política del usuario, valida la entrada, traduce los errores y publica la documentación OpenAPI. En AWS también sirve los estáticos de la SPA'
+      description 'Monta las rutas bajo /api/*, valida la sesión, arma la política del usuario, valida la entrada, traduce los errores y publica la documentación OpenAPI'
       metadata {
         requisitos ['RNF-08', 'RNF-09', 'RNF-15']
         codigo 'api/src/http'
-        decision ['D-13', 'D-16', 'D-24']
+        decision ['D-13', 'D-16']
       }
     }
 
@@ -24,7 +24,7 @@ model {
         requisitos ['RF-50', 'RNF-07']
         codigo 'api/src/autenticacion'
       }
-      link ../../gratuita/informe-laboratorio.md#58-autenticación-sesión-y-frontend-no-probado 'Informe 5.8'
+      link ../../informe-laboratorio.md#58-autenticación-sesión-y-frontend-no-probado 'Informe 5.8'
     }
 
     acceso = componente 'Usuarios y permisos' {
@@ -64,14 +64,13 @@ model {
     }
 
     adjuntos = componente 'Fotos y documentos' {
-      technology 'aws4fetch (SigV4), jose'
-      description 'Firma las URL de subida con tipo y tamaño, registra las referencias, aplica el tope de almacenamiento, emite la credencial de lectura de corta vida (token del Worker en la gratuita, URL prefirmada en AWS) y concilia los objetos huérfanos'
+      technology 'aws4fetch, jose'
+      description 'Firma las URL de subida con tipo y tamaño, registra las referencias, aplica el tope de almacenamiento, emite los tokens del Worker y concilia los objetos huérfanos'
       metadata {
         requisitos ['RF-10', 'RF-11', 'RNF-12', 'RNF-13']
         codigo 'api/src/adjuntos'
-        decision ['D-21', 'D-24']
       }
-      link ../../gratuita/informe-laboratorio.md#55-fotos-y-medios 'Informe 5.5'
+      link ../../informe-laboratorio.md#55-fotos-y-medios 'Informe 5.5'
     }
 
     importacion = componente 'Importación' {
@@ -81,7 +80,7 @@ model {
         requisitos ['RF-28', 'RF-29', 'RF-30', 'RF-31', 'RF-32', 'RF-33', 'RF-34', 'RF-35', 'RF-36', 'RF-37', 'RF-38', 'RF-39', 'RNF-05', 'RNF-19']
         codigo 'api/src/importacion'
       }
-      link ../../gratuita/informe-laboratorio.md#53-importación-de-excel-y-trabajo-pesado 'Informe 5.3'
+      link ../../informe-laboratorio.md#53-importación-de-excel-y-trabajo-pesado 'Informe 5.3'
     }
 
     consulta = componente 'Consulta' {
@@ -91,7 +90,7 @@ model {
         requisitos ['RF-41', 'RF-42', 'RF-43', 'RF-44', 'RNF-04', 'RNF-08']
         codigo 'api/src/consulta'
       }
-      link ../../gratuita/informe-laboratorio.md#52-datos-postgresql 'Informe 5.2'
+      link ../../informe-laboratorio.md#52-datos-postgresql 'Informe 5.2'
     }
 
     reportes = componente 'Reportes y exportación' {
@@ -101,7 +100,7 @@ model {
         requisitos ['RF-45', 'RF-46', 'RF-47', 'RF-48', 'RF-49']
         codigo 'api/src/reportes'
       }
-      link ../../gratuita/informe-laboratorio.md#54-exportación-y-reportes 'Informe 5.4'
+      link ../../informe-laboratorio.md#54-exportación-y-reportes 'Informe 5.4'
     }
 
     auditoria = componente 'Auditoría' {
@@ -123,7 +122,7 @@ model {
         codigo 'api/src/ia'
         decision ['D-02', 'D-04']
       }
-      link ../../gratuita/informe-laboratorio.md#56-búsqueda-semántica-e-ia-fuera-del-núcleo 'Informe 5.6'
+      link ../../informe-laboratorio.md#56-búsqueda-semántica-e-ia-fuera-del-núcleo 'Informe 5.6'
     }
 
     // Entrada: sesión, política y delegación

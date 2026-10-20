@@ -1,20 +1,23 @@
-// Despliegue del prototipo del curso en AWS Academy Learner Lab (D-18 a D-22).
-// Un solo proveedor y una región; cada servicio gestionado es un nodo. Los proveedores de IA son los
-// mismos de la gratuita (D-25): la vista de AWS reutiliza sus nodos (cloudflare.workers-ai, groq).
-// El navegador también es el mismo nodo (navegador, en gratuita.c4).
+// Despliegue del prototipo en AWS Academy Learner Lab (D-18 a D-23): un proveedor, una región y un nodo
+// por servicio gestionado. Los proveedores de IA son externos (D-25).
 deployment {
+
+  cliente navegador 'Navegador' {
+    description 'Computadora, tablet o teléfono del personal del museo, en Lima'
+    instanceOf sistema.spa
+  }
 
   proveedor aws 'AWS Academy Learner Lab' {
     description 'Cuenta educativa con sesiones de 4 h. No se pueden crear roles: todo usa LabRole. Se levanta con Terraform'
     metadata {
       decision ['D-18', 'D-23']
     }
-    link ../../aws/plataforma-aws.md 'Plataforma AWS'
+    link ../plataforma.md 'Plataforma AWS académica'
 
     region us-east-1 'us-east-1 (N. Virginia)' {
 
       servicio lambda 'AWS Lambda' {
-        description 'Función de Node 22 con Function URL y respuesta en streaming, fuera de la VPC. Sirve la SPA en / y la API en /api/*, en el mismo origen'
+        description 'Función de Node 22 con Function URL y respuesta en streaming, fuera de la VPC. Sirve la SPA en / y la API en /api/*, en el mismo origen. Lee sus secretos de SSM al arrancar'
         metadata {
           decision 'D-19'
         }
@@ -37,6 +40,18 @@ deployment {
         instanceOf sistema.medios
       }
     }
+  }
+
+  proveedor cloudflare 'Cloudflare' {
+    description 'Solo Workers AI, para los embeddings (fuera del núcleo)'
+    metadata {
+      decision ['D-02', 'D-25']
+    }
+    instanceOf workers-ai
+  }
+
+  proveedor groq 'Groq' {
+    instanceOf groq
   }
 
   // Resúmenes para la vista: reemplazan las relaciones de varios componentes, que saldrían como "[...]"

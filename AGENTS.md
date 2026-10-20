@@ -14,9 +14,9 @@ Es el *Sistema de Gestión y Digitalización de Colecciones Museográficas* del 
 
 **Hay dos arquitecturas con el mismo diseño lógico** (D-18):
 - la **gratuita**, que es la de producción para el museo y debe vivir para siempre a costo cero;
-- la de **AWS**, que es el prototipo del curso en AWS Academy Learner Lab y no tiene que durar.
+- la **AWS académica** (`aws-academico`), que es el prototipo del curso en AWS Academy Learner Lab. Existe para cumplir el fin académico del curso y no tiene que durar.
 
-Lo lógico es común a las dos: el contexto, los componentes, los flujos y el stack. Solo cambia la plataforma. Un solo código corre en ambas (D-24).
+Lo lógico es común a las dos: el contexto, los componentes, los flujos y el stack. Solo cambia la plataforma. Cada una tiene su propio modelo C4, y un solo código corre en ambas (D-24).
 
 ## Ramas
 
@@ -30,16 +30,17 @@ Lo lógico es común a las dos: el contexto, los componentes, los flujos y el st
 
 ```
 docs/architecture/
+  AGENTS.md                guía de los dos modelos LikeC4: estructura, vocabulario, convenciones, comandos
   decisiones.md            decisiones del producto (D-15 en adelante), cada una con la
-                           arquitectura a la que aplica: ambas, gratuita o AWS
-  c4/                      UN modelo LikeC4 con las dos arquitecturas: lo común sin tag, lo exclusivo
-                           con #gratuita o #aws; vistas Común / Gratuita / AWS (guía en c4/AGENTS.md)
-  gratuita/                arquitectura de producción (lab congelado; no se edita salvo el runbook)
-    informe-laboratorio.md   por qué el stack y la infraestructura son los que son
+                           arquitectura a la que aplica: ambas, gratuita o AWS académica
+  gratuita/                arquitectura de producción
+    c4/                      modelo LikeC4 "gratuita"
+    informe-laboratorio.md   por qué el stack y la infraestructura son los que son (lab congelado)
     anexos/                  A: evidencia medida · B: alternativas descartadas · C: cuotas gratuitas
     runbook.md               operación y aprovisionamiento (borrador; se completa con el museo)
-  aws/                     arquitectura del prototipo del curso
-    plataforma-aws.md        Learner Lab verificado, mapeo pieza por pieza, límites, restricciones
+  aws-academico/           arquitectura del prototipo del curso
+    c4/                      modelo LikeC4 "aws-academico"
+    plataforma.md            Learner Lab verificado, mapeo, límites, evidencia medida, restricciones
                              al código, costos y cómo condiciona el CI/CD
 internals/                 fuera de git: la ERS, el catálogo de requisitos e insumos para los
                            documentos del curso que no viven en el repo
@@ -63,7 +64,7 @@ internals/                 fuera de git: la ERS, el catálogo de requisitos e in
 
 **Lo que cambia por plataforma:**
 
-| Pieza | Gratuita (producción) | AWS (prototipo) |
+| Pieza | Gratuita (producción) | AWS académica (prototipo) |
 |---|---|---|
 | Runtime | **Vercel Hobby**, `iad1`, Fluid compute (D-11). Plan B: Render Free | **Lambda con Function URL** y streaming, que sirve la SPA y la API (D-19) |
 | Base de datos | **Neon Free**, `aws-us-east-1` (D-03) | **RDS for PostgreSQL 18**, pública con TLS (D-20) |
@@ -73,7 +74,7 @@ internals/                 fuera de git: la ERS, el catálogo de requisitos e in
 | Infraestructura | Scripts por proveedor | Terraform (D-23) |
 | Costo | Cero, **sin tarjeta** ni exposición a cobros que el museo tenga que gestionar | El crédito del Learner Lab, compartido con INF384 |
 
-Las restricciones que la gratuita le impone al código están en la tabla 6.4 del informe, y valen también para AWS, porque el código es uno solo. Las de AWS están en la sección 5 de `aws/plataforma-aws.md`. Léelas antes de diseñar componentes.
+Las restricciones que la gratuita le impone al código están en la tabla 6.4 del informe, y valen también para AWS, porque el código es uno solo. Las de AWS están en la sección 5 de `aws-academico/plataforma.md`. Léelas antes de diseñar componentes.
 
 ## Reglas
 

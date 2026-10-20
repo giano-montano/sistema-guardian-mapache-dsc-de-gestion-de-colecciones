@@ -12,7 +12,7 @@ deployment {
     metadata {
       decision ['D-11', 'D-13']
     }
-    link ../../gratuita/informe-laboratorio.md#51-cómputo-de-la-api 'Informe 5.1'
+    link ../informe-laboratorio.md#51-cómputo-de-la-api 'Informe 5.1'
 
     region iad1 'iad1 (Washington D. C.)' {
       description 'Función de Node con Fluid compute'
@@ -24,7 +24,7 @@ deployment {
     metadata {
       decision 'D-03'
     }
-    link ../../gratuita/informe-laboratorio.md#52-datos-postgresql 'Informe 5.2'
+    link ../informe-laboratorio.md#52-datos-postgresql 'Informe 5.2'
 
     region aws-us-east-1 'aws-us-east-1 (N. Virginia)' {
       description 'Escala a cero a los 5 minutos sin uso'
@@ -36,7 +36,7 @@ deployment {
     metadata {
       decision ['D-12', 'D-14']
     }
-    link ../../gratuita/informe-laboratorio.md#55-fotos-y-medios 'Informe 5.5'
+    link ../informe-laboratorio.md#55-fotos-y-medios 'Informe 5.5'
 
     region us-east-005 'us-east-005 (Reston, Virginia)' {
       description 'La región se fija al crear la cuenta'
@@ -63,7 +63,7 @@ deployment {
     metadata {
       decision 'D-14'
     }
-    link ../../gratuita/informe-laboratorio.md#57-respaldo-y-restauración 'Informe 5.7'
+    link ../informe-laboratorio.md#57-respaldo-y-restauración 'Informe 5.7'
     instanceOf sistema.respaldo
   }
 
@@ -75,7 +75,7 @@ deployment {
   proveedor render 'Render Free' {
     #plan-b
     description 'Solo si se activa el plan B. Vercel mantiene el origen con un rewrite hacia Render, o Hono sirve la SPA'
-    link ../../gratuita/informe-laboratorio.md#51-cómputo-de-la-api 'Informe 5.1'
+    link ../informe-laboratorio.md#51-cómputo-de-la-api 'Informe 5.1'
 
     region virginia 'Virginia' {
       api = instanceOf sistema.api {
@@ -90,6 +90,12 @@ deployment {
   }
   vercel.iad1.api -[s3]-> backblaze.us-east-005.medios 'lee los archivos subidos y concilia los objetos' {
     #resumen
+  }
+  render.virginia.api -[sql]-> neon.aws-us-east-1.bd 'lee y escribe piezas, sesiones, lotes, auditoría y vectores' {
+    #resumen #plan-b
+  }
+  render.virginia.api -[s3]-> backblaze.us-east-005.medios 'lee los archivos subidos y concilia los objetos' {
+    #resumen #plan-b
   }
 
   // Con Render, el Worker hace de keep-alive (se duerme a los 15 min sin uso)

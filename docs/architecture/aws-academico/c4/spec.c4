@@ -24,9 +24,6 @@ specification {
   element api {
     notation "Contenedor: API"
   }
-  element worker {
-    notation "Contenedor: Worker"
-  }
   element bd {
     notation "Contenedor: base de datos"
     style { shape storage }
@@ -34,10 +31,6 @@ specification {
   element almacen {
     notation "Contenedor: almacenamiento de objetos"
     style { shape bucket }
-  }
-  element tarea {
-    notation "Contenedor: tarea programada"
-    style { color amber }
   }
 
   // Nivel 3: componentes
@@ -58,18 +51,10 @@ specification {
     technology "API S3 (SigV4)"
     line dashed
   }
-  relationship programado {
-    technology "cron"
-    line dotted
-    color amber
-  }
 
   tag propuesto        // en discusión: todavía no es una decisión
   tag fuera-del-nucleo // la matriz ISO lo deja fuera del núcleo (p. ej. búsqueda semántica)
-  tag no-probado       // el lab no lo midió en la nube
-  tag plan-b           // solo existe si se activa el plan B (Render)
-  tag gratuita         // solo existe en la arquitectura gratuita (producción). Sin tag: común a las dos
-  tag aws              // solo existe en la arquitectura de AWS (prototipo del curso, D-18)
+  tag no-probado       // no se probó en el Learner Lab
   tag resumen          // relación de despliegue que resume varias del modelo lógico, para que no salga "[...]"
 
   // Despliegue

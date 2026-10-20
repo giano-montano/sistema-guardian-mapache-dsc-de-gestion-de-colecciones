@@ -60,13 +60,13 @@ model {
     metadata {
       decision 'D-02'
     }
-    link ../../gratuita/informe-laboratorio.md#56-búsqueda-semántica-e-ia-fuera-del-núcleo 'Informe 5.6'
+    link ../../../gratuita/informe-laboratorio.md#56-búsqueda-semántica-e-ia-fuera-del-núcleo 'Informe 5.6'
   }
 
   groq = externo 'Groq' {
     #fuera-del-nucleo #no-probado
     technology 'LLM'
     description 'Modelo de lenguaje para las funciones de IA asistiva del grupo, por definir'
-    link ../../gratuita/informe-laboratorio.md#56-búsqueda-semántica-e-ia-fuera-del-núcleo 'Informe 5.6'
+    link ../../../gratuita/informe-laboratorio.md#56-búsqueda-semántica-e-ia-fuera-del-núcleo 'Informe 5.6'
   }
 }

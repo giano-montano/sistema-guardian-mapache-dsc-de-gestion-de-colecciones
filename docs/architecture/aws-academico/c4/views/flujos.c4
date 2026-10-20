@@ -1,17 +1,13 @@
-// Vistas dinámicas: solo los flujos que la infraestructura obliga a resolver de una forma concreta
-// (informe, sección 4). Todas son `variant sequence`; sin la variante, la misma vista sirve de
-// diagrama de colaboración.
-// La importación es común a las dos arquitecturas (las dos son serverless con un tope por request).
-// Las fotos tienen un flujo por arquitectura: token y Worker en la gratuita, URL prefirmada en AWS (D-21).
+// Vistas dinámicas: solo los flujos que la plataforma obliga a resolver de una forma concreta.
+// Todas son `variant sequence`; sin la variante, la misma vista sirve de diagrama de colaboración.
 // Las llamadas de la SPA entran por sistema.api.http, que valida la sesión y arma la política. Para
 // que la secuencia se lea, ese paso se omite y la flecha va directo al componente que responde.
 views {
 
   dynamic view importacion-por-lotes {
-    title 'Común / Importación de Excel por lotes'
-    description 'El archivo no pasa por la API, todo corre dentro del request y la aplicación va en bloques con lease y retoma (RF-28 a RF-39, RNF-05, RNF-19). Los límites que lo imponen están en el informe y en la plataforma AWS'
-    link ../../gratuita/informe-laboratorio.md#53-importación-de-excel-y-trabajo-pesado 'Informe 5.3'
-    link ../../aws/plataforma-aws.md#4-qué-límites-desaparecen-y-cuáles-aparecen 'Plataforma AWS, 4'
+    title 'Importación de Excel por lotes'
+    description 'El archivo no pasa por la API, todo corre dentro del request y la aplicación va en bloques con lease y retoma (RF-28 a RF-39, RNF-05, RNF-19). Los límites que lo imponen están en la plataforma AWS académica'
+    link ../../plataforma.md#4-qué-límites-desaparecen-y-cuáles-aparecen 'Plataforma AWS académica, 4'
     variant sequence
 
     // 1. Subida directa al bucket
@@ -46,7 +42,7 @@ views {
     sistema.api.importacion -> sistema.bd 'ANALYZE, cierra el lote y purga el staging'
     sistema.spa <- sistema.api.importacion 'lote aplicado'
 
-    // 4. Retoma: en una función serverless (Vercel o Lambda) no hay "al arrancar"
+    // 4. Retoma: en Lambda no hay "al arrancar"
     opt 'si el request murió a mitad de la aplicación' {
       responsable-colecciones -> sistema.spa 'vuelve a abrir el lote'
       sistema.spa -> sistema.api.importacion 'GET /api/imports/:id'
@@ -58,64 +54,13 @@ views {
     }
   }
 
-  dynamic view fotos-por-token-gratuita {
-    title 'Gratuita / Fotos: subida prefirmada y lectura por token'
-    description 'El bucket es privado: la API autoriza y emite un token corto, y el Worker sirve la foto sin consultar la BD (RF-10, RNF-08, RNF-12, RNF-13)'
-    link ../../gratuita/informe-laboratorio.md#55-fotos-y-medios 'Informe 5.5'
+  dynamic view fotos-por-url-prefirmada {
+    title 'Fotos: subida y lectura con URL prefirmada'
+    description 'El bucket es privado y no hay Worker: la API autoriza la pieza y firma una URL de corta vida para cada objeto, y S3 valida la firma (RF-10, RNF-08, RNF-12, RNF-13, D-21)'
+    link ../../plataforma.md#3-mapeo-pieza-por-pieza 'Plataforma AWS académica, 3'
     variant sequence
 
     // Subida
-    catalogacion -> sistema.spa 'elige la foto de una pieza'
-    sistema.spa -> sistema.spa 'genera la miniatura en el navegador'
-    sistema.spa -> sistema.api.adjuntos 'POST /api/media/upload-url con pieza, tipo y tamaño'
-    sistema.api.adjuntos -> sistema.api.piezas 'verifica que la pieza exista y el permiso'
-    sistema.api.adjuntos -> sistema.bd 'suma lo registrado contra el tope de almacenamiento'
-    alt {
-      when 'hay espacio' {
-        sistema.spa <- sistema.api.adjuntos 'URL prefirmadas de la foto y la miniatura, bajo el prefijo de la pieza' {
-          notes 'La firma cubre content-type y content-length: si cambian, B2 responde 403'
-        }
-        sistema.spa -> sistema.medios 'PUT de la foto y de la miniatura'
-        sistema.spa -> sistema.api.adjuntos 'POST /api/media/complete'
-        sistema.api.adjuntos -> sistema.medios 'verifica que los objetos existan'
-        sistema.api.adjuntos -> sistema.bd 'registra las referencias'
-        sistema.api.adjuntos -> sistema.api.auditoria 'registra el cambio'
-        sistema.spa <- sistema.api.adjuntos 'foto registrada'
-      }
-      else 'se pasaría del tope' {
-        sistema.spa <- sistema.api.adjuntos '507'
-      }
-    }
-
-    // Lectura
-    consulta -> sistema.spa 'abre la ficha de la pieza'
-    sistema.spa -> sistema.api.adjuntos 'GET /api/piezas/:id/medios'
-    sistema.api.adjuntos -> sistema.api.piezas 'verifica que la pieza sea visible para el usuario'
-    sistema.api.adjuntos -> sistema.bd 'lee las referencias'
-    sistema.spa <- sistema.api.adjuntos 'URL del Worker con un token de lectura de corta vida'
-    sistema.spa -> sistema.worker 'GET de la foto con ?t=token'
-    sistema.worker -> sistema.worker 'valida la firma, la vigencia y el alcance; la clave debe estar bajo la pieza' {
-      notes 'Sin BD: toda la autorización viaja en el token. La CPU por invocación del Worker no se midió en la nube'
-    }
-    alt {
-      when 'token válido' {
-        sistema.worker -> sistema.medios 'GET firmado con SigV4, con Range e If-None-Match'
-        sistema.worker <- sistema.medios 'objeto'
-        sistema.spa <- sistema.worker 'foto en streaming, con caché private'
-      }
-      else 'token inválido, vencido o de otra pieza' {
-        sistema.spa <- sistema.worker '401 o 403'
-      }
-    }
-  }
-
-  dynamic view fotos-por-url-prefirmada-aws {
-    title 'AWS / Fotos: subida y lectura con URL prefirmada'
-    description 'El bucket es privado y no hay Worker: la API autoriza la pieza y firma una URL de corta vida para cada objeto, y S3 valida la firma (RF-10, RNF-08, RNF-12, RNF-13, D-21)'
-    link ../../aws/plataforma-aws.md#3-mapeo-pieza-por-pieza 'Plataforma AWS, 3'
-    variant sequence
-
-    // Subida: la misma que en la gratuita
     catalogacion -> sistema.spa 'elige la foto de una pieza'
     sistema.spa -> sistema.spa 'genera la miniatura en el navegador'
     sistema.spa -> sistema.api.adjuntos 'POST /api/media/upload-url con pieza, tipo y tamaño'
