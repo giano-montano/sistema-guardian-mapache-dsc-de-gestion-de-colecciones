@@ -34,7 +34,12 @@ base.use("/api/*", bodyLimit({ maxSize: config.maxBytesCuerpo }));
 // Rutas públicas. Van ANTES de requiereSesion: en Hono, el orden de registro es el orden de ejecución.
 // /api/salud no toca la BD, para no despertar a Neon en la gratuita.
 base.get("/api/salud", (c) => c.json({ ok: true, version: config.gitSha }));
-base.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+// De BetterAuth solo se exponen estas rutas. Las demás (update-user, change-password, sign-in/email…) cambian
+// usuarios sin pasar por `acceso` ni por la auditoría (D-17): cada una se agrega aquí cuando se construya con ella.
+const RUTAS_AUTH = new Set(["POST /api/auth/sign-in/username", "POST /api/auth/sign-out", "GET /api/auth/get-session"]);
+base.on(["GET", "POST"], "/api/auth/*", (c) =>
+  RUTAS_AUTH.has(`${c.req.method} ${c.req.path}`) ? auth.handler(c.req.raw) : c.json({ error: "No existe" }, 404),
+);
 base.doc31("/api/openapi.json", {
   openapi: "3.1.0",
   info: { title: "API del Sistema de Gestión de Colecciones (MATP)", version: config.gitSha },

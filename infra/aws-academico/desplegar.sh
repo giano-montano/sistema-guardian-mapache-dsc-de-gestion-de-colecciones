@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Despliega el prototipo en la AWS académica (A-08). Lo corre el CD en cada push a main, y se puede correr a mano:
 #   bash infra/aws-academico/desplegar.sh
-# Pasos: arma el paquete, aplica Terraform (código e infraestructura), corre las migraciones y crea el administrador
+# Pasos: arma el paquete, corre las migraciones, aplica Terraform (código e infraestructura) y crea el administrador
 # inicial si todavía no hay usuarios. Es idempotente: correrlo dos veces no cambia nada.
 # Requiere: credenciales del lab vigentes, que levantar.sh se haya corrido una vez, Node 22, pnpm, la CLI de AWS
 # y Terraform (TERRAFORM=ruta si no está en el PATH). No imprime secretos.
@@ -24,19 +24,32 @@ echo "→ Paquete"
 pnpm build
 node infra/aws-academico/empaquetar.mjs
 
-echo "→ Terraform"
 secreto /matp/DB_PASSWORD TF_VAR_db_password
 export TF_VAR_db_password TF_VAR_bucket_medios="$BUCKET_MEDIOS" TF_VAR_git_sha="$(git rev-parse --short HEAD)"
 tf_init
-tf apply -input=false -auto-approve -no-color
 
-echo "→ Migraciones"
 # Desde esta máquina (o el runner), porque la BD es pública con TLS verificado (A-02). DATABASE_URL vacía hace que
 # la API arme la conexión con DB_HOST, aunque haya un api/.env local apuntando a otra BD.
-DB_HOST="$(tf output -raw db_host)"
 # pwd -W da la ruta de Windows en Git Bash (C:/...), que es la que entiende Node; en Linux no existe y se usa pwd.
-export DATABASE_URL="" DB_HOST DB_PASSWORD="$TF_VAR_db_password" DB_CA_PATH="$(pwd -W 2>/dev/null || pwd)/.build/rds-ca.pem"
-pnpm migrar
+migrar() {
+  echo "→ Migraciones"
+  export DATABASE_URL="" DB_HOST="$1" DB_PASSWORD="$TF_VAR_db_password"
+  export DB_CA_PATH="$(pwd -W 2>/dev/null || pwd)/.build/rds-ca.pem"
+  pnpm migrar
+}
+
+# Las migraciones corren ANTES de publicar el código nuevo, mientras sirve el anterior: por eso son aditivas
+# (guia-implementacion.md §3). Si una falla, el despliegue se corta y el código nuevo no se publica (A-08).
+# La primera vez la BD no existe: el apply la crea y se migra después, antes de que alguien use la app.
+if [ "$estado_bd" = available ]; then
+  migrar "$(aws rds describe-db-instances --db-instance-identifier "$BD" --query 'DBInstances[0].Endpoint.Address' --output text)"
+  echo "→ Terraform"
+  tf apply -input=false -auto-approve -no-color
+else
+  echo "→ Terraform (primera vez: crea la BD)"
+  tf apply -input=false -auto-approve -no-color
+  migrar "$(tf output -raw db_host)"
+fi
 
 echo "→ Administrador inicial"
 secreto /matp-infra/ADMIN_CONTRASENA ADMIN_CONTRASENA

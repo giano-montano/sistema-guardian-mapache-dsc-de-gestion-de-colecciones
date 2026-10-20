@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getMigrations } from "better-auth/db/migration";
-import { crearUsuarioDePrueba, iniciarSesion, ipAlAzar, pedir, sesionDe } from "../../test/ayudas";
+import { pool } from "../compartido/db";
+import { azar, crearUsuarioDePrueba, iniciarSesion, ipAlAzar, pedir, sesionDe } from "../../test/ayudas";
 import { auth } from "./auth";
 
 describe("autenticacion", () => {
@@ -40,6 +41,22 @@ describe("autenticacion", () => {
       name: "x",
     });
     expect(res.ok).toBe(false);
+  });
+
+  it("de BetterAuth solo se exponen el inicio y el cierre de sesión: lo demás escribiría sin auditoría (D-17)", async () => {
+    const s = await sesionDe("consulta");
+    const rutas = [
+      ["/api/auth/update-user", { name: "Otro nombre", username: `renombrado_${azar()}` }],
+      ["/api/auth/change-password", { currentPassword: s.contrasena, newPassword: "otra-contrasena-larga" }],
+      ["/api/auth/sign-in/email", { email: `${s.usuario}@usuarios.invalid`, password: s.contrasena }],
+    ] as const;
+    for (const [ruta, cuerpo] of rutas) expect((await s.pedir("POST", ruta, cuerpo)).status, ruta).toBe(404);
+
+    const { rows } = await pool.query(`select name, username from "user" where id = $1`, [s.id]);
+    expect(rows[0]).toEqual({ name: `Prueba ${s.usuario}`, username: s.usuario });
+    expect(await iniciarSesion(s.usuario, s.contrasena)).not.toBeNull();
+    expect((await s.pedir("POST", "/api/auth/sign-out", {})).status).toBe(200);
+    expect((await s.pedir("GET", "/api/sesion")).status).toBe(401);
   });
 
   it("/api/salud responde sin sesión", async () => {

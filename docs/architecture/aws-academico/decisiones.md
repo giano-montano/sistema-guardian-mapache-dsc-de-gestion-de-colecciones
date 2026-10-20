@@ -164,9 +164,11 @@ Registro de las decisiones de plataforma del **prototipo del curso** en AWS Acad
 - **Decisión:** el CD corre `infra/aws-academico/desplegar.sh`, el mismo script que se puede correr a mano. **Decidió el arquitecto.** Hace esto, en orden:
   1. verifica las credenciales y que la RDS esté disponible;
   2. arma el paquete: la API con esbuild y la SPA con Vite;
-  3. corre `terraform apply`, que actualiza el código **y la infraestructura**;
-  4. corre las migraciones desde el runner, porque la BD es pública con TLS verificado (A-02);
+  3. corre las migraciones desde el runner, porque la BD es pública con TLS verificado (A-02). Van **antes** de publicar el código: si una falla, el despliegue se corta y sigue sirviendo la versión anterior. Solo el primer despliegue migra después del paso 4, porque antes no hay BD;
+  4. corre `terraform apply`, que actualiza el código **y la infraestructura**;
   5. crea el administrador inicial si todavía no hay usuarios.
+
+  El orden de los pasos 3 y 4 se corrigió el 2026-10-20, a raíz de una auditoría: antes el `apply` iba primero y publicaba el código nuevo sobre el esquema viejo, lo que contradecía la consecuencia de abajo.
 
   **La RDS lleva `deletion_protection`:** si un cambio de Terraform obliga a reemplazarla, AWS lo rechaza y no se pierden los datos. Solo `levantar.sh bajar` la apaga.
 - **Alternativas:**

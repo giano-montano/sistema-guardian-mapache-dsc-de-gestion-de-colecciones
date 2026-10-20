@@ -40,7 +40,7 @@ feature/<tema> ──PR──▶ dev ──PR de release──▶ main ──▶
 
 - **Idioma:** el dominio, los comentarios y los mensajes al usuario van en español, como las tablas del ER: `pieza`, `crearPieza`, «La pieza no existe». El código técnico genérico puede ir en inglés si es lo natural: `pool`, `handler`.
 - **Componentes:** cada componente de la API es una carpeta de `api/src/` (D-16). Copia la forma del ejemplo, `piezas/` (ver [`docs/desarrollo/componentes.md`](docs/desarrollo/componentes.md)).
-- **Migraciones:** son SQL plano y numerado en `api/migrations/`. **Una migración ya mergeada no se edita:** el cambio va en una nueva.
+- **Migraciones:** son SQL plano y numerado en `api/migrations/`. **Una migración ya mergeada no se edita:** el cambio va en una nueva. La excepción es una que falló al desplegar (`DEPLOYMENT.md`).
 - **Dependencias nuevas:** se agregan con `pnpm --filter <paquete> add <dep>`, y el PR explica por qué hace falta. pnpm solo instala versiones con al menos 7 días de publicadas y no corre scripts de instalación, salvo los de la lista de `pnpm-workspace.yaml`.
 
 ## Reglas que no se negocian

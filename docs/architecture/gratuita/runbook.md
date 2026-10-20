@@ -81,7 +81,7 @@ En este orden. Los scripts son los del lab (nombres `mapache-lab-*`, que se reno
 
 ### 2.6 Respaldo
 1. `bash infra/backup/github-setup.sh`: carga los secretos del respaldo con `gh secret set`.
-2. El workflow va en la **rama por defecto**, porque GitHub solo corre los cron desde ahí. Su `ref` apunta a la rama del producto: en el lab apuntaba a `lab`.
+2. El workflow se trae de `lab@3fa1058` (`infra/backup/github-workflow-backup.yml`) a `.github/workflows/backup.yml`, adaptado a pnpm y al código del producto. Va en la **rama por defecto**, porque GitHub solo corre los cron desde ahí, y su `ref` apunta a la rama del producto: en el lab apuntaba a `lab`.
 3. `gh workflow enable backup-postgres`, y una primera corrida a mano: `gh workflow run backup-postgres`.
 - **Verificación:**
   - aparece un objeto nuevo en `pg/daily/` del bucket de respaldos;

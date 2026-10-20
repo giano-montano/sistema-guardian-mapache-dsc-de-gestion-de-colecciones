@@ -30,11 +30,11 @@ El código es uno solo para las dos arquitecturas (D-24). Hoy corre en AWS, que 
 
 ## 3. Migraciones
 
-- **Son aditivas y compatibles con el código anterior.** El CD corre las migraciones mientras la versión anterior sigue sirviendo (A-08). Para renombrar o quitar una columna:
+- **Son aditivas y compatibles con el código anterior.** El CD corre las migraciones antes de publicar el código, mientras la versión anterior sigue sirviendo (A-08). Para renombrar o quitar una columna:
   1. agrega lo nuevo y despliega el código que usa las dos versiones;
   2. en un despliegue posterior, quita lo viejo.
 - **Un default o un `not null` sobre una tabla con datos** necesita un valor para las filas existentes, en la misma migración.
-- **Una migración mergeada no se edita.**
+- **Una migración mergeada no se edita.** La única excepción es una que falló al desplegar: como nunca se aplicó en AWS, se corrige el mismo archivo (`DEPLOYMENT.md`, «Si una migración falla»).
 - En la gratuita, el espacio es de 1 GB (Neon). Vigila lo que más crece: la auditoría, el staging de la importación y los vectores.
 
 ## 4. Indicaciones que vienen del diseño

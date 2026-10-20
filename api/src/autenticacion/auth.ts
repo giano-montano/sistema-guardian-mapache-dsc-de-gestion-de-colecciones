@@ -1,8 +1,9 @@
 // Componente `autenticacion` (RF-50): BetterAuth con su hash por defecto (decisión cerrada).
 // Inicio de sesión con usuario y contraseña (plugin `username`). El alta pública está cerrada: los usuarios los
 // crea un administrador desde `acceso` (RF-51).
-// Las tablas de BetterAuth están escritas a mano en api/migrations/0001_base.sql; la prueba
-// `esquema-better-auth.test.ts` falla si una versión nueva de BetterAuth espera otra cosa.
+// Las tablas de BetterAuth están escritas a mano en api/migrations/0001_base.sql; una prueba de
+// `autenticacion.test.ts` falla si una versión nueva de BetterAuth espera otra cosa.
+// De sus rutas, http/app.ts solo expone el inicio y el cierre de sesión (D-17).
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { username } from "better-auth/plugins";
