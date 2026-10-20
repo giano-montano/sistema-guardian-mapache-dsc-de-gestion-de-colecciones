@@ -39,6 +39,8 @@ docs/architecture/
     informe-laboratorio.md   por qué el stack y la infraestructura son los que son (lab congelado)
     anexos/                  A: evidencia medida · B: alternativas descartadas · C: cuotas gratuitas
     runbook.md               operación y aprovisionamiento (borrador; se completa con el museo)
+    transicion-desde-aws.md  qué cambiar para llevar el código de la AWS académica a la gratuita,
+                             o para probar la gratuita en una rama
   aws-academico/           arquitectura del prototipo del curso
     c4/                      modelo LikeC4 "aws-academico"
     plataforma.md            Learner Lab verificado, mapeo, límites, evidencia medida, restricciones

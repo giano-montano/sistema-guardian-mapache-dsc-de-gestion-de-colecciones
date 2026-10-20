@@ -15,6 +15,7 @@ docs/architecture/
     c4/                  modelo LikeC4 de la arquitectura gratuita (proyecto "gratuita")
     informe-laboratorio.md, anexos/   por qué la gratuita es como es (lab congelado; no se editan)
     runbook.md           operación y aprovisionamiento (borrador)
+    transicion-desde-aws.md   qué cambia al llevar el código de la AWS académica a la gratuita
   aws-academico/
     c4/                  modelo LikeC4 del prototipo en AWS (proyecto "aws-academico")
     plataforma.md        Learner Lab verificado, mapeo, límites, evidencia medida y costos
