@@ -1,0 +1,57 @@
+# CI (D-29, A-07): en cada PR hacia dev o main, y en cada push a dev. Sin credenciales de AWS: todo corre en el runner,
+# con un Postgres 18 con pgvector como contenedor de servicio. Si cambian solo docs o Markdown, no corre.
+# Cómo mejorarlo: docs/desarrollo/pipeline.md.
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+    paths-ignore: ["docs/**", "**/*.md"]
+  push:
+    branches: [dev]
+    paths-ignore: ["docs/**", "**/*.md"]
+
+permissions:
+  contents: read
+
+# Un push nuevo a la misma rama cancela la corrida anterior: el repo privado tiene 2 000 minutos al mes.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: matp
+          POSTGRES_PASSWORD: matp
+          POSTGRES_DB: matp_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U matp -d matp_test"
+          --health-interval 2s
+          --health-retries 30
+    env:
+      DATABASE_URL_TEST: postgresql://matp:matp@localhost:5432/matp_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint (ESLint)
+        run: pnpm lint
+      - name: Formato (Prettier)
+        run: pnpm format:check
+      - name: Tipos (TypeScript)
+        run: pnpm typecheck
+      - name: Pruebas (Vitest, contra Postgres)
+        run: pnpm test
+      - name: Compilación (SPA y paquete de la Lambda)
+        run: pnpm build

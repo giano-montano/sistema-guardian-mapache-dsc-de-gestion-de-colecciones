@@ -1,0 +1,37 @@
+// Vistas de despliegue: la vigente y la del plan B del runtime (D-11).
+// Cada nodo se incluye por su nombre: con solo `nodo.**`, LikeC4 no dibuja la caja de un nodo
+// que tiene una sola instancia, y desaparecen el proveedor y la región.
+// Varias relaciones de componentes entre las mismas instancias salen como "[...]": se dejan solo las de
+// despliegue con #resumen (en las vistas de despliegue, `with { title }` no se aplica).
+views {
+
+  deployment view despliegue {
+    title 'Despliegue'
+    description 'Proveedores, regiones e instancias. Todo co-ubicado en N. Virginia (D-06)'
+    include
+      navegador, navegador.**,
+      vercel, vercel.iad1, vercel.**,
+      neon, neon.aws-us-east-1, neon.**,
+      backblaze, backblaze.us-east-005, backblaze.**,
+      cloudflare, cloudflare.borde, cloudflare.**,
+      github, github.**,
+      groq, groq.**
+    exclude vercel.iad1.api -> neon.aws-us-east-1.bd where tag is not #resumen
+    exclude vercel.iad1.api -> backblaze.us-east-005.medios where tag is not #resumen
+  }
+
+  deployment view despliegue-plan-b {
+    title 'Despliegue con el plan B (Render)'
+    description 'La API corre en Render Free y el Worker la mantiene viva. Los estáticos de la SPA siguen en Vercel (rewrite) o los sirve Hono'
+    include
+      navegador, navegador.**,
+      render, render.virginia, render.**,
+      neon, neon.aws-us-east-1, neon.**,
+      backblaze, backblaze.us-east-005, backblaze.**,
+      cloudflare, cloudflare.borde, cloudflare.**,
+      github, github.**,
+      groq, groq.**
+    exclude render.virginia.api -> neon.aws-us-east-1.bd where tag is not #resumen
+    exclude render.virginia.api -> backblaze.us-east-005.medios where tag is not #resumen
+  }
+}

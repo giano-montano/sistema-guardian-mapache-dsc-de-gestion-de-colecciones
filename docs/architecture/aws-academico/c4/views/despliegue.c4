@@ -1,0 +1,19 @@
+// Vista de despliegue. Cada nodo se incluye por su nombre: con solo `nodo.**`, LikeC4 no dibuja la caja
+// de un nodo que tiene una sola instancia.
+// Varias relaciones de componentes entre las mismas instancias salen como "[...]": se dejan solo las de
+// despliegue con #resumen (en las vistas de despliegue, `with { title }` no se aplica).
+views {
+
+  deployment view despliegue {
+    title 'Despliegue'
+    description 'Prototipo en el Learner Lab: Lambda, RDS y S3 en us-east-1. La IA sigue en Workers AI y Groq (A-06)'
+    include
+      navegador, navegador.**,
+      aws, aws.us-east-1, aws.us-east-1.lambda, aws.us-east-1.rds, aws.us-east-1.s3, aws.**,
+      cloudflare, cloudflare.**,
+      groq, groq.**
+    exclude aws.us-east-1.lambda.api -> aws.us-east-1.rds.bd where tag is not #resumen
+    exclude aws.us-east-1.lambda.api -> aws.us-east-1.s3.medios where tag is not #resumen
+    exclude navegador.spa -> aws.us-east-1.s3.medios where tag is not #resumen
+  }
+}

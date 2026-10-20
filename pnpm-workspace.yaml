@@ -1,0 +1,13 @@
+packages:
+  - api
+  - web
+  - esquemas
+
+# Cadena de suministro (D-29). pnpm no ejecuta los scripts de instalación de las dependencias,
+# salvo los de esta lista. Si una dependencia nueva los necesita, se agrega aquí en su PR, con el motivo.
+onlyBuiltDependencies:
+  - esbuild
+
+# Solo se instalan versiones publicadas hace al menos 7 días (en minutos): una versión maliciosa
+# suele detectarse y retirarse antes de ese plazo.
+minimumReleaseAge: 10080

@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+docs/
+internals/
+internal-handoffs/
+data/
+worker/
+**/dist/
+.build/
+*.md
+.github/workflows/backup.yml

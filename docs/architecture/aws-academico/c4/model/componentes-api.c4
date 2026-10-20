@@ -1,0 +1,182 @@
+// Nivel 3: componentes de la API (D-16). Son los mismos que en la arquitectura gratuita. Cada uno es una carpeta de api/src con sus rutas, su lógica
+// y su SQL, y cada RF de la ERS está en un solo componente.
+// La política del usuario (acciones permitidas y campos visibles) la arma http con acceso y viaja
+// con el request: cada componente la aplica en su propio SQL (RNF-08).
+// La auditoría la escribe cada componente en su misma transacción (D-17).
+model {
+
+  extend sistema.api {
+
+    http = componente 'Aplicación HTTP' {
+      technology 'Hono'
+      description 'Monta las rutas bajo /api/*, valida la sesión, arma la política del usuario, valida la entrada, traduce los errores y publica la documentación OpenAPI. También sirve los estáticos de la SPA'
+      metadata {
+        requisitos ['RNF-08', 'RNF-09', 'RNF-15']
+        codigo 'api/src/http'
+        decision ['D-13', 'D-16', 'D-24']
+      }
+    }
+
+    autenticacion = componente 'Autenticación' {
+      technology 'BetterAuth (scrypt), carga diferida'
+      description 'Inicio y cierre de sesión con usuario y contraseña, sesiones largas y límite de intentos'
+      metadata {
+        requisitos ['RF-50', 'RNF-07']
+        codigo 'api/src/autenticacion'
+      }
+      link ../../../gratuita/informe-laboratorio.md#58-autenticación-sesión-y-frontend-no-probado 'Informe 5.8'
+    }
+
+    acceso = componente 'Usuarios y permisos' {
+      technology 'TypeScript, pg'
+      description 'Usuarios, roles, permisos por acción y visibilidad de campos por rol. Entrega la política que los demás aplican en su SQL y nunca deja el sistema sin un administrador activo'
+      metadata {
+        requisitos ['RF-51', 'RF-52', 'RF-53', 'RF-57', 'RNF-08']
+        codigo 'api/src/acceso'
+      }
+    }
+
+    configuracion = componente 'Configuración' {
+      technology 'TypeScript, pg'
+      description 'Catálogo de campos de la ficha, tipos de identificador y sus reglas, regímenes de tenencia, reglas de importación y datos de la institución'
+      metadata {
+        requisitos ['RF-54', 'RF-55', 'RF-56', 'RF-58', 'RF-59', 'RNF-06']
+        codigo 'api/src/configuracion'
+      }
+    }
+
+    vocabularios = componente 'Vocabularios' {
+      technology 'TypeScript, pg, SheetJS'
+      description 'Tesauros jerárquicos con sinónimos, diccionarios cerrados, importación de tesauros desde archivo, autocompletado de términos y normalización de valores históricos'
+      metadata {
+        requisitos ['RF-15', 'RF-16', 'RF-17', 'RF-18', 'RF-19', 'RF-20', 'RF-21']
+        codigo 'api/src/vocabularios'
+      }
+    }
+
+    piezas = componente 'Piezas' {
+      technology 'TypeScript, pg'
+      description 'Ficha de la pieza con sus identificadores y reglas, colecciones, tenencia, validación, baja lógica, estado y ubicación con historial, información incompleta y curación'
+      metadata {
+        requisitos ['RF-01', 'RF-02', 'RF-03', 'RF-04', 'RF-05', 'RF-06', 'RF-07', 'RF-08', 'RF-09', 'RF-12', 'RF-13', 'RF-14', 'RF-22', 'RF-23', 'RF-24', 'RF-25', 'RF-26', 'RF-27', 'RF-40', 'RNF-09', 'RNF-10']
+        codigo 'api/src/piezas'
+      }
+    }
+
+    adjuntos = componente 'Fotos y documentos' {
+      technology 'aws4fetch (SigV4)'
+      description 'Firma las URL de subida con tipo y tamaño y las de lectura de corta vida, registra las referencias, aplica el tope de almacenamiento y concilia los objetos huérfanos'
+      metadata {
+        requisitos ['RF-10', 'RF-11', 'RNF-12', 'RNF-13']
+        codigo 'api/src/adjuntos'
+        decision ['A-03', 'D-24']
+      }
+      link ../../plataforma.md 'Plataforma AWS académica'
+    }
+
+    importacion = componente 'Importación' {
+      technology 'SheetJS, worker_threads, pg-copy-streams'
+      description 'Lotes de Excel: mapeo con plantillas, parseo fuera del event loop, staging, validación, reconciliación, duplicados, previsualización, aprobación y aplicación por bloques con lease y retoma'
+      metadata {
+        requisitos ['RF-28', 'RF-29', 'RF-30', 'RF-31', 'RF-32', 'RF-33', 'RF-34', 'RF-35', 'RF-36', 'RF-37', 'RF-38', 'RF-39', 'RNF-05', 'RNF-19']
+        codigo 'api/src/importacion'
+      }
+      link ../../../gratuita/informe-laboratorio.md#53-importación-de-excel-y-trabajo-pesado 'Informe 5.3'
+    }
+
+    consulta = componente 'Consulta' {
+      technology 'TypeScript, pg (FTS, pg_trgm, CTE recursivas)'
+      description 'Búsqueda por identificador y por atributos con el tesauro jerárquico, filtros combinados, listados paginados y ficha completa, con los permisos y la visibilidad en el SQL'
+      metadata {
+        requisitos ['RF-41', 'RF-42', 'RF-43', 'RF-44', 'RNF-04', 'RNF-08']
+        codigo 'api/src/consulta'
+      }
+      link ../../../gratuita/informe-laboratorio.md#52-datos-postgresql 'Informe 5.2'
+    }
+
+    reportes = componente 'Reportes y exportación' {
+      technology 'SheetJS, pdfkit (carga diferida)'
+      description 'Reportes de inventario, por estado, por ubicación y de información incompleta, y exportación a Excel, PDF y CSV en streaming'
+      metadata {
+        requisitos ['RF-45', 'RF-46', 'RF-47', 'RF-48', 'RF-49']
+        codigo 'api/src/reportes'
+      }
+      link ../../../gratuita/informe-laboratorio.md#54-exportación-y-reportes 'Informe 5.4'
+    }
+
+    auditoria = componente 'Auditoría' {
+      technology 'TypeScript, pg'
+      description 'Registra cada operación crítica con usuario, fecha, registro, valor anterior y valor nuevo, en la transacción de quien la hace. Solo se consulta; nadie la edita'
+      metadata {
+        requisitos ['RNF-10', 'RNF-11']
+        codigo 'api/src/auditoria'
+        decision 'D-17'
+      }
+    }
+
+    ia = componente 'IA asistiva' {
+      #fuera-del-nucleo
+      technology 'TypeScript, pgvector'
+      description 'Búsqueda semántica sobre los campos visibles y funciones con LLM. Consume el núcleo sin cambiar sus tablas ni sus reglas (RNF-16), y si falla no afecta al resto'
+      metadata {
+        requisitos ['RNF-16', 'RNF-18']
+        codigo 'api/src/ia'
+        decision ['D-02', 'D-04']
+      }
+      link ../../../gratuita/informe-laboratorio.md#56-búsqueda-semántica-e-ia-fuera-del-núcleo 'Informe 5.6'
+    }
+
+    // Entrada: sesión, política y delegación
+    http -> autenticacion 'valida la sesión'
+    http -> acceso 'arma la política del usuario'
+    http -> configuracion 'delega'
+    http -> vocabularios 'delega'
+    http -> piezas 'delega'
+    http -> adjuntos 'delega'
+    http -> importacion 'delega'
+    http -> consulta 'delega'
+    http -> reportes 'delega'
+    http -> auditoria 'delega la consulta de la auditoría'
+    http -> ia 'delega'
+
+    // Dependencias entre componentes
+    piezas -> configuracion 'lee los campos y las reglas de identificadores y tenencia'
+    piezas -> vocabularios 'resuelve los términos preferidos'
+    importacion -> piezas 'valida y aplica las filas con las reglas de la ficha'
+    importacion -> configuracion 'lee las reglas de importación y de duplicados'
+    adjuntos -> piezas 'verifica que la pieza exista y el permiso'
+    reportes -> consulta 'reutiliza la consulta paginada con permisos'
+    reportes -> configuracion 'lee los datos de la institución'
+    ia -> consulta 'filtra por las piezas visibles para el usuario'
+
+    // Auditoría en la transacción de quien escribe (D-17)
+    acceso -> auditoria 'registra los cambios'
+    configuracion -> auditoria 'registra los cambios'
+    vocabularios -> auditoria 'registra los cambios'
+    piezas -> auditoria 'registra los cambios'
+    adjuntos -> auditoria 'registra los cambios'
+    importacion -> auditoria 'registra los cambios, agrupados por lote'
+  }
+
+  // Hacia los demás contenedores
+  sistema.spa -[https]-> sistema.api.http 'llama a la API REST/JSON en /api/* con la cookie de sesión'
+
+  sistema.api.autenticacion -[sql]-> sistema.bd 'lee y escribe usuarios y sesiones'
+  sistema.api.acceso -[sql]-> sistema.bd 'lee y escribe roles, permisos y visibilidad'
+  sistema.api.configuracion -[sql]-> sistema.bd 'lee y escribe la configuración'
+  sistema.api.vocabularios -[sql]-> sistema.bd 'lee y escribe tesauros y diccionarios'
+  sistema.api.piezas -[sql]-> sistema.bd 'lee y escribe fichas e historiales'
+  sistema.api.adjuntos -[sql]-> sistema.bd 'registra las referencias a objetos'
+  sistema.api.importacion -[sql]-> sistema.bd 'escribe el staging con COPY y aplica por bloques'
+  sistema.api.consulta -[sql]-> sistema.bd 'busca con permisos y visibilidad en el SQL'
+  sistema.api.reportes -[sql]-> sistema.bd 'agrupa por estado y ubicación'
+  sistema.api.auditoria -[sql]-> sistema.bd 'inserta y consulta la auditoría'
+  sistema.api.ia -[sql]-> sistema.bd 'guarda y busca vectores'
+
+  sistema.api.vocabularios -[s3]-> sistema.medios 'lee el archivo de tesauro subido'
+  sistema.api.importacion -[s3]-> sistema.medios 'lee el Excel subido'
+  sistema.api.adjuntos -[s3]-> sistema.medios 'verifica los objetos subidos y concilia huérfanos'
+
+  sistema.api.ia -[https]-> workers-ai 'pide los embeddings de las piezas y de la consulta'
+  sistema.api.ia -[https]-> groq 'pide las funciones de IA asistiva'
+}

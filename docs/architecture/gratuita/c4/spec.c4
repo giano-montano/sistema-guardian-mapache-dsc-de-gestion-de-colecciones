@@ -1,0 +1,86 @@
+// Vocabulario del modelo: tipos de elemento, de relación, de nodo de despliegue y tags.
+// Se cambia solo si el equipo lo acuerda (ver AGENTS.md). Un cambio aquí re-parsea todo el proyecto.
+specification {
+
+  // Nivel 1: contexto
+  element persona {
+    notation "Persona"
+    style { shape person; color green }
+  }
+  element sistema {
+    notation "Sistema de software"
+    style { color primary }
+  }
+  element externo {
+    notation "Sistema externo"
+    style { color muted }
+  }
+
+  // Nivel 2: contenedores
+  element spa {
+    notation "Contenedor: SPA"
+    style { shape browser }
+  }
+  element api {
+    notation "Contenedor: API"
+  }
+  element worker {
+    notation "Contenedor: Worker"
+  }
+  element bd {
+    notation "Contenedor: base de datos"
+    style { shape storage }
+  }
+  element almacen {
+    notation "Contenedor: almacenamiento de objetos"
+    style { shape bucket }
+  }
+  element tarea {
+    notation "Contenedor: tarea programada"
+    style { color amber }
+  }
+
+  // Nivel 3: componentes
+  element componente {
+    notation "Componente"
+    style { shape component }
+  }
+
+  // Relaciones: el tipo dice el protocolo; el título, qué se hace
+  relationship https {
+    technology "HTTPS"
+  }
+  relationship sql {
+    technology "SQL"
+    line solid
+  }
+  relationship s3 {
+    technology "API S3 (SigV4)"
+    line dashed
+  }
+  relationship programado {
+    technology "cron"
+    line dotted
+    color amber
+  }
+
+  tag propuesto        // en discusión: todavía no es una decisión
+  tag fuera-del-nucleo // la matriz ISO lo deja fuera del núcleo (p. ej. búsqueda semántica)
+  tag no-probado       // el lab no lo midió en la nube
+  tag plan-b           // solo existe si se activa el plan B (Render)
+  tag resumen          // relación de despliegue que resume varias del modelo lógico, para que no salga "[...]"
+
+  // Despliegue
+  deploymentNode proveedor {
+    notation "Proveedor (cuenta)"
+    style { color slate }
+  }
+  deploymentNode region {
+    notation "Región"
+    style { color gray }
+  }
+  deploymentNode cliente {
+    notation "Equipo del usuario"
+    style { shape browser; color gray }
+  }
+}

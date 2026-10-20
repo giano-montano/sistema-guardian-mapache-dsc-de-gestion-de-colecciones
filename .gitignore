@@ -1,0 +1,41 @@
+# Secretos: nunca en el repo
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.dev.vars
+.dev.vars.*
+
+# Datos reales del museo (Ley 29733): nunca en el repo
+data/
+*.xlsx
+*.xls
+*.xlsm
+*.ods
+*.dump
+*.sql.gz
+
+# Insumos de los documentos del curso y notas internas: solo en la máquina del arquitecto
+internals/
+internal-handoffs/
+
+# Dependencias, builds y salidas de herramientas
+node_modules/
+dist/
+.vercel/
+.wrangler/
+*.tsbuildinfo
+
+# SO / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Paquete de la Lambda y Terraform local (infra/aws-academico)
+.build/
+.terraform/
+*.tfstate
+*.tfstate.*
+coverage/
