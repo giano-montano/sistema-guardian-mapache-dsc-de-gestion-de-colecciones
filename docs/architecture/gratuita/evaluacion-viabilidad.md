@@ -31,7 +31,7 @@ La calidad del software y la confiabilidad de la infraestructura que lo ejecuta 
 
 | Estado | Qué | Fuente |
 |---|---|---|
-| **Medido en la nube** | Búsquedas en menos de 5 s con 20 000 piezas, incluso en frío (RNF-04). 10 usuarios buscando durante una importación (RNF-05). Importación de 20 000 filas (RF-28). Exportación a Excel, PDF y CSV (RF-45, RF-48 y RF-49) | Informe, 6.3 |
+| **Medido en la nube** | Búsquedas en menos de 3 s con 20 000 piezas, incluso en frío (RNF-04). 10 usuarios buscando durante una importación (RNF-05). Importación de 20 000 filas (RF-28). Exportación a Excel, PDF y CSV (RF-45, RF-48 y RF-49) | Informe, 6.3 |
 | **Probado con datos de la nube, por script** | Respaldo de la BD y su restauración completa | Informe, 5.7 y A.8 |
 | **Validado solo en local** | Worker de medios y su límite de CPU; subida de fotos; retoma de una importación cortada | Informe, 3.3 |
 | **Sin probar** | Respaldo disparado por GitHub Actions; restauración de fotos desde el versionado; sesión desde el navegador; consumo real de la cuota de Neon (solo está proyectado) | Informe, 6.7 |

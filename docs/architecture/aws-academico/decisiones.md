@@ -46,7 +46,7 @@ Registro de las decisiones de plataforma del **prototipo del curso** en AWS Acad
   - la SPA se sirve desde memoria, con gzip y caché inmutable en los archivos con hash;
   - la URL pública necesita los permisos `InvokeFunctionUrl` **e** `InvokeFunction`, este último con la condición `lambda:InvokedViaFunctionUrl`;
   - la app gana una entrada para Lambda (D-24), y en el C4 la API se despliega en `aws.us-east-1.lambda`.
-- **Se reabre si:** el lab habilita CloudFront (la SPA podría ir en S3), el proyecto consigue un dominio, o el arranque en frío con BetterAuth incumple RNF-04 (5 s).
+- **Se reabre si:** el lab habilita CloudFront (la SPA podría ir en S3), el proyecto consigue un dominio, o el arranque en frío con BetterAuth incumple RNF-04 (3 s, D-27).
 
 ### A-02: Base de datos: RDS for PostgreSQL pública con TLS (cerrada, 2026-10-19)
 

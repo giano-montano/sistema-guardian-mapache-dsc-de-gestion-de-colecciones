@@ -11,7 +11,7 @@ Registro de las decisiones de plataforma de la arquitectura gratuita, **candidat
 
 La gratuita salió del laboratorio, cuyas decisiones están cerradas y congeladas en [`DECISIONS.md` de `lab@3fa1058`](https://github.com/giano-montano/sistema-guardian-mapache-dsc-de-gestion-de-colecciones/blob/3fa1058/DECISIONS.md), con su resumen en la sección 6 de [`informe-laboratorio.md`](informe-laboratorio.md). Conservan su ID y no se reabren aquí. Si una decisión nueva obliga a reabrir alguna, se anota con la evidencia y la decide el arquitecto.
 
-Estas son las que solo tocan la gratuita. Las que valen para las dos (D-01, D-02, D-04, D-08, D-13, P-04, P-06 y P-07) están en [`../decisiones.md`](../decisiones.md#decisiones-del-laboratorio-que-valen-para-las-dos).
+Estas son las que solo tocan la gratuita. Las que valen para las dos (D-01, D-02, D-04, D-13, P-06 y P-07, y D-08 y P-04, reemplazadas por D-27) están en [`../decisiones.md`](../decisiones.md#decisiones-del-laboratorio-que-valen-para-las-dos).
 
 | ID | Qué fija |
 |---|---|

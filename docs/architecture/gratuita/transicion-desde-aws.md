@@ -113,7 +113,7 @@ Todo entra por variables de entorno. `config.ts` lee `process.env` en cualquier 
 - **Dos conexiones.** La API consulta por la agrupada. `COPY`, las migraciones y `pg_dump` van por la directa, como en el lab (las migraciones y `pg_dump` dependen de `SET`). El código de importación tiene que poder abrir la directa solo para el `COPY`.
 - **TLS.** Neon exige TLS con un certificado de una CA pública, así que el bundle de RDS que va en el paquete de la Lambda no hace falta.
 - **Presupuesto de espacio (1 GB).** La medición del lab con 20 000 piezas dio ~360 MB con vectores de 1 024 dimensiones (informe 5.2). Todo lo que la AWS académica sume después (tablas, índices, historial) hay que medirlo contra ese presupuesto.
-- **Frío.** El primer request después de 5 minutos sin uso paga el despertar de Neon, entre 0,8 y 1,5 s. El peor caso medido, 2,7 s, cumple RNF-04 (5 s).
+- **Frío.** El primer request después de 5 minutos sin uso paga el despertar de Neon, entre 0,8 y 1,5 s. El peor caso medido, 2,7 s, cumple RNF-04 (3 s, D-27).
 - **`ANALYZE` después de cada carga masiva**, igual que en AWS (informe 5.2).
 
 ### 4.4 Objetos y fotos: de S3 a B2, y el Worker
@@ -204,8 +204,8 @@ Solo si hay que conservar lo que se cargó en AWS. Si eran datos sintéticos, se
 
 | Prueba | Requisito | Umbral |
 |---|---|---|
-| Latencia en caliente y con instancia nueva y Neon dormido (by-code, list, attr, fts) | RNF-04 | p95 < 5 s |
-| 10 clientes buscando durante una importación | RNF-05 | p95 < 5 s, 0 % de 5xx |
+| Latencia en caliente y con instancia nueva y Neon dormido (by-code, list, attr, fts) | RNF-04 | p95 < 3 s |
+| 10 clientes buscando durante una importación | RNF-05 | p95 < 3 s, 0 % de 5xx |
 | Importación de 4 380 y 20 000 filas, .xlsx y .xls | RF-28 | < 300 s |
 | Exportación de 20 000 piezas en CSV, .xlsx y PDF | RF-45, RF-48 | Termina en streaming, < 300 s |
 | Fotos por el Worker **en la nube**: los casos que deben fallar, lectura y **CPU por invocación** | RNF-08, RNF-12 | Todos denegados; CPU < 10 ms |

@@ -6,7 +6,7 @@ Hay dos arquitecturas con un mismo diseño lógico (D-18), y cada una tiene sus 
 
 | Archivo | Qué guarda | Prefijo | La próxima es |
 |---|---|---|---|
-| Este | Lo que vale para las dos: lo lógico, el stack, el código y cómo se organizan las dos arquitecturas | `D-` | **D-27** |
+| Este | Lo que vale para las dos: lo lógico, el stack, el código y cómo se organizan las dos arquitecturas | `D-` | **D-28** |
 | [`gratuita/decisiones.md`](gratuita/decisiones.md) | Lo propio de la gratuita, candidata a producción en el museo (G-01) | `G-` | **G-02** |
 | [`aws-academico/decisiones.md`](aws-academico/decisiones.md) | Lo propio de la AWS académica, el prototipo del curso en el Learner Lab | `A-` | **A-07** |
 
@@ -39,10 +39,10 @@ Las que valen para las dos arquitecturas son estas. Las propias de la gratuita e
 | D-01 | Los datos reales no salen de la máquina: la nube y los agentes trabajan con datos sintéticos (RNF-18) |
 | D-02 | Embeddings con Cloudflare Workers AI (`@cf/baai/bge-m3`) |
 | D-04 | Búsqueda vectorial con pgvector en la misma BD, sin un servicio aparte |
-| D-08 | Umbral de RNF-04: 5 s |
+| D-08 | Umbral de RNF-04: 5 s. **Reemplazada por D-27** (3 s) |
 | D-13 | La SPA y la API en el mismo origen (`/` y `/api/*`), con cookie de primera parte. **En la gratuita** eso es el mismo proyecto de Vercel; **en la AWS académica**, la misma Lambda (A-01) |
 | «Stack propuesto», sin ID | Las miniaturas se generan en el navegador y se suben como un objeto más |
-| P-04 | Responde D-08: 5 s. Falta corregir la ERS v2, que dice 3 s |
+| P-04 | Respondía D-08 con 5 s. **Reemplazada por D-27** (3 s, como dice la ERS v2) |
 | P-06, P-07 | Volumen de fotos: menos de 10 GB, ~3 GB hoy y ~1 GB más por año |
 
 D-07, D-09 y D-10 son históricas: la cuenta de GCP, el alcance del lab y el descarte de Cloud Run ya no condicionan el producto.
@@ -56,6 +56,7 @@ D-07, D-09 y D-10 son históricas: la cuenta de GCP, el alcance del lab y el des
 | [D-17](#d-17-auditoría-escrita-por-la-aplicación-cerrada-2026-10-19) | Auditoría de cambios | Cerrada |
 | [D-18](#d-18-arquitectura-paralela-en-aws-para-el-prototipo-cerrada-2026-10-19) | Dos arquitecturas con el mismo diseño lógico | Cerrada |
 | [D-24](#d-24-un-solo-código-con-una-entrada-por-plataforma-cerrada-2026-10-19) | Un código para las dos arquitecturas | Cerrada |
+| [D-27](#d-27-umbral-de-rnf-04-3-s-cerrada-2026-10-20) | Umbral de RNF-04 | Cerrada |
 
 ## Formato
 
@@ -147,3 +148,14 @@ El prefijo es el del archivo (`D-`, `G-` o `A-`). Estados: *propuesta*, *cerrada
   - el prototipo en Lambda las hace cumplir antes de llegar a Vercel;
   - toda prueba de medios corre contra los dos adaptadores.
 - **Se reabre si:** una plataforma obliga a divergir en la lógica de negocio, no solo en la entrada o en los adaptadores.
+
+### D-27: Umbral de RNF-04: 3 s (cerrada, 2026-10-20)
+
+- **Contexto:** RNF-04 pide que la búsqueda por código exacto responda en poco tiempo con al menos 10 000 piezas. La ERS v2 (§3.2.1) dice 3 s. El lab fijó 5 s con D-08 (respuesta a P-04) y dejó pendiente corregir la ERS. Los documentos oficiales del curso dicen 3 s.
+- **Decisión:** el umbral de RNF-04 es **3 s** en las dos arquitecturas. Reemplaza a D-08. **Decidió el arquitecto.**
+- **Alternativas:** mantener 5 s (D-08). Obligaba a corregir la ERS y el resto de los documentos oficiales.
+- **Consecuencias:**
+  - ningún veredicto medido cambia, pero el margen se achica. El peor caso medido es de 2,7 s con una instancia nueva, en las dos arquitecturas: en AWS ([`aws-academico/plataforma.md`](aws-academico/plataforma.md), sección 6) y en la gratuita, con Neon dormido (informe 6.3). Los p95 en caliente están entre 134 y 289 ms;
+  - el informe del lab y sus anexos están congelados y no se editan. Donde dicen 5 s para RNF-04, vale 3 s. Sus tablas ya muestran la columna de 3 s;
+  - las pruebas de rendimiento y las condiciones de reapertura que citan RNF-04 se miden contra 3 s.
+- **Se reabre si:** una medición del p95 pasa de 3 s en alguna de las dos arquitecturas, por ejemplo por el arranque en frío con BetterAuth o por el despertar de Neon.
