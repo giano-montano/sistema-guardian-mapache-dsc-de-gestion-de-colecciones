@@ -53,9 +53,18 @@ assertServerConfig();
 const { app } = await import("./app.js");
 
 const raiz = new Hono();
-// Estáticos de la SPA desde memoria y comprimidos. Con serveStatic (un ReadStream por trozos) el bundle de
-// 300 KB tardó ~5 s en salir por el stream de la Function URL (medido el 2026-10-19). En memoria sale en
-// una sola escritura.
+// Sin esto, con la respuesta en streaming la invocación sigue abierta hasta que el event loop queda vacío:
+// el pool de pg cierra sus conexiones ociosas a los 30 s, así que cada request ocupaba la instancia ~30 s y
+// el siguiente creaba otra (arranque en frío). Medido el 2026-10-19: 426 invocaciones, duración p50 30,5 s y
+// 25 arranques en frío. Es el equivalente de attachDatabasePool en Vercel (informe, tabla 6.4).
+raiz.use("*", async (c, next) => {
+  const ctx = (c.env as { context?: { callbackWaitsForEmptyEventLoop: boolean } } | undefined)?.context;
+  if (ctx) ctx.callbackWaitsForEmptyEventLoop = false;
+  await next();
+});
+// Estáticos de la SPA desde memoria y comprimidos: se leen una vez al iniciar y salen en una sola escritura.
+// (Con serveStatic, el bundle de 300 KB tardó ~5 s justo después de desplegar, con instancias nuevas; no se
+// aisló si la causa era serveStatic o el arranque. En memoria y en caliente, 227 KB con gzip salen en ~135 ms.)
 const TIPOS: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8" };
 const estaticos = new Map<string, { gz: Buffer; tipo: string; inmutable: boolean }>();
 for (const f of ["index.html", ...readdirSync("./web/assets").map((a) => `assets/${a}`)])
