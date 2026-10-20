@@ -1,0 +1,70 @@
+{
+  "runId": "E8-export-aws-20261020T032536-4e7e",
+  "startedAt": "2026-10-20T03:25:38.035Z",
+  "argv": [
+    "--target",
+    "aws",
+    "--repeat",
+    "2",
+    "--allow-origin"
+  ],
+  "envFile": ".env.aws",
+  "git": {
+    "sha": "5670fc2",
+    "dirty": false
+  },
+  "machine": {
+    "os": "Windows_NT 10.0.19045",
+    "cpus": 6,
+    "node": "v22.14.0"
+  },
+  "target": "aws",
+  "repeat": 2,
+  "formats": [
+    "csv",
+    "xlsx",
+    "pdf"
+  ],
+  "health": {
+    "ok": true,
+    "instance": {
+      "id": "9181ce71",
+      "seq": 2,
+      "uptimeMs": 32692,
+      "bootMs": 1633
+    },
+    "rssMb": 100.7,
+    "node": "v22.23.2",
+    "config": {
+      "runtime": "lambda",
+      "gitSha": "5670fc2",
+      "platform": {
+        "lambdaFunction": "matp-lab-api",
+        "lambdaMemoryMb": "1769",
+        "region": "us-east-1"
+      },
+      "importMode": "inline",
+      "mediaReadMode": "presigned",
+      "parseInWorker": true,
+      "chunkSize": 500,
+      "dbPoolMax": 2,
+      "dbNamedStatements": false,
+      "authCookieCache": false,
+      "compress": true,
+      "audit": true,
+      "embeddings": null,
+      "vector": "pgvector",
+      "s3Host": "s3.us-east-1.amazonaws.com",
+      "dbHost": "matp-lab-bd.c57ntxnljzvk.us-east-1.rds.amazonaws.com",
+      "envFile": null
+    }
+  },
+  "origin": {
+    "city": "San Isidro",
+    "region": "Lima region",
+    "asn": "AS265691",
+    "org": "AS265691 WI-NET TELECOM S.A.C.",
+    "ip_hash": "f32ae220",
+    "label": "SanIsidro(AS265691)"
+  }
+}

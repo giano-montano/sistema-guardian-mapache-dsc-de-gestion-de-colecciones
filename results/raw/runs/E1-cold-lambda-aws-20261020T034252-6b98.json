@@ -1,0 +1,131 @@
+{
+  "runId": "E1-cold-lambda-aws-20261020T034252-6b98",
+  "startedAt": "2026-10-20T03:44:25.546Z",
+  "argv": [
+    "--target",
+    "aws",
+    "--count",
+    "5"
+  ],
+  "envFile": ".env.aws",
+  "git": {
+    "sha": "89519e9",
+    "dirty": false
+  },
+  "machine": {
+    "os": "Windows_NT 10.0.19045",
+    "cpus": 6,
+    "node": "v22.14.0"
+  },
+  "target": "aws",
+  "count": 5,
+  "filas": [
+    {
+      "vuelta": 1,
+      "status": 200,
+      "bycode_total_ms": 2739,
+      "bycode_ttfb_ms": 2738,
+      "red_ms": 223,
+      "app_ms": 110.8,
+      "dbconn_ms": 0.3,
+      "init_lambda_ms": 1689.42,
+      "init_app_ms": 1457,
+      "ssm_ms": 252,
+      "instancia_uptime_ms": 569
+    },
+    {
+      "vuelta": 2,
+      "status": 200,
+      "bycode_total_ms": 2596,
+      "bycode_ttfb_ms": 2596,
+      "red_ms": 215,
+      "app_ms": 107.7,
+      "dbconn_ms": 0.3,
+      "init_lambda_ms": 1722.36,
+      "init_app_ms": 1487,
+      "ssm_ms": 248,
+      "instancia_uptime_ms": 560
+    },
+    {
+      "vuelta": 3,
+      "status": 200,
+      "bycode_total_ms": 2444,
+      "bycode_ttfb_ms": 2444,
+      "red_ms": 214,
+      "app_ms": 96.7,
+      "dbconn_ms": 0.2,
+      "init_lambda_ms": 1690.91,
+      "init_app_ms": 1454,
+      "ssm_ms": 289,
+      "instancia_uptime_ms": 599
+    },
+    {
+      "vuelta": 4,
+      "status": 200,
+      "bycode_total_ms": 2137,
+      "bycode_ttfb_ms": 2136,
+      "red_ms": 338,
+      "app_ms": 102.8,
+      "dbconn_ms": 0.2,
+      "init_lambda_ms": 1311.28,
+      "init_app_ms": 1113,
+      "ssm_ms": 221,
+      "instancia_uptime_ms": 522
+    },
+    {
+      "vuelta": 5,
+      "status": 200,
+      "bycode_total_ms": 2447,
+      "bycode_ttfb_ms": 2446,
+      "red_ms": 222,
+      "app_ms": 108.7,
+      "dbconn_ms": 0.3,
+      "init_lambda_ms": 1718.87,
+      "init_app_ms": 1485,
+      "ssm_ms": 250,
+      "instancia_uptime_ms": 564
+    }
+  ],
+  "health": {
+    "ok": true,
+    "instance": {
+      "id": "2f4634a6",
+      "seq": 474,
+      "uptimeMs": 255313,
+      "bootMs": 1674
+    },
+    "rssMb": 160.9,
+    "node": "v22.23.2",
+    "config": {
+      "runtime": "lambda",
+      "gitSha": "89519e9",
+      "platform": {
+        "lambdaFunction": "matp-lab-api",
+        "lambdaMemoryMb": "1769",
+        "region": "us-east-1"
+      },
+      "importMode": "inline",
+      "mediaReadMode": "presigned",
+      "parseInWorker": true,
+      "chunkSize": 500,
+      "dbPoolMax": 2,
+      "dbNamedStatements": false,
+      "authCookieCache": false,
+      "compress": true,
+      "audit": true,
+      "embeddings": null,
+      "vector": "pgvector",
+      "s3Host": "s3.us-east-1.amazonaws.com",
+      "dbHost": "matp-lab-bd.c57ntxnljzvk.us-east-1.rds.amazonaws.com",
+      "envFile": null
+    }
+  },
+  "origin": {
+    "city": "San Isidro",
+    "region": "Lima region",
+    "asn": "AS265691",
+    "org": "AS265691 WI-NET TELECOM S.A.C.",
+    "ip_hash": "f32ae220",
+    "label": "SanIsidro(AS265691)"
+  }
+}

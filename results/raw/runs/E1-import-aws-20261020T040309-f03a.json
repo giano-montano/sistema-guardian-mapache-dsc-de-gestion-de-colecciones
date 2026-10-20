@@ -1,0 +1,188 @@
+{
+  "runId": "E1-import-aws-20261020T040309-f03a",
+  "startedAt": "2026-10-20T04:03:33.918Z",
+  "argv": [
+    "--target",
+    "aws",
+    "--files",
+    "data/synth/import-4380.xlsx,data/synth/import-4380.xls",
+    "--repeat",
+    "2"
+  ],
+  "envFile": ".env.aws",
+  "git": {
+    "sha": "4ec6aa8",
+    "dirty": false
+  },
+  "machine": {
+    "os": "Windows_NT 10.0.19045",
+    "cpus": 6,
+    "node": "v22.14.0"
+  },
+  "target": "aws",
+  "mode": "inline",
+  "health": {
+    "ok": true,
+    "instance": {
+      "id": "bad850bb",
+      "seq": 634,
+      "uptimeMs": 186593,
+      "bootMs": 1294
+    },
+    "rssMb": 173,
+    "node": "v22.23.2",
+    "config": {
+      "runtime": "lambda",
+      "gitSha": "4ec6aa8",
+      "platform": {
+        "lambdaFunction": "matp-lab-api",
+        "lambdaMemoryMb": "1769",
+        "region": "us-east-1"
+      },
+      "importMode": "inline",
+      "mediaReadMode": "presigned",
+      "parseInWorker": true,
+      "chunkSize": 500,
+      "dbPoolMax": 2,
+      "dbNamedStatements": false,
+      "authCookieCache": false,
+      "compress": true,
+      "audit": true,
+      "embeddings": null,
+      "vector": "pgvector",
+      "s3Host": "s3.us-east-1.amazonaws.com",
+      "dbHost": "matp-lab-bd.c57ntxnljzvk.us-east-1.rds.amazonaws.com",
+      "envFile": null
+    }
+  },
+  "origin": {
+    "city": "San Isidro",
+    "region": "Lima region",
+    "asn": "AS265691",
+    "org": "AS265691 WI-NET TELECOM S.A.C.",
+    "ip_hash": "f32ae220",
+    "label": "SanIsidro(AS265691)"
+  },
+  "results": [
+    {
+      "file": "import-4380.xlsx",
+      "r": 1,
+      "stats": {
+        "sheet": "Inventario",
+        "copy_ms": 314,
+        "parse_ms": 901,
+        "analyze_ms": 120,
+        "receive_ms": 202,
+        "stage_rows": 4380,
+        "upload_via": "s3",
+        "classify_ms": 113,
+        "apply_runner": "lambda:1de63f55",
+        "apply_thread": "main",
+        "load_file_ms": 60,
+        "parse_thread": "worker_thread",
+        "stage_cpu_ms": 1145,
+        "upload_bytes": 2155668,
+        "map_normalize_ms": 79,
+        "apply_ms_last_run": 1894,
+        "apply_rss_peak_mb": 214.3,
+        "stage_rss_peak_mb": 292.5,
+        "stage_rss_delta_mb": 86.7,
+        "apply_chunks_last_run": 9,
+        "apply_cpu_ms_last_run": 58
+      },
+      "counts": {
+        "new": 4380
+      }
+    },
+    {
+      "file": "import-4380.xlsx",
+      "r": 2,
+      "stats": {
+        "sheet": "Inventario",
+        "copy_ms": 670,
+        "parse_ms": 917,
+        "analyze_ms": 120,
+        "receive_ms": 75,
+        "stage_rows": 4380,
+        "upload_via": "s3",
+        "classify_ms": 110,
+        "apply_runner": "lambda:1de63f55",
+        "apply_thread": "main",
+        "load_file_ms": 37,
+        "parse_thread": "worker_thread",
+        "stage_cpu_ms": 1110,
+        "upload_bytes": 2155668,
+        "map_normalize_ms": 76,
+        "apply_ms_last_run": 2090,
+        "apply_rss_peak_mb": 213,
+        "stage_rss_peak_mb": 298,
+        "stage_rss_delta_mb": 65.8,
+        "apply_chunks_last_run": 9,
+        "apply_cpu_ms_last_run": 62
+      },
+      "counts": {
+        "new": 4380
+      }
+    },
+    {
+      "file": "import-4380.xls",
+      "r": 1,
+      "stats": {
+        "sheet": "Inventario",
+        "copy_ms": 344,
+        "parse_ms": 718,
+        "analyze_ms": 119,
+        "receive_ms": 103,
+        "stage_rows": 4380,
+        "upload_via": "s3",
+        "classify_ms": 153,
+        "apply_runner": "lambda:1de63f55",
+        "apply_thread": "main",
+        "load_file_ms": 115,
+        "parse_thread": "worker_thread",
+        "stage_cpu_ms": 1015,
+        "upload_bytes": 4879360,
+        "map_normalize_ms": 105,
+        "apply_ms_last_run": 2393,
+        "apply_rss_peak_mb": 249.9,
+        "stage_rss_peak_mb": 366.7,
+        "stage_rss_delta_mb": 119.8,
+        "apply_chunks_last_run": 9,
+        "apply_cpu_ms_last_run": 59
+      },
+      "counts": {
+        "new": 4380
+      }
+    },
+    {
+      "file": "import-4380.xls",
+      "r": 2,
+      "stats": {
+        "sheet": "Inventario",
+        "copy_ms": 280,
+        "parse_ms": 755,
+        "analyze_ms": 116,
+        "receive_ms": 88,
+        "stage_rows": 4380,
+        "upload_via": "s3",
+        "classify_ms": 124,
+        "apply_runner": "lambda:1de63f55",
+        "apply_thread": "main",
+        "load_file_ms": 94,
+        "parse_thread": "worker_thread",
+        "stage_cpu_ms": 1043,
+        "upload_bytes": 4879360,
+        "map_normalize_ms": 107,
+        "apply_ms_last_run": 2948,
+        "apply_rss_peak_mb": 288.8,
+        "stage_rss_peak_mb": 409.4,
+        "stage_rss_delta_mb": 135.5,
+        "apply_chunks_last_run": 9,
+        "apply_cpu_ms_last_run": 64
+      },
+      "counts": {
+        "new": 4380
+      }
+    }
+  ]
+}

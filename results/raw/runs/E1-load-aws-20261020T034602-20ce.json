@@ -1,0 +1,270 @@
+{
+  "runId": "E1-load-aws-20261020T034602-20ce",
+  "startedAt": "2026-10-20T03:48:10.703Z",
+  "argv": [
+    "--target",
+    "aws",
+    "--clients",
+    "10",
+    "--duration",
+    "120",
+    "--import",
+    "data/synth/import-4380.xlsx",
+    "--import-at",
+    "30"
+  ],
+  "envFile": ".env.aws",
+  "git": {
+    "sha": "89519e9",
+    "dirty": false
+  },
+  "machine": {
+    "os": "Windows_NT 10.0.19045",
+    "cpus": 6,
+    "node": "v22.14.0"
+  },
+  "target": "aws",
+  "cfg": {
+    "clients": 10,
+    "durationS": 120,
+    "importFile": "data/synth/import-4380.xlsx",
+    "importAt": 30,
+    "mode": "inline",
+    "think": [
+      0,
+      2000
+    ]
+  },
+  "health": {
+    "ok": true,
+    "instance": {
+      "id": "8dea47ea",
+      "seq": 27,
+      "uptimeMs": 109723,
+      "bootMs": 1612
+    },
+    "rssMb": 228.4,
+    "node": "v22.23.2",
+    "config": {
+      "runtime": "lambda",
+      "gitSha": "89519e9",
+      "platform": {
+        "lambdaFunction": "matp-lab-api",
+        "lambdaMemoryMb": "1769",
+        "region": "us-east-1"
+      },
+      "importMode": "inline",
+      "mediaReadMode": "presigned",
+      "parseInWorker": true,
+      "chunkSize": 500,
+      "dbPoolMax": 2,
+      "dbNamedStatements": false,
+      "authCookieCache": false,
+      "compress": true,
+      "audit": true,
+      "embeddings": null,
+      "vector": "pgvector",
+      "s3Host": "s3.us-east-1.amazonaws.com",
+      "dbHost": "matp-lab-bd.c57ntxnljzvk.us-east-1.rds.amazonaws.com",
+      "envFile": null
+    }
+  },
+  "origin": {
+    "city": "San Isidro",
+    "region": "Lima region",
+    "asn": "AS265691",
+    "org": "AS265691 WI-NET TELECOM S.A.C.",
+    "ip_hash": "f32ae220",
+    "label": "SanIsidro(AS265691)"
+  },
+  "batch": {
+    "id": "3eda00eb-aad3-4506-b0b4-73e418ea185e",
+    "filename": "import-4380.xlsx",
+    "file_format": "xlsx",
+    "status": "applied",
+    "mode": "inline",
+    "total_rows": 4380,
+    "applied_rows": 4380,
+    "chunk_size": 500,
+    "counts": {
+      "new": 4380
+    },
+    "stats": {
+      "sheet": "Inventario",
+      "copy_ms": 519,
+      "parse_ms": 1229,
+      "analyze_ms": 10112,
+      "receive_ms": 109,
+      "stage_rows": 4380,
+      "upload_via": "s3",
+      "classify_ms": 781,
+      "apply_runner": "lambda:5ca949e8",
+      "apply_thread": "main",
+      "load_file_ms": 182,
+      "parse_thread": "worker_thread",
+      "stage_cpu_ms": 1916,
+      "upload_bytes": 2155668,
+      "map_normalize_ms": 102,
+      "apply_ms_last_run": 22277,
+      "apply_rss_peak_mb": 156.4,
+      "stage_rss_peak_mb": 240.8,
+      "stage_rss_delta_mb": 95.4,
+      "apply_chunks_last_run": 9,
+      "apply_cpu_ms_last_run": 284
+    },
+    "error": null,
+    "lease_owner": "lambda:5ca949e8",
+    "lease_until": null,
+    "created_at": "2026-10-20T03:46:38.191Z",
+    "approved_at": "2026-10-20T03:46:52.091Z",
+    "finished_at": "2026-10-20T03:47:14.439Z",
+    "chunks_done": 9,
+    "chunks_total": 9
+  },
+  "verify": {
+    "ok": true,
+    "status": "applied",
+    "chunks": 9,
+    "chunks_done": 9,
+    "pieces_touched": 4380,
+    "rows_expected_applied": 4380,
+    "pieces_in_pending_chunks": 0,
+    "duplicate_code_i": 0,
+    "dangling_targets": 0
+  },
+  "importResult": {
+    "status": 200,
+    "ms": 36525.16269999999,
+    "body": {
+      "batch": {
+        "id": "3eda00eb-aad3-4506-b0b4-73e418ea185e",
+        "filename": "import-4380.xlsx",
+        "file_format": "xlsx",
+        "status": "applied",
+        "mode": "inline",
+        "total_rows": 4380,
+        "applied_rows": 4380,
+        "chunk_size": 500,
+        "counts": {
+          "new": 4380
+        },
+        "stats": {
+          "sheet": "Inventario",
+          "copy_ms": 519,
+          "parse_ms": 1229,
+          "analyze_ms": 10112,
+          "receive_ms": 109,
+          "stage_rows": 4380,
+          "upload_via": "s3",
+          "classify_ms": 781,
+          "apply_runner": "lambda:5ca949e8",
+          "apply_thread": "main",
+          "load_file_ms": 182,
+          "parse_thread": "worker_thread",
+          "stage_cpu_ms": 1916,
+          "upload_bytes": 2155668,
+          "map_normalize_ms": 102,
+          "apply_ms_last_run": 22277,
+          "apply_rss_peak_mb": 156.4,
+          "stage_rss_peak_mb": 240.8,
+          "stage_rss_delta_mb": 95.4,
+          "apply_chunks_last_run": 9,
+          "apply_cpu_ms_last_run": 284
+        },
+        "error": null,
+        "lease_owner": "lambda:5ca949e8",
+        "lease_until": null,
+        "created_at": "2026-10-20T03:46:38.191Z",
+        "approved_at": "2026-10-20T03:46:52.091Z",
+        "finished_at": "2026-10-20T03:47:14.439Z",
+        "chunks_done": 9,
+        "chunks_total": 9
+      },
+      "stage": {
+        "sheet": "Inventario",
+        "stage_rows": 4380,
+        "load_file_ms": 182,
+        "parse_ms": 1229,
+        "map_normalize_ms": 102,
+        "copy_ms": 519,
+        "analyze_ms": 10112,
+        "stage_cpu_ms": 1916,
+        "stage_rss_peak_mb": 240.8,
+        "stage_rss_delta_mb": 95.4,
+        "parse_thread": "worker_thread"
+      },
+      "classify_ms": 781,
+      "apply": {
+        "async": false,
+        "result": {
+          "status": "applied",
+          "chunks": 9,
+          "ms": 22277
+        }
+      },
+      "total_request_ms": 36387
+    }
+  },
+  "phases": [
+    {
+      "t": 30010,
+      "status": "upload",
+      "applied": 0
+    },
+    {
+      "t": 32412,
+      "status": "uploaded",
+      "applied": 0
+    },
+    {
+      "t": 34554,
+      "status": "staging",
+      "applied": 0
+    },
+    {
+      "t": 48945,
+      "status": "applying",
+      "applied": 1000
+    },
+    {
+      "t": 53972,
+      "status": "applying",
+      "applied": 1000
+    },
+    {
+      "t": 56310,
+      "status": "applying",
+      "applied": 1000
+    },
+    {
+      "t": 58465,
+      "status": "applying",
+      "applied": 4380
+    },
+    {
+      "t": 61278,
+      "status": "applying",
+      "applied": 4380
+    },
+    {
+      "t": 64384,
+      "status": "applying",
+      "applied": 4380
+    },
+    {
+      "t": 67540,
+      "status": "applying",
+      "applied": 4380
+    },
+    {
+      "t": 68086,
+      "status": "upload_response_200",
+      "applied": 0
+    },
+    {
+      "t": 69951,
+      "status": "applied",
+      "applied": 4380
+    }
+  ]
+}

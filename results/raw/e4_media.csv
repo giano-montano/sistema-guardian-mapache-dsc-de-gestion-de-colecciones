@@ -1,0 +1,37 @@
+fecha_utc,run_id,experimento,objetivo,origen,region,config,metrica,muestra,valor,unidad,comando
+2026-10-20T03:41:29.899Z,E4-media-presigned-aws-20261020T034126-c250,E9,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",upload_sign_ms,1,143.6,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:29.900Z,E4-media-presigned-aws-20261020T034126-c250,E9,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",upload_put_ms,1,1239.0,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:29.900Z,E4-media-presigned-aws-20261020T034126-c250,E9,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",upload_bytes,1,1891343,B,bench/media-presigned.ts --target aws
+2026-10-20T03:41:30.169Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",read_token_ms,1,128.0,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:31.218Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",read_ms,0,1047.9,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:31.939Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",read_ms,1,719.5,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:32.156Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",read_ms,2,216.0,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:32.296Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",read_ms,3,139.0,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:32.480Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",read_ms,4,182.1,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:32.628Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",read_ms,5,147.3,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:32.776Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",read_ms,6,146.4,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:32.921Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",read_ms,7,143.9,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:33.064Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",read_ms,8,141.0,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:33.212Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",read_ms,9,146.6,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:33.378Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",read_ms,10,165.0,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:33.531Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",read_ms,11,150.9,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:33.680Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",read_ms,12,147.7,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:33.845Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",read_ms,13,164.2,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:34.101Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",read_ms,14,254.7,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:34.258Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",read_ms,15,156.1,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:34.400Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",read_ms,16,141.1,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:34.534Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",read_ms,17,132.9,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:34.671Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",read_ms,18,135.9,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:41:34.803Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",read_ms,19,130.4,ms,bench/media-presigned.ts --target aws
+2026-10-20T03:42:42.926Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",neg:Range: bytes=0-1023,1,206,esperado 206,bench/media-presigned.ts --target aws
+2026-10-20T03:42:42.926Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",neg:If-None-Match con el ETag,1,304,esperado 304,bench/media-presigned.ts --target aws
+2026-10-20T03:42:42.927Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",neg:firma alterada,1,403,esperado 403,bench/media-presigned.ts --target aws
+2026-10-20T03:42:42.927Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",neg:vigencia alterada (X-Amz-Expires=3600),1,403,esperado 403,bench/media-presigned.ts --target aws
+2026-10-20T03:42:42.927Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",neg:firma de una pieza sobre la clave de otra,1,403,esperado 403,bench/media-presigned.ts --target aws
+2026-10-20T03:42:42.928Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",neg:objeto sin firma (bucket privado),1,403,esperado 403,bench/media-presigned.ts --target aws
+2026-10-20T03:42:42.928Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",neg:PUT con otro tipo de contenido,1,403,esperado 403,bench/media-presigned.ts --target aws
+2026-10-20T03:42:42.929Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",neg:PUT con otro tamaño,1,403,esperado 403,bench/media-presigned.ts --target aws
+2026-10-20T03:42:42.929Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",neg:token de lectura de una pieza sin permiso (rol consulta),1,404,esperado 404,bench/media-presigned.ts --target aws
+2026-10-20T03:42:42.929Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",neg:CORS desde la Function URL (allow-origin=https://r2hz2ponray7tzre6gbc23tnie0wssnl.lambda-url.us-east-1.on.aws),1,200,esperado 200,bench/media-presigned.ts --target aws
+2026-10-20T03:42:42.929Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",neg:CORS desde un origen ajeno,1,403,esperado 403,bench/media-presigned.ts --target aws
+2026-10-20T03:42:42.930Z,E4-media-presigned-aws-20261020T034126-c250,E4,aws,SanIsidro(AS265691),,"{""lectura"":""presigned""}",neg:URL vencida,1,403,esperado 403,bench/media-presigned.ts --target aws

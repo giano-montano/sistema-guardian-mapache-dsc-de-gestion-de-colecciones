@@ -1,0 +1,98 @@
+{
+  "runId": "E1-resilience-aws-inline-20261020T040410-7bb6",
+  "startedAt": "2026-10-20T04:05:20.400Z",
+  "argv": [
+    "--target",
+    "aws",
+    "--mode",
+    "inline",
+    "--crash-after",
+    "2",
+    "--nudge-after",
+    "240"
+  ],
+  "envFile": ".env.aws",
+  "git": {
+    "sha": "4ec6aa8",
+    "dirty": false
+  },
+  "machine": {
+    "os": "Windows_NT 10.0.19045",
+    "cpus": 6,
+    "node": "v22.14.0"
+  },
+  "target": "aws",
+  "cfg": {
+    "mode": "inline",
+    "crashAfter": 2,
+    "file": "import-4380.xlsx"
+  },
+  "health": {
+    "ok": true,
+    "instance": {
+      "id": "bad850bb",
+      "seq": 692,
+      "uptimeMs": 248222,
+      "bootMs": 1294
+    },
+    "rssMb": 359.2,
+    "node": "v22.23.2",
+    "config": {
+      "runtime": "lambda",
+      "gitSha": "4ec6aa8",
+      "platform": {
+        "lambdaFunction": "matp-lab-api",
+        "lambdaMemoryMb": "1769",
+        "region": "us-east-1"
+      },
+      "importMode": "inline",
+      "mediaReadMode": "presigned",
+      "parseInWorker": true,
+      "chunkSize": 500,
+      "dbPoolMax": 2,
+      "dbNamedStatements": false,
+      "authCookieCache": false,
+      "compress": true,
+      "audit": true,
+      "embeddings": null,
+      "vector": "pgvector",
+      "s3Host": "s3.us-east-1.amazonaws.com",
+      "dbHost": "matp-lab-bd.c57ntxnljzvk.us-east-1.rds.amazonaws.com",
+      "envFile": null
+    }
+  },
+  "origin": {
+    "city": "San Isidro",
+    "region": "Lima region",
+    "asn": "AS265691",
+    "org": "AS265691 WI-NET TELECOM S.A.C.",
+    "ip_hash": "f32ae220",
+    "label": "SanIsidro(AS265691)"
+  },
+  "batchId": "a32f1f19-58dd-48ce-85d0-cadaf5df7b76",
+  "afterCrash": {
+    "ok": true,
+    "status": "applying",
+    "chunks": 9,
+    "chunks_done": 2,
+    "pieces_touched": 1000,
+    "rows_expected_applied": 1000,
+    "pieces_in_pending_chunks": 0,
+    "duplicate_code_i": 0,
+    "dangling_targets": 0
+  },
+  "final": {
+    "ok": true,
+    "status": "applied",
+    "chunks": 9,
+    "chunks_done": 9,
+    "pieces_touched": 4380,
+    "rows_expected_applied": 4380,
+    "pieces_in_pending_chunks": 0,
+    "duplicate_code_i": 0,
+    "dangling_targets": 0
+  },
+  "nudged": false,
+  "tBack": 5409,
+  "tDone": 67782
+}

@@ -1,0 +1,137 @@
+{
+  "runId": "E4-media-presigned-aws-20261020T034126-c250",
+  "startedAt": "2026-10-20T03:42:42.931Z",
+  "argv": [
+    "--target",
+    "aws"
+  ],
+  "envFile": ".env.aws",
+  "git": {
+    "sha": "89519e9",
+    "dirty": false
+  },
+  "machine": {
+    "os": "Windows_NT 10.0.19045",
+    "cpus": 6,
+    "node": "v22.14.0"
+  },
+  "target": "aws",
+  "n": 20,
+  "casos": [
+    {
+      "caso": "Range: bytes=0-1023",
+      "esperado": "206",
+      "status": 206
+    },
+    {
+      "caso": "If-None-Match con el ETag",
+      "esperado": "304",
+      "status": 304
+    },
+    {
+      "caso": "firma alterada",
+      "esperado": "403",
+      "status": 403
+    },
+    {
+      "caso": "vigencia alterada (X-Amz-Expires=3600)",
+      "esperado": "403",
+      "status": 403
+    },
+    {
+      "caso": "firma de una pieza sobre la clave de otra",
+      "esperado": "403",
+      "status": 403
+    },
+    {
+      "caso": "objeto sin firma (bucket privado)",
+      "esperado": "403",
+      "status": 403
+    },
+    {
+      "caso": "PUT con otro tipo de contenido",
+      "esperado": "403",
+      "status": 403
+    },
+    {
+      "caso": "PUT con otro tamaño",
+      "esperado": "403",
+      "status": 403
+    },
+    {
+      "caso": "token de lectura de una pieza sin permiso (rol consulta)",
+      "esperado": "404",
+      "status": 404
+    },
+    {
+      "caso": "CORS desde la Function URL (allow-origin=https://r2hz2ponray7tzre6gbc23tnie0wssnl.lambda-url.us-east-1.on.aws)",
+      "esperado": "200",
+      "status": 200
+    },
+    {
+      "caso": "CORS desde un origen ajeno",
+      "esperado": "403",
+      "status": 403
+    },
+    {
+      "caso": "URL vencida",
+      "esperado": "403",
+      "status": 403
+    }
+  ],
+  "lectura": {
+    "n": 19,
+    "min": 130.40239999999903,
+    "p50": 147.33170000000064,
+    "p95": 719.5023999999994,
+    "p99": 719.5023999999994,
+    "max": 719.5023999999994,
+    "mean": 187.41438947368414,
+    "p95ci": [
+      215.98840000000018,
+      719.5023999999994
+    ]
+  },
+  "health": {
+    "ok": true,
+    "instance": {
+      "id": "2f4634a6",
+      "seq": 457,
+      "uptimeMs": 168557,
+      "bootMs": 1674
+    },
+    "rssMb": 157,
+    "node": "v22.23.2",
+    "config": {
+      "runtime": "lambda",
+      "gitSha": "89519e9",
+      "platform": {
+        "lambdaFunction": "matp-lab-api",
+        "lambdaMemoryMb": "1769",
+        "region": "us-east-1"
+      },
+      "importMode": "inline",
+      "mediaReadMode": "presigned",
+      "parseInWorker": true,
+      "chunkSize": 500,
+      "dbPoolMax": 2,
+      "dbNamedStatements": false,
+      "authCookieCache": false,
+      "compress": true,
+      "audit": true,
+      "embeddings": null,
+      "vector": "pgvector",
+      "s3Host": "s3.us-east-1.amazonaws.com",
+      "dbHost": "matp-lab-bd.c57ntxnljzvk.us-east-1.rds.amazonaws.com",
+      "envFile": null
+    }
+  },
+  "origin": {
+    "city": "San Isidro",
+    "region": "Lima region",
+    "asn": "AS265691",
+    "org": "AS265691 WI-NET TELECOM S.A.C.",
+    "ip_hash": "f32ae220",
+    "label": "SanIsidro(AS265691)"
+  }
+}

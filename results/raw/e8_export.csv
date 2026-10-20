@@ -87,3 +87,91 @@ fecha_utc,run_id,experimento,objetivo,origen,region,config,metrica,muestra,valor
 2026-10-09T04:25:56.975Z,E8-export-render-20261009T042436-3e3d,E8,render,SanIsidro(AS265691),,"{""format"":""pdf""}",wire_bytes,2,659064,bytes,bench/export.ts --target render --repeat 2
 2026-10-09T04:25:56.975Z,E8-export-render-20261009T042436-3e3d,E8,render,SanIsidro(AS265691),,"{""format"":""pdf""}",process_rss_peak_mb,2,223,MB,bench/export.ts --target render --repeat 2
 2026-10-09T04:25:56.975Z,E8-export-render-20261009T042436-3e3d,E8,render,SanIsidro(AS265691),,"{""format"":""pdf""}",instance_restarted,2,0,bool,bench/export.ts --target render --repeat 2
+2026-10-20T03:25:47.949Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",total_ms,1,1416,ms,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:25:47.950Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",ttfb_ms,1,211,ms,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:25:47.950Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",status,1,200,http,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:25:47.951Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",body_bytes,1,5501125,bytes,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:25:47.951Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",wire_bytes,1,812031,bytes,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:25:47.951Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",process_rss_peak_mb,1,136.7,MB,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:25:47.951Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",instance_restarted,1,1,bool,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:25:51.064Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",total_ms,2,1087,ms,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:25:51.064Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",ttfb_ms,2,261,ms,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:25:51.064Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",status,2,200,http,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:25:51.065Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",body_bytes,2,5501125,bytes,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:25:51.065Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",wire_bytes,2,812031,bytes,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:25:51.065Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",process_rss_peak_mb,2,168.9,MB,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:25:51.066Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",instance_restarted,2,1,bool,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:25:56.000Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",total_ms,1,2959,ms,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:25:56.001Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",ttfb_ms,1,2621,ms,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:25:56.001Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",status,1,200,http,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:25:56.002Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",body_bytes,1,4759962,bytes,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:25:56.002Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",wire_bytes,1,4759962,bytes,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:25:56.002Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",process_rss_peak_mb,1,133.9,MB,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:25:56.003Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",instance_restarted,1,1,bool,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:25:56.003Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",export_rss_peak_mb,1,163.2,MB,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:00.881Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",total_ms,2,2895,ms,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:00.881Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",ttfb_ms,2,2786,ms,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:00.882Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",status,2,200,http,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:00.882Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",body_bytes,2,4759962,bytes,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:00.882Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",wire_bytes,2,4759962,bytes,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:00.883Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",process_rss_peak_mb,2,134.3,MB,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:00.883Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",instance_restarted,2,1,bool,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:00.883Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",export_rss_peak_mb,2,133.5,MB,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:06.467Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",total_ms,1,3589,ms,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:06.467Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",ttfb_ms,1,629,ms,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:06.467Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",status,1,200,http,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:06.468Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",body_bytes,1,659130,bytes,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:06.468Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",wire_bytes,1,659130,bytes,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:06.468Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",process_rss_peak_mb,1,368.6,MB,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:06.469Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",instance_restarted,1,1,bool,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:11.979Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",total_ms,2,3515,ms,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:11.980Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",ttfb_ms,2,620,ms,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:11.980Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",status,2,200,http,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:11.980Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",body_bytes,2,659131,bytes,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:11.980Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",wire_bytes,2,659131,bytes,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:11.981Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",process_rss_peak_mb,2,158.2,MB,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T03:26:11.981Z,E8-export-aws-20261020T032536-4e7e,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",instance_restarted,2,1,bool,bench/export.ts --target aws --repeat 2 --allow-origin
+2026-10-20T04:03:40.016Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",total_ms,1,754,ms,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:40.016Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",ttfb_ms,1,131,ms,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:40.017Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",status,1,200,http,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:40.017Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",body_bytes,1,5501125,bytes,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:40.017Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",wire_bytes,1,812031,bytes,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:40.017Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",process_rss_peak_mb,1,295.5,MB,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:40.018Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",instance_restarted,1,0,bool,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:42.621Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",total_ms,2,679,ms,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:42.621Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",ttfb_ms,2,117,ms,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:42.621Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",status,2,200,http,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:42.622Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",body_bytes,2,5501125,bytes,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:42.622Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",wire_bytes,2,812031,bytes,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:42.622Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",process_rss_peak_mb,2,303.3,MB,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:42.622Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""csv""}",instance_restarted,2,0,bool,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:46.687Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",total_ms,1,2185,ms,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:46.687Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",ttfb_ms,1,1883,ms,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:46.688Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",status,1,200,http,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:46.688Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",body_bytes,1,4759962,bytes,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:46.688Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",wire_bytes,1,4759962,bytes,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:46.689Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",process_rss_peak_mb,1,314,MB,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:46.689Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",instance_restarted,1,0,bool,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:46.689Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",export_rss_peak_mb,1,303,MB,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:50.541Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",total_ms,2,1936,ms,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:50.542Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",ttfb_ms,2,1734,ms,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:50.542Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",status,2,200,http,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:50.542Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",body_bytes,2,4759962,bytes,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:50.543Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",wire_bytes,2,4759962,bytes,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:50.543Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",process_rss_peak_mb,2,354.6,MB,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:50.543Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",instance_restarted,2,0,bool,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:50.543Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""xlsx""}",export_rss_peak_mb,2,324.8,MB,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:54.819Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",total_ms,1,2376,ms,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:54.819Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",ttfb_ms,1,409,ms,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:54.820Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",status,1,200,http,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:54.820Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",body_bytes,1,659131,bytes,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:54.820Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",wire_bytes,1,659131,bytes,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:54.821Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",process_rss_peak_mb,1,361.2,MB,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:54.821Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",instance_restarted,1,0,bool,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:58.667Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",total_ms,2,1950,ms,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:58.668Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",ttfb_ms,2,121,ms,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:58.668Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",status,2,200,http,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:58.668Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",body_bytes,2,659130,bytes,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:58.669Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",wire_bytes,2,659130,bytes,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:58.669Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",process_rss_peak_mb,2,359.2,MB,bench/export.ts --target aws --repeat 2
+2026-10-20T04:03:58.669Z,E8-export-aws-20261020T040335-a5a5,E8,aws,SanIsidro(AS265691),,"{""format"":""pdf""}",instance_restarted,2,0,bool,bench/export.ts --target aws --repeat 2
