@@ -7,4 +7,3 @@ worker/
 **/dist/
 .build/
 *.md
-.github/workflows/backup.yml

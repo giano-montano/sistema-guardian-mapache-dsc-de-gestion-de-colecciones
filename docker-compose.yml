@@ -8,7 +8,7 @@ services:
       POSTGRES_USER: matp
       POSTGRES_PASSWORD: matp
       POSTGRES_DB: matp
-    ports: ["5433:5432"]
+    ports: ["127.0.0.1:5433:5432"] # solo desde esta máquina
     volumes: [pgdata:/var/lib/postgresql]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U matp -d matp"]

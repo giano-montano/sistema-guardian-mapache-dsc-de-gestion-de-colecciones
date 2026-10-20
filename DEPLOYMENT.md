@@ -23,7 +23,6 @@ feature/* ──PR──▶ dev ──PR de release (merge del arquitecto)──
 |---|---|---|---|
 | **CI** (`.github/workflows/ci.yml`) | En cada PR hacia `dev` o `main`, y en cada push a `dev` | Instala; revisa el lint, el formato y los tipos; corre las pruebas contra un Postgres 18 con pgvector (contenedor de servicio) y compila la SPA y el paquete de la Lambda. ~1,5 min | No |
 | **CD** (`.github/workflows/cd.yml`) | En cada push a `main`, o a mano (*Actions* → **CD** → *Run workflow*) | Verifica las credenciales del lab y corre `infra/aws-academico/desplegar.sh` | Sí, con las credenciales de la sesión |
-| `backup.yml` | Desactivado | Respaldo de la arquitectura gratuita (D-14). No aplica a la AWS académica | — |
 
 - **Si cambian solo `docs/` o archivos Markdown, no corre nada.**
 - Un push nuevo a la misma rama cancela el CI anterior. **Los despliegues nunca se cancelan ni corren dos a la vez**: Terraform quedaría a medias.
@@ -36,8 +35,8 @@ Es lo que corre el CD, y se puede correr igual desde una máquina local.
 
 1. **Revisa** que las credenciales sirvan, que exista el bucket del estado de Terraform y que la BD esté `available`.
 2. **Compila y empaqueta** en `.build/lambda/`: la API en un solo archivo (esbuild), la SPA (`web/`) y el certificado de RDS.
-3. **`terraform apply`**: sube el código nuevo y aplica cualquier cambio de `infra/aws-academico/main.tf`.
-4. **Corre las migraciones pendientes** contra la RDS, desde el runner (la BD es pública con TLS, A-02). Corren mientras la versión anterior sigue sirviendo: por eso son aditivas (`docs/desarrollo/guia-implementacion.md` §3).
+3. **Corre las migraciones pendientes** contra la RDS, desde el runner (la BD es pública con TLS, A-02). Corren **antes** de publicar el código, mientras la versión anterior sigue sirviendo: por eso son aditivas (`docs/desarrollo/guia-implementacion.md` §3). Si una falla, el despliegue se corta y el código nuevo no se publica.
+4. **`terraform apply`**: sube el código nuevo y aplica cualquier cambio de `infra/aws-academico/main.tf`. En el primer despliegue va antes de las migraciones, porque es el que crea la BD.
 5. **Crea el usuario `admin`** si la BD no tiene usuarios.
 6. Deja la URL y el commit desplegado en el resumen del job. `/api/salud` devuelve el mismo commit.
 
@@ -86,8 +85,18 @@ El job dice qué pasó en su resumen y en el log.
 | «No existe matp-tfstate-…» | El entorno nunca se levantó en esta cuenta | `levantar.sh` (abajo) |
 | Falla `pnpm build` | El código en `main` no compila | No debería pasar si el CI estaba en verde. Arregla en `dev` y repite el PR |
 | Falla `terraform apply` | AWS rechaza un cambio de infraestructura (por ejemplo, uno que reemplazaría la BD) | Lee el error en el log. Revierte o ajusta el cambio en `dev` |
-| Falla `pnpm migrar` | Una migración con error | La que falló no dejó nada (son transaccionales). Arréglala en una migración nueva y despliega de nuevo |
+| Falla `pnpm migrar` | Una migración con error. El código nuevo no llegó a publicarse: sigue la versión anterior | Ver «Si una migración falla», abajo |
 | Despliega bien, pero la app responde «Error interno» | Error en tiempo de ejecución | `MSYS_NO_PATHCONV=1 aws logs tail /aws/lambda/matp-api --since 15m` |
+
+### Si una migración falla
+
+Cada migración corre en su transacción: la que falló **no dejó nada en la RDS y no quedó registrada como aplicada**. En el próximo despliegue vuelve a correr primero, así que no sirve agregar una migración nueva que la arregle.
+
+1. **Corrige ese mismo archivo** en un PR hacia `dev`. Es la única excepción a «una migración mergeada no se edita»: nunca se aplicó en AWS.
+2. Avisa al equipo: en sus BD locales esa migración sí se aplicó, con la versión vieja. Cada uno recrea la suya (`pnpm db:down`, `docker volume rm matp_pgdata`, `pnpm db:up`, `pnpm migrar` y `pnpm sembrar`).
+3. Despliega de nuevo.
+
+Casi siempre falla por los datos que hay en AWS y no en local: por ejemplo, un `not null` sobre una tabla con filas. Por eso, antes del merge a `main`, conviene probar las migraciones nuevas sobre una BD local con datos (`pnpm sembrar`).
 
 ## Levantar el entorno desde cero, o bajarlo
 
