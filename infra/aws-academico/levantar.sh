@@ -39,6 +39,13 @@ fi
 
 crear_bucket "$BUCKET_ESTADO"
 crear_bucket "$BUCKET_MEDIOS"
-node infra/aws-academico/secretos.mjs
+# SSM es la única fuente de secretos: la Lambda lee /matp/ y el despliegue, además, /matp-infra/. Uno que ya existe no
+# se toca. Rotar = borrarlo y volver a correr esto (la contraseña de la BD pide además subir db_password_version).
+for nombre in /matp/DB_PASSWORD /matp/BETTER_AUTH_SECRET /matp-infra/ADMIN_CONTRASENA; do
+  aws ssm get-parameter --name "$nombre" >/dev/null 2>&1 && continue
+  valor="$(node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("base64url"))')"
+  aws ssm put-parameter --name "$nombre" --type SecureString --value "$valor" >/dev/null
+  echo "Secreto creado: $nombre"
+done
 bash infra/aws-academico/desplegar.sh
 echo "La contraseña del usuario «admin» está en SSM: MSYS_NO_PATHCONV=1 aws ssm get-parameter --name /matp-infra/ADMIN_CONTRASENA --with-decryption --query Parameter.Value --output text"

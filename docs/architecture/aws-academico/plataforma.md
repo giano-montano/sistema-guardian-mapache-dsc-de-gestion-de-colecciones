@@ -138,7 +138,7 @@ Son **precios de lista aproximados de `us-east-1`, no medidos.** La Pricing API 
 
   Así que un workflow de GitHub no puede desplegar con claves fijas. La respuesta es la **entrega continua** de A-07: el arquitecto abre el lab, carga las credenciales de la sesión como secretos del repo (`infra/aws-academico/cargar-credenciales.sh`) y hace el merge hacia `main`, que despliega (A-08). Levantar todo desde cero (`levantar.sh`, A-09) tarda unos 10 minutos, de los que la RDS se lleva 8.
 - **El estado de Terraform** va en un bucket S3 propio del proyecto (`matp-tfstate-<cuenta>`), con bloqueo nativo de S3. Si se pierde la cuenta, se pierde todo, y para un prototipo es aceptable.
-- **La operación del día a día** (desplegar, encender la BD, qué hacer si falla) está en [`docs/desarrollo/despliegue.md`](../../desarrollo/despliegue.md).
+- **La operación del día a día** (desplegar, encender la BD, qué hacer si falla) está en [`DEPLOYMENT.md`](../../../DEPLOYMENT.md).
 
 ## 9. Lo que no se midió
 

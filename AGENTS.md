@@ -39,8 +39,9 @@ web/                       la SPA (React, Vite, React Router, TanStack Query, sh
 esquemas/                  esquemas de zod compartidos por la API y la SPA (D-28)
 infra/aws-academico/       Terraform y scripts: levantar.sh, desplegar.sh (lo que corre el CD), cargar-credenciales.sh
 .github/workflows/         ci.yml (cada PR) y cd.yml (cada push a main)
+DEPLOYMENT.md              el CI/CD, cómo despliega el arquitecto, qué hacer si falla, levantar y bajar el entorno
 CONTRIBUTING.md            ramas, PR, herramientas de calidad (ESLint, Prettier, Vitest) y reglas del equipo
-docs/desarrollo/           guías para los devs: local, componentes, despliegue, pipeline e implementación
+docs/desarrollo/           guías para los devs: local, componentes e implementación
 docs/architecture/
   AGENTS.md                guía de los dos modelos LikeC4: estructura, vocabulario, convenciones, comandos
   decisiones.md            decisiones generales, que valen para las dos (D-xx), y la tabla

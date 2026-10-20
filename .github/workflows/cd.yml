@@ -2,7 +2,7 @@
 # abrir el Learner Lab y cargar sus credenciales (bash infra/aws-academico/cargar-credenciales.sh): duran 4 h.
 # El job hace lo mismo que `bash infra/aws-academico/desplegar.sh` en una máquina local.
 # Si falla por credenciales vencidas o la BD detenida: se arregla y se relanza con «Re-run jobs» o desde
-# Actions → CD → Run workflow. Detalle en docs/desarrollo/despliegue.md.
+# Actions → CD → Run workflow. Detalle en DEPLOYMENT.md.
 name: CD
 
 on:

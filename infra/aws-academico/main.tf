@@ -4,7 +4,7 @@
 # Lo aplica desplegar.sh, desde el CD (A-08) o desde la máquina del arquitecto.
 #
 # Lo que NO está aquí:
-# - los secretos: los crea secretos.mjs en SSM. La contraseña de la BD entra como argumento de solo escritura
+# - los secretos: los crea levantar.sh en SSM. La contraseña de la BD entra como argumento de solo escritura
 #   (password_wo) y no queda en el estado;
 # - los buckets de medios y de estado: los crea levantar.sh con la CLI, porque una SCP del Learner Lab niega
 #   s3:GetBucketObjectLockConfiguration, que el recurso aws_s3_bucket lee siempre (verificado el 2026-10-19).

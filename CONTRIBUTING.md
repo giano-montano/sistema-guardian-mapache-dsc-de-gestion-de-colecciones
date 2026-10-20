@@ -1,6 +1,6 @@
 # Cómo colaborar
 
-Guía para quienes escriben código en este repo, personas o agentes. Las guías de detalle están en [`docs/desarrollo/`](docs/desarrollo/).
+Guía para quienes escriben código en este repo, personas o agentes. Las guías de detalle están en [`docs/desarrollo/`](docs/desarrollo/), y el CI/CD y el despliegue en [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## Ramas y PR
 

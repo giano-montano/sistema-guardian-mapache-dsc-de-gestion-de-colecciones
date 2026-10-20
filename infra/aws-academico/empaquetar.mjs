@@ -25,13 +25,3 @@ if (!fs.existsSync(ca)) {
   fs.writeFileSync(ca, await res.text());
 }
 fs.copyFileSync(ca, path.join(salida, "rds-ca.pem"));
-
-let bytes = 0;
-const medir = (dir) => {
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (e.isDirectory()) medir(path.join(dir, e.name));
-    else bytes += fs.statSync(path.join(dir, e.name)).size;
-  }
-};
-medir(salida);
-console.log(`.build/lambda: ${(bytes / 1048576).toFixed(1)} MB sin comprimir (límite de Lambda: 250 MB)`);

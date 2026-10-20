@@ -176,7 +176,7 @@ Hoy no hay ninguna además del respaldo. Si aparece una:
 ## 5. Lo que se elimina al pasar a la gratuita
 
 - **En el código:** la carga de SSM, `callbackWaitsForEmptyEventLoop`, los estáticos en memoria, el CA bundle de RDS y la lectura con URL prefirmada. Todo esto vive en `lambda.ts` o detrás de un adaptador. No se borra, porque el prototipo sigue existiendo: simplemente no entra al paquete de Vercel.
-- **En la infraestructura:** `infra/aws-academico/` (Terraform, `levantar.sh`, `secretos.mjs` y `restaurar.ts`), que solo sirve para el Learner Lab.
+- **En la infraestructura:** `infra/aws-academico/` (Terraform y sus scripts), que solo sirve para el Learner Lab.
 
 ## 6. Llevar los datos del prototipo (opcional)
 
