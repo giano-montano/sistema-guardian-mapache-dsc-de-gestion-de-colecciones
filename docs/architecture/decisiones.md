@@ -6,9 +6,9 @@ Hay dos arquitecturas con un mismo diseño lógico (D-18), y cada una tiene sus 
 
 | Archivo | Qué guarda | Prefijo | La próxima es |
 |---|---|---|---|
-| Este | Lo que vale para las dos: lo lógico, el stack, el código y cómo se organizan las dos arquitecturas | `D-` | **D-28** |
+| Este | Lo que vale para las dos: lo lógico, el stack, el código y cómo se organizan las dos arquitecturas | `D-` | **D-30** |
 | [`gratuita/decisiones.md`](gratuita/decisiones.md) | Lo propio de la gratuita, candidata a producción en el museo (G-01) | `G-` | **G-02** |
-| [`aws-academico/decisiones.md`](aws-academico/decisiones.md) | Lo propio de la AWS académica, el prototipo del curso en el Learner Lab | `A-` | **A-07** |
+| [`aws-academico/decisiones.md`](aws-academico/decisiones.md) | Lo propio de la AWS académica, el prototipo del curso en el Learner Lab | `A-` | **A-10** |
 
 **Dónde va una decisión nueva.** Si cambia lo lógico (contexto, componentes, flujos, stack, código) o vale igual en las dos, va aquí. Si solo toca la plataforma de una, va en el archivo de esa arquitectura. Cuando una decisión general se aplica distinto en cada plataforma, lo dice dentro de la misma decisión, con viñetas «En la gratuita» y «En la AWS académica». Una decisión de plataforma puede citar a la otra arquitectura para explicar por qué difiere, pero no decide nada sobre ella.
 
@@ -57,6 +57,8 @@ D-07, D-09 y D-10 son históricas: la cuenta de GCP, el alcance del lab y el des
 | [D-18](#d-18-arquitectura-paralela-en-aws-para-el-prototipo-cerrada-2026-10-19) | Dos arquitecturas con el mismo diseño lógico | Cerrada |
 | [D-24](#d-24-un-solo-código-con-una-entrada-por-plataforma-cerrada-2026-10-19) | Un código para las dos arquitecturas | Cerrada |
 | [D-27](#d-27-umbral-de-rnf-04-3-s-cerrada-2026-10-20) | Umbral de RNF-04 | Cerrada |
+| [D-28](#d-28-stack-de-la-spa-y-contrato-con-la-api-cerrada-2026-10-20) | Stack de la SPA y contrato con la API | Cerrada |
+| [D-29](#d-29-estructura-del-código-y-herramientas-de-calidad-cerrada-2026-10-20) | Estructura del código y herramientas de calidad | Cerrada |
 
 ## Formato
 
@@ -159,3 +161,52 @@ El prefijo es el del archivo (`D-`, `G-` o `A-`). Estados: *propuesta*, *cerrada
   - el informe del lab y sus anexos están congelados y no se editan. Donde dicen 5 s para RNF-04, vale 3 s. Sus tablas ya muestran la columna de 3 s;
   - las pruebas de rendimiento y las condiciones de reapertura que citan RNF-04 se miden contra 3 s.
 - **Se reabre si:** una medición del p95 pasa de 3 s en alguna de las dos arquitecturas, por ejemplo por el arranque en frío con BetterAuth o por el despertar de Neon.
+
+### D-28: Stack de la SPA y contrato con la API (cerrada, 2026-10-20)
+
+- **Contexto:** D-15 fija React con Vite y TypeScript, pero no el resto de la SPA ni cómo se entienden la SPA y la API. RNF-15 pide una API REST/JSON documentada. Empieza el código y el equipo necesita herramientas estándar, con documentación abundante. Toca RNF-01, RNF-02, RNF-03, RNF-08 y RNF-15.
+- **Decisión:** **decidió el arquitecto**, sobre la propuesta del handoff 11.
+  - **SPA:** React Router para las rutas, TanStack Query para los datos del servidor, react-hook-form para los formularios y **shadcn/ui con Tailwind** para los componentes. Los componentes de shadcn se copian al repo (`web/src/components/ui/`) y son nuestros.
+  - **Esquemas compartidos:** los esquemas de zod viven en un paquete propio (`esquemas/`, `@matp/esquemas`). La API valida la entrada con ellos y la SPA, sus formularios: los mensajes de error son los mismos en los dos lados.
+  - **API:** `@hono/zod-openapi`. Cada ruta declara su permiso, su entrada y sus respuestas, y la API publica el contrato en `/api/openapi.json` (RNF-15).
+  - **Cliente:** la SPA llama a la API con `hono/client`, tipado con el tipo de la app (`AppType`). No hay generación de código.
+- **Alternativas:**
+  - **Mantine** como kit de UI: trae más resuelto (fechas, notificaciones, formularios), pero se personaliza menos. El arquitecto prefirió shadcn/ui;
+  - **TanStack Router:** tiene rutas tipadas, pero es menos conocido que React Router;
+  - **un cliente generado del OpenAPI** (`openapi-fetch`): desacopla la SPA del código de la API, pero suma un paso de generación;
+  - **validar por separado** en la SPA y en la API: hay dos fuentes de verdad, que terminan diciendo cosas distintas.
+- **Consecuencias:**
+  - un cambio de contrato en la API (una ruta, un campo, un tipo) rompe la compilación de la SPA en el CI, y no en producción;
+  - la SPA importa los tipos de la API, así que su `tsconfig` incluye los tipos de Node;
+  - el bundle de la SPA pesa ~600 KB (~190 KB con gzip), suficiente para 10 usuarios en una red de oficina;
+  - el CLI de shadcn agrega sus propias dependencias (`cn`, `shadcn`). Se usa con la versión fijada en `docs/desarrollo/componentes.md`.
+- **Se reabre si:** el chequeo de tipos de la SPA con `hono/client` pasa de ~1 min en el CI (en ese caso, el cliente generado), o el museo pide una pantalla que shadcn/ui no resuelve sin mucho código propio.
+
+### D-29: Estructura del código y herramientas de calidad (cerrada, 2026-10-20)
+
+- **Contexto:** empieza el código del producto, con 4 desarrolladores. El repo es privado, con 2 000 minutos de Actions al mes, y el código es uno solo para las dos arquitecturas (D-24). El lab usaba npm workspaces y `tsx --test`. Toca RNF-11, RNF-17 y RNF-18.
+- **Decisión:** **decidió el arquitecto.**
+  - **Monorepo con pnpm workspaces:** `api/`, `web/` y `esquemas/`. La infraestructura (`infra/aws-academico/`) son scripts y Terraform, sin paquete. Se eligió pnpm por la cadena de suministro:
+    - no ejecuta los scripts de instalación de las dependencias, salvo los de una lista blanca (`onlyBuiltDependencies`);
+    - solo instala versiones publicadas hace al menos 7 días (`minimumReleaseAge`).
+  - **TypeScript 6.0**, compartido por los tres paquetes.
+  - **ESLint con typescript-eslint y Prettier.** ESLint usa reglas con información de tipos: la principal es `no-floating-promises`, porque una promesa sin `await` muere congelada al responder en Lambda y en Vercel. Prettier da el formato.
+  - **Vitest.** Las pruebas de integración corren contra un **PostgreSQL 18 real con pgvector**: en Docker en local y como contenedor de servicio en el CI.
+  - **Cada componente de D-16 es una carpeta de `api/src/`** con sus rutas (`rutas.ts`), su lógica y su SQL (`servicio.ts`) y sus pruebas (`*.test.ts`). Las migraciones son SQL plano y numerado en `api/migrations/`. Las tablas de BetterAuth se escriben en la migración, y una prueba verifica que la versión instalada no espera nada más.
+  - **La API para Lambda se empaqueta con esbuild** en un solo archivo, sin `node_modules`.
+- **Alternativas:**
+  - **npm workspaces** (lab): no hay herramienta nueva, pero tampoco las protecciones de pnpm;
+  - **Biome:** lint y formato en una herramienta rápida, pero su regla de promesas sin `await` todavía es experimental;
+  - **TypeScript 7:** typescript-eslint todavía no lo soporta (acepta `<6.1`);
+  - **`tsx --test`:** no sirve para la SPA;
+  - **PGlite:** no necesita Docker, pero no es igual a PostgreSQL 18;
+  - **`npm ci` con `node_modules` dentro del zip** (lab): con pnpm, los enlaces simbólicos complican el zip, y el paquete pesa más.
+- **Consecuencias:**
+  - las guías para los desarrolladores están en `CONTRIBUTING.md` y `docs/desarrollo/`;
+  - en Windows Home, Docker Desktop necesita WSL2;
+  - el CI tarda unos pocos minutos por corrida. Lo que llega solo a `docs/` o a Markdown no lo dispara;
+  - BetterAuth no valida el esquema al arrancar cada instancia (`validateSchema: false`), porque eso alarga el arranque en frío (RNF-04). Lo valida la prueba.
+- **Se reabre si:**
+  - typescript-eslint soporta TypeScript 7: se sube;
+  - el CI pasa de 10 minutos por corrida o los minutos del mes no alcanzan;
+  - pnpm bloquea una dependencia necesaria y la lista blanca no lo resuelve.

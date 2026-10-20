@@ -5,7 +5,7 @@ Registro de las decisiones de plataforma del **prototipo del curso** en AWS Acad
 - Lo que vale para las dos arquitecturas (lo lógico, el stack, el código y la existencia de esta arquitectura, D-18) está en [`../decisiones.md`](../decisiones.md). El formato es el mismo.
 - Lo propio de la gratuita está en [`../gratuita/decisiones.md`](../gratuita/decisiones.md).
 
-**La próxima es A-07.** Hasta el 2026-10-20 estas decisiones se llamaban D-19 a D-23 y D-25; la tabla de equivalencias está en [`../decisiones.md`](../decisiones.md#ids-renumerados-el-2026-10-20).
+**La próxima es A-10.** Hasta el 2026-10-20 estas decisiones se llamaban D-19 a D-23 y D-25; la tabla de equivalencias está en [`../decisiones.md`](../decisiones.md#ids-renumerados-el-2026-10-20).
 
 ## Índice
 
@@ -17,6 +17,9 @@ Registro de las decisiones de plataforma del **prototipo del curso** en AWS Acad
 | [A-04](#a-04-respaldo-backups-de-rds-y-versionado-de-s3-cerrada-2026-10-19) | D-22 | Respaldo | Cerrada |
 | [A-05](#a-05-infraestructura-como-código-terraform-cerrada-2026-10-19) | D-23 | Infraestructura como código | Cerrada |
 | [A-06](#a-06-ia-los-mismos-proveedores-externos-cerrada-2026-10-19) | D-25 | Embeddings y LLM | Cerrada |
+| [A-07](#a-07-entrega-continua-con-las-credenciales-del-learner-lab-cerrada-2026-10-20) | — | Cómo despliega GitHub con credenciales temporales | Cerrada |
+| [A-08](#a-08-qué-hace-el-despliegue-cerrada-2026-10-20) | — | Qué hace el despliegue | Cerrada |
+| [A-09](#a-09-recursos-propios-del-producto-matp--cerrada-2026-10-20) | — | Recursos propios del producto | Cerrada |
 
 ## Decisiones
 
@@ -109,7 +112,7 @@ Registro de las decisiones de plataforma del **prototipo del curso** en AWS Acad
   - **una SCP del lab niega `s3:GetBucketObjectLockConfiguration`, que el recurso `aws_s3_bucket` lee siempre.** Por eso los dos buckets (medios y estado) se crean con la CLI, y Terraform gestiona su versionado, cifrado, ciclo de vida, CORS y bloqueo público;
   - `aws_lambda_permission` concede el segundo permiso de la URL con `invoked_via_function_url = true` (verificado);
   - los secretos no pasan por Terraform: un script los carga en SSM. La contraseña de la BD entra como argumento de solo escritura (`password_wo`) y no queda en el estado;
-  - el CI/CD queda para después, porque las credenciales temporales impiden desplegar desde GitHub con claves fijas ([`plataforma.md`](plataforma.md), sección 8).
+  - el CI/CD quedaba para después, porque las credenciales temporales impiden desplegar desde GitHub con claves fijas ([`plataforma.md`](plataforma.md), sección 8). Lo resuelven A-07 y A-08; `levantar.sh` queda para levantar o bajar el entorno (A-09).
 - **Se reabre si:** Terraform no puede expresar algún recurso que el lab exige.
 
 ### A-06: IA: los mismos proveedores externos (cerrada, 2026-10-19)
@@ -124,3 +127,74 @@ Registro de las decisiones de plataforma del **prototipo del curso** en AWS Acad
   - el contexto C4 es el mismo que en la gratuita;
   - las claves van en SSM, como el resto de los secretos.
 - **Se reabre si:** el lab habilita Bedrock.
+
+### A-07: Entrega continua con las credenciales del Learner Lab (cerrada, 2026-10-20)
+
+- **Contexto:** el Learner Lab no deja crear usuarios de IAM ni proveedores OIDC, y sus credenciales cambian en cada sesión y vencen a las 4 h ([`plataforma.md`](plataforma.md), sección 8). Hay más condiciones:
+  - la cuenta es de un solo integrante y la comparte con INF384;
+  - el equipo es de 4 personas de confianza;
+  - se despliega para demos y entregas, no varias veces al día;
+  - el repo es privado en una cuenta Free: **no tiene protección de rama ni entornos con aprobadores** (verificado el 2026-10-20: la API responde 403, «Upgrade to GitHub Pro or make this repository public»).
+
+  Toca RNF-17.
+- **Decisión:** **entrega continua** (*continuous delivery*), no despliegue continuo. El código siempre está listo para desplegarse, pero desplegar es una decisión humana que se ejecuta con un solo gesto. **Decidió el arquitecto.**
+  - **Ramas:** `feature/*` → PR hacia `dev` (integración) → PR de release de `dev` hacia `main` (lo desplegado).
+  - **CI** en cada PR hacia `dev` o `main` y en cada push a `dev`. No usa credenciales de AWS.
+  - **CD** en GitHub Actions, en cada push a `main` (A-08). **Solo el arquitecto hace merge hacia `main`.** Antes abre el lab y corre `infra/aws-academico/cargar-credenciales.sh`, que copia las tres credenciales de la sesión a los secretos del repo sin mostrarlas. Los demás secretos viven en SSM, y el CD los lee con esas credenciales.
+  - **Si fallan las credenciales o la BD está detenida,** el job falla con un mensaje que dice qué hacer, y se relanza.
+  - Los desarrolladores trabajan en local con Docker. **Nadie más necesita un Learner Lab propio.**
+- **Alternativas:**
+  - **despliegue desde la laptop del arquitecto** con un script: ningún secreto pasa a GitHub, pero el despliegue depende del entorno de una máquina y nadie más ve sus logs;
+  - **runner propio** en la máquina de un integrante: lee `~/.aws/credentials` directamente, pero esa máquina tiene que estar prendida y ejecutaría código de las ramas de otros;
+  - **despliegue continuo con permiso de despliegue para todos:** no hace falta con este ritmo, y multiplica los despliegues que fallan con el lab cerrado;
+  - **Learner Lab propio para cada desarrollador:** gasta el crédito de cada uno y obliga a parametrizar los nombres, sin necesidad mientras el trabajo sea local.
+- **Consecuencias:**
+  - **riesgo aceptado:** mientras las credenciales están vigentes, cualquiera con permiso de escritura podría usarlas desde un workflow en su rama, con el `LabRole` de una cuenta compartida con INF384. Lo acotan dos cosas: el equipo es de confianza y las credenciales vencen solas en 4 h;
+  - «CI en verde antes del merge» y «a `main` solo hace merge el arquitecto» son **acuerdos del equipo**, escritos en `CONTRIBUTING.md`, no reglas forzadas;
+  - el modelo C4 no dibuja el pipeline: es cómo se entrega el sistema, no una pieza que corra en producción.
+- **Se reabre si:**
+  - el repo pasa a ser público o a un plan con protección de rama y entornos con aprobadores;
+  - el lab permite OIDC o usuarios de IAM;
+  - entra alguien con permiso de escritura que no es del equipo;
+  - esperar al arquitecto para desplegar retrasa al equipo.
+
+### A-08: Qué hace el despliegue (cerrada, 2026-10-20)
+
+- **Contexto:** A-05 fija Terraform y un script que levanta todo. El CD tiene que desplegar el código, pero también los cambios de infraestructura y del esquema. No hay entornos de staging ni de preview: solo el local y el del prototipo. Toca RNF-14, RNF-17 y RNF-19.
+- **Decisión:** el CD corre `infra/aws-academico/desplegar.sh`, el mismo script que se puede correr a mano. **Decidió el arquitecto.** Hace esto, en orden:
+  1. verifica las credenciales y que la RDS esté disponible;
+  2. arma el paquete: la API con esbuild y la SPA con Vite;
+  3. corre `terraform apply`, que actualiza el código **y la infraestructura**;
+  4. corre las migraciones desde el runner, porque la BD es pública con TLS verificado (A-02);
+  5. crea el administrador inicial si todavía no hay usuarios.
+
+  **La RDS lleva `deletion_protection`:** si un cambio de Terraform obliga a reemplazarla, AWS lo rechaza y no se pierden los datos. Solo `levantar.sh bajar` la apaga.
+- **Alternativas:**
+  - **actualizar solo el código de la Lambda** y dejar la infraestructura a un script manual: el despliegue es más rápido y nunca toca la BD, pero hay dos formas de desplegar y la infraestructura real se aparta de la del repo;
+  - **`prevent_destroy` de Terraform:** protege igual, pero también impide bajar el entorno al cerrar el curso;
+  - **correr las migraciones al arrancar la Lambda:** viola la regla de que no hay nada «al arrancar» (tabla 6.4 del informe).
+- **Consecuencias:**
+  - los cambios de infraestructura también pasan por PR;
+  - el plan de Terraform no se ve en el PR, porque eso pediría credenciales en el CI. Se ve en el log del CD;
+  - **las migraciones tienen que ser compatibles con el código anterior**, porque corren mientras ese código sigue sirviendo. La guía está en `docs/desarrollo/guia-implementacion.md`;
+  - nunca hay dos despliegues a la vez (`concurrency` del workflow).
+- **Se reabre si:** un despliegue rompe datos o deja el entorno a medias, o el equipo necesita ver el plan de Terraform antes del merge.
+
+### A-09: Recursos propios del producto (`matp-*`) (cerrada, 2026-10-20)
+
+- **Contexto:** en la cuenta del lab existen los recursos del banco de pruebas (`matp-lab-*`). Su BD tiene el esquema del lab, y su estado de Terraform pertenece a la rama `lab-aws-academico`. El producto parte del ER del documento, no de ese esquema.
+- **Decisión:** el producto crea sus propios recursos con el prefijo `matp-`:
+  - la función `matp-api`;
+  - la BD `matp-bd`;
+  - los buckets `matp-medios-<cuenta>` y `matp-tfstate-<cuenta>`;
+  - los parámetros de SSM bajo `/matp/` (los que lee la Lambda) y `/matp-infra/` (los que solo usa el despliegue).
+
+  Los nombres de los buckets salen del id de la cuenta, así que el CD los calcula y no hay que guardarlos en ningún lado. **Los `matp-lab-*` se destruyen una vez verificado el entorno nuevo, con la autorización del arquitecto en el momento.** **Decidió el arquitecto.**
+- **Alternativas:**
+  - **reusar los `matp-lab-*`:** no se crea nada, pero los nombres confunden y la BD y el estado son del lab;
+  - **mantener los dos juegos:** AWS vuelve a encender sola una RDS detenida a los 7 días, así que una olvidada gasta el crédito compartido con INF384.
+- **Consecuencias:**
+  - levantar el entorno nuevo tarda unos 10 minutos (la RDS, unos 8) y la Function URL cambia;
+  - los secretos viven solo en SSM. La contraseña del usuario `admin` se lee de `/matp-infra/ADMIN_CONTRASENA`;
+  - las mediciones de [`plataforma.md`](plataforma.md) se hicieron sobre los `matp-lab-*`, con la misma configuración.
+- **Se reabre si:** el curso pide conservar el entorno del lab, o el crédito no alcanza para levantar el entorno nuevo.

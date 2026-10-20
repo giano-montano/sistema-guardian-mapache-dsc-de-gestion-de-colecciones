@@ -132,13 +132,13 @@ Son **precios de lista aproximados de `us-east-1`, no medidos.** La Pricing API 
 
 **Riesgo:** la RDS es lo único que cobra mientras nadie la usa. *End Lab* no la detiene (la guía solo lo dice de los EC2). Se detiene con `aws rds stop-db-instance` fuera de las demos, y **AWS la vuelve a arrancar a los 7 días.**
 
-## 8. Cómo condiciona el CI/CD (se diseña después)
+## 8. Cómo condiciona el CI/CD
 
 - **Las credenciales son temporales** (con session token) y cambian en cada sesión del lab. No se pueden crear usuarios de IAM ni proveedores OIDC.
 
-  Así que un workflow de GitHub no puede desplegar con claves fijas. Por ahora se despliega **desde la máquina de un integrante**, con `infra/aws-academico/levantar.sh` y las credenciales de la sesión en `~/.aws/credentials`. Levantar todo desde cero tarda unos 10 minutos, de los que la RDS se lleva 8.
-- **El estado de Terraform** va en un bucket S3 propio del proyecto, con bloqueo nativo de S3. Si se pierde la cuenta, se pierde todo, y para un prototipo es aceptable.
-- **Si más adelante se quiere CI:** habría que cargar las credenciales de la sesión como secretos del repo cada vez que se abre el lab. Se decide junto con el CI/CD del producto.
+  Así que un workflow de GitHub no puede desplegar con claves fijas. La respuesta es la **entrega continua** de A-07: el arquitecto abre el lab, carga las credenciales de la sesión como secretos del repo (`infra/aws-academico/cargar-credenciales.sh`) y hace el merge hacia `main`, que despliega (A-08). Levantar todo desde cero (`levantar.sh`, A-09) tarda unos 10 minutos, de los que la RDS se lleva 8.
+- **El estado de Terraform** va en un bucket S3 propio del proyecto (`matp-tfstate-<cuenta>`), con bloqueo nativo de S3. Si se pierde la cuenta, se pierde todo, y para un prototipo es aceptable.
+- **La operación del día a día** (desplegar, encender la BD, qué hacer si falla) está en [`docs/desarrollo/despliegue.md`](../../desarrollo/despliegue.md).
 
 ## 9. Lo que no se midió
 

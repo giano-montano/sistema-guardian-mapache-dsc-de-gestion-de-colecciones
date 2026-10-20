@@ -6,22 +6,22 @@ model {
   extend sistema {
 
     spa = spa 'SPA' {
-      technology 'React, Vite, TypeScript'
+      technology 'React, Vite, TypeScript, shadcn/ui'
       description 'Interfaz responsive. La sirve la API en el mismo origen, así que la cookie de sesión es de primera parte. Genera las miniaturas en el navegador'
       metadata {
         requisitos ['RNF-01', 'RNF-02', 'RNF-03', 'RF-50']
         codigo 'web/src'
-        decision ['D-13', 'D-15', 'A-01']
+        decision ['D-13', 'D-15', 'D-28', 'A-01']
       }
     }
 
     api = api 'API' {
-      technology 'TypeScript, Hono 4, Node 22'
+      technology 'TypeScript, Hono 4 con zod-openapi, Node 22'
       description 'Negocio, autorización y visibilidad de campos en el SQL, importación por bloques retomables, exportación en streaming y firma de las URL de los medios'
       metadata {
         requisitos ['RNF-04', 'RNF-05', 'RNF-08', 'RNF-09', 'RNF-15', 'RNF-16', 'RNF-19']
         codigo 'api/src'
-        decision ['A-01', 'D-24']
+        decision ['A-01', 'D-24', 'D-28']
       }
       link ../../plataforma.md 'Plataforma AWS académica'
     }
