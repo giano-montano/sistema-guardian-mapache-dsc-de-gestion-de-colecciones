@@ -1,6 +1,6 @@
 # Evaluación de viabilidad y riesgos de la arquitectura gratuita
 
-**Estado:** propuesta técnica, pendiente de validación (D-26).
+**Estado:** propuesta técnica, pendiente de validación (G-01).
 
 Este documento evalúa si conviene operar el sistema en la arquitectura gratuita, qué riesgos tiene y qué condiciones harían falta para adoptarla. No repite el diseño: lo enlaza. Los resultados de una validación, si se hace, van en un documento aparte, para no mezclar hipótesis con hechos.
 
@@ -85,7 +85,7 @@ Los riesgos vienen de la tabla 6.6 del informe y del Anexo C.2, reducidos a lo q
 
 ## 7. Propuesta de validación y condiciones de adopción
 
-Se propone validar en dos etapas. **Es solo una propuesta:** el equipo no se compromete a ejecutarla durante el curso (D-26).
+Se propone validar en dos etapas. **Es solo una propuesta:** el equipo no se compromete a ejecutarla durante el curso (G-01).
 
 **Etapa 1: prueba técnica.**
 - Quién y cómo: el equipo, en cuentas propias y con datos sintéticos.

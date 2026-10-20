@@ -1,7 +1,7 @@
 # Transición de la AWS académica a la gratuita
 
 Esta guía dice qué hay que cambiar para que el código construido y probado en la AWS académica corra en la arquitectura gratuita. Sirve en dos casos:
-- **Llevar el sistema al museo,** para el piloto o para producción (D-26, [`evaluacion-viabilidad.md`](evaluacion-viabilidad.md)), con el código del prototipo.
+- **Llevar el sistema al museo,** para el piloto o para producción (G-01, [`evaluacion-viabilidad.md`](evaluacion-viabilidad.md)), con el código del prototipo.
 - **Abrir una rama para probar la gratuita** con el código del producto. La sección 7 dice cómo.
 
 El diseño lógico es el mismo en las dos (D-18) y el código es uno solo (D-24). Por eso la transición **no reabre decisiones**: cambia la entrada, la configuración, dos adaptadores y la infraestructura. Si algo de la transición obliga a cambiar la lógica de negocio, se reabre D-24 con el arquitecto.
@@ -9,7 +9,7 @@ El diseño lógico es el mismo en las dos (D-18) y el código es uno solo (D-24)
 Fuentes:
 - la gratuita: [`informe-laboratorio.md`](informe-laboratorio.md), tabla 6.4, y el [`runbook.md`](runbook.md);
 - la AWS académica: [`../aws-academico/plataforma.md`](../aws-academico/plataforma.md), secciones 3 a 5;
-- las decisiones: [`../decisiones.md`](../decisiones.md);
+- las decisiones: las generales en [`../decisiones.md`](../decisiones.md), las de la gratuita en [`decisiones.md`](decisiones.md) y las de la AWS académica en [`../aws-academico/decisiones.md`](../aws-academico/decisiones.md);
 - el código de las dos entradas: `api/src/vercel.ts` en `lab@3fa1058` y `api/src/lambda.ts` en `lab-aws-academico`.
 
 ## 1. Lo que no cambia
@@ -21,7 +21,7 @@ Fuentes:
   - la importación en bloques con lease y retoma al consultar;
   - la exportación en streaming;
   - los permisos y la visibilidad en el SQL.
-- Workers AI y Groq (D-02, D-25).
+- Workers AI y Groq (D-02, A-06).
 - **El modelo C4.** El de `gratuita/c4` ya describe el destino. La transición solo hace que el código y la infraestructura coincidan con él.
 
 ## 2. Mapa del cambio
@@ -141,7 +141,7 @@ Todo entra por variables de entorno. `config.ts` lee `process.env` en cualquier 
 
 ### 4.5 Respaldo: de los backups de RDS a GitHub Actions
 
-| | AWS académica (D-22) | Gratuita (D-14) |
+| | AWS académica (A-04) | Gratuita (D-14) |
 |---|---|---|
 | BD | Backups automáticos, retención de 7 días y recuperación a un punto en el tiempo | `pg_dump -Fc` diario por la conexión directa hacia el bucket de respaldos. Se retienen 7 diarios y 28 días los semanales, por el ciclo de vida |
 | Archivos | Versionado de S3 | Versionado de B2, con 90 días para deshacer |

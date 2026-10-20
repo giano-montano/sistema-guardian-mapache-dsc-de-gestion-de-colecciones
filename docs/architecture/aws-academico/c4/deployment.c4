@@ -1,5 +1,5 @@
-// Despliegue del prototipo en AWS Academy Learner Lab (D-18 a D-23): un proveedor, una región y un nodo
-// por servicio gestionado. Los proveedores de IA son externos (D-25).
+// Despliegue del prototipo en AWS Academy Learner Lab (D-18 y A-01 a A-05): un proveedor, una región y un nodo
+// por servicio gestionado. Los proveedores de IA son externos (A-06).
 deployment {
 
   cliente navegador 'Navegador' {
@@ -10,7 +10,7 @@ deployment {
   proveedor aws 'AWS Academy Learner Lab' {
     description 'Cuenta educativa con sesiones de 4 h. No se pueden crear roles: todo usa LabRole. Se levanta con Terraform'
     metadata {
-      decision ['D-18', 'D-23']
+      decision ['D-18', 'A-05']
     }
     link ../plataforma.md 'Plataforma AWS académica'
 
@@ -19,7 +19,7 @@ deployment {
       servicio lambda 'AWS Lambda' {
         description 'Función de Node 22 con Function URL y respuesta en streaming, fuera de la VPC. Sirve la SPA en / y la API en /api/*, en el mismo origen. Lee sus secretos de SSM al arrancar'
         metadata {
-          decision 'D-19'
+          decision 'A-01'
         }
         api = instanceOf sistema.api
       }
@@ -27,7 +27,7 @@ deployment {
       servicio rds 'Amazon RDS for PostgreSQL' {
         description 'Instancia Single-AZ con acceso público y TLS obligatorio. Backups automáticos con recuperación a un punto en el tiempo'
         metadata {
-          decision ['D-20', 'D-22']
+          decision ['A-02', 'A-04']
         }
         instanceOf sistema.bd
       }
@@ -35,7 +35,7 @@ deployment {
       servicio s3 'Amazon S3' {
         description 'Bucket privado y versionado, con ciclo de vida para los Excel subidos y las versiones anteriores'
         metadata {
-          decision ['D-21', 'D-22']
+          decision ['A-03', 'A-04']
         }
         instanceOf sistema.medios
       }
@@ -45,7 +45,7 @@ deployment {
   proveedor cloudflare 'Cloudflare' {
     description 'Solo Workers AI, para los embeddings (fuera del núcleo)'
     metadata {
-      decision ['D-02', 'D-25']
+      decision ['D-02', 'A-06']
     }
     instanceOf workers-ai
   }

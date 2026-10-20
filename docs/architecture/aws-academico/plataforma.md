@@ -1,8 +1,8 @@
 # Arquitectura AWS académica: plataforma, restricciones y evidencia
 
-Es la arquitectura paralela para el **prototipo del curso**, que corre en una cuenta de **AWS Academy Learner Lab**. Existe para cumplir el fin académico del curso y no tiene que vivir para siempre. El destino propuesto para el museo sigue siendo la arquitectura gratuita, candidata a producción y sujeta a un piloto ([`../gratuita/evaluacion-viabilidad.md`](../gratuita/evaluacion-viabilidad.md), D-26), y por eso las dos comparten un solo código (D-24).
+Es la arquitectura paralela para el **prototipo del curso**, que corre en una cuenta de **AWS Academy Learner Lab**. Existe para cumplir el fin académico del curso y no tiene que vivir para siempre. El destino propuesto para el museo sigue siendo la arquitectura gratuita, candidata a producción y sujeta a un piloto ([`../gratuita/evaluacion-viabilidad.md`](../gratuita/evaluacion-viabilidad.md), G-01), y por eso las dos comparten un solo código (D-24).
 
-Las decisiones están en [`../decisiones.md`](../decisiones.md), de D-18 a D-25. Este documento guarda las restricciones y la evidencia que las justifican. Su modelo C4 está en [`c4/`](c4/), proyecto LikeC4 `aws-academico`.
+Sus decisiones de plataforma (A-01 a A-06) están en [`decisiones.md`](decisiones.md), y las que valen para las dos arquitecturas (entre ellas D-18, que crea esta), en [`../decisiones.md`](../decisiones.md). Este documento guarda las restricciones y la evidencia que las justifican. Su modelo C4 está en [`c4/`](c4/), proyecto LikeC4 `aws-academico`.
 
 **Todo lo de la sección 6 se midió**, el 2026-10-19, con el mismo método, el mismo código y el mismo dataset sintético que el lab. El prototipo completo se levantó en el Learner Lab con Terraform. El código, la infraestructura y los datos crudos están en la rama `lab-aws-academico`, que sale de `lab@3fa1058`:
 - el informe: `results/RESULTS-aws-academico.md`;
@@ -12,11 +12,11 @@ Las decisiones están en [`../decisiones.md`](../decisiones.md), de D-18 a D-25.
 
 | Común a las dos arquitecturas (no se toca) | Propio de la AWS académica |
 |---|---|
-| Contexto: personas, sistema, Workers AI y Groq | El runtime: Lambda con Function URL, no Vercel (D-19) |
-| Componentes de la API (D-16) y auditoría (D-17) | La BD: RDS for PostgreSQL `db.t4g.small`, no Neon (D-20) |
-| Stack lógico: TypeScript, Node 22, Hono, BetterAuth, PostgreSQL 18 con pgvector, React con Vite (D-15) | Los objetos: S3, no B2, y la lectura de fotos por URL prefirmada, sin Worker (D-21) |
-| Importación por bloques con lease y retoma; exportación en streaming; subida prefirmada; permisos y visibilidad en el SQL | El respaldo: backups automáticos de RDS más el versionado de S3, sin GitHub Actions (D-22) |
-| SPA y API en el mismo origen, con cookie de primera parte | Infraestructura como código con Terraform (D-23) |
+| Contexto: personas, sistema, Workers AI y Groq | El runtime: Lambda con Function URL, no Vercel (A-01) |
+| Componentes de la API (D-16) y auditoría (D-17) | La BD: RDS for PostgreSQL `db.t4g.small`, no Neon (A-02) |
+| Stack lógico: TypeScript, Node 22, Hono, BetterAuth, PostgreSQL 18 con pgvector, React con Vite (D-15) | Los objetos: S3, no B2, y la lectura de fotos por URL prefirmada, sin Worker (A-03) |
+| Importación por bloques con lease y retoma; exportación en streaming; subida prefirmada; permisos y visibilidad en el SQL | El respaldo: backups automáticos de RDS más el versionado de S3, sin GitHub Actions (A-04) |
+| SPA y API en el mismo origen, con cookie de primera parte | Infraestructura como código con Terraform (A-05) |
 
 ## 2. El Learner Lab, verificado
 
@@ -52,14 +52,14 @@ La fuente pública es el documento *AWS Academy Learner Lab – Foundation Servi
 | Pieza | Gratuita | AWS académica | Por qué cambia o se mantiene |
 |---|---|---|---|
 | SPA | Estáticos en Vercel, mismo proyecto que la API (D-13) | Estáticos dentro del paquete de la Lambda, que la API sirve en `/` desde memoria y con gzip | Sin CloudFront no hay CDN delante de S3. Servirlos desde la Lambda mantiene un solo origen y la cookie de primera parte |
-| API | Vercel Functions (Fluid) | Lambda con Function URL y streaming, 1 769 MB (1 vCPU), arm64 (D-19) | Vercel Functions también es serverless: se conservan las mismas reglas de código |
-| BD | Neon Free | RDS for PostgreSQL 18.6, **`db.t4g.small`** (2 GB), acceso público con TLS obligatorio (D-20) | La Lambda no tiene IP fija, y la Function URL no hace streaming dentro de una VPC. `micro` no alcanza (sección 6) |
-| Objetos | B2, privado y versionado | S3, privado (Block Public Access), versionado y cifrado (D-21) | La misma API S3 y la misma firma SigV4 |
-| Lectura de fotos | El Worker de Cloudflare valida un token | URL prefirmada de lectura, de corta vida, que emite la API (D-21) | El Worker existía por el egress gratis de B2 hacia Cloudflare y por la CPU de Vercel. En AWS, la firma de S3 hace lo mismo que el token |
-| Respaldo | GitHub Actions con `pg_dump` hacia B2 | Backups automáticos de RDS con recuperación a un punto en el tiempo, más el versionado de S3 (D-22) | El servicio gestionado lo trae sin una pieza más |
+| API | Vercel Functions (Fluid) | Lambda con Function URL y streaming, 1 769 MB (1 vCPU), arm64 (A-01) | Vercel Functions también es serverless: se conservan las mismas reglas de código |
+| BD | Neon Free | RDS for PostgreSQL 18.6, **`db.t4g.small`** (2 GB), acceso público con TLS obligatorio (A-02) | La Lambda no tiene IP fija, y la Function URL no hace streaming dentro de una VPC. `micro` no alcanza (sección 6) |
+| Objetos | B2, privado y versionado | S3, privado (Block Public Access), versionado y cifrado (A-03) | La misma API S3 y la misma firma SigV4 |
+| Lectura de fotos | El Worker de Cloudflare valida un token | URL prefirmada de lectura, de corta vida, que emite la API (A-03) | El Worker existía por el egress gratis de B2 hacia Cloudflare y por la CPU de Vercel. En AWS, la firma de S3 hace lo mismo que el token |
+| Respaldo | GitHub Actions con `pg_dump` hacia B2 | Backups automáticos de RDS con recuperación a un punto en el tiempo, más el versionado de S3 (A-04) | El servicio gestionado lo trae sin una pieza más |
 | Secretos | Variables del proyecto en cada proveedor | SSM Parameter Store (`SecureString`), leídos por la Lambda al iniciar | Ni en el código, ni en Terraform, ni en las variables de la función |
-| Embeddings y LLM | Workers AI y Groq | Los mismos (D-25) | Bedrock está denegado |
-| Infraestructura | Scripts por proveedor (`infra/` del lab) | Terraform, más la CLI para crear los dos buckets (D-23) | Levantar y bajar todo con un comando en sesiones de 4 h |
+| Embeddings y LLM | Workers AI y Groq | Los mismos (A-06) | Bedrock está denegado |
+| Infraestructura | Scripts por proveedor (`infra/` del lab) | Terraform, más la CLI para crear los dos buckets (A-05) | Levantar y bajar todo con un comando en sesiones de 4 h |
 
 ## 4. Qué límites desaparecen y cuáles aparecen
 
@@ -111,10 +111,10 @@ Se midió el 2026-10-19 desde Lima (AS265691), con 20 000 piezas sintéticas, La
 | — | SPA en el mismo origen: bundle de 227 KB con gzip | ~135 ms en caliente; `index.html` con `no-cache`, assets con `immutable` | No medido |
 
 **Hallazgos que cambiaron el diseño:**
-1. **La SCP sobre S3 Object Lock.** Los buckets se crean con la CLI y Terraform gestiona su configuración (D-23).
-2. **La invocación abierta 30 s.** Sin `callbackWaitsForEmptyEventLoop = false`, by-code tenía un p95 de 2,5 s y hubo 25 arranques en frío en 426 invocaciones. Con el arreglo: 134 ms y 1 arranque en 444 (D-19).
-3. **`db.t4g.micro` no alcanza.** Durante la importación con 10 usuarios, la memoria libre bajó a ~100 MB, el swap subió a 185 MB y el p95 a ~10 s. Se usa `db.t4g.small` (D-20).
-4. **El adaptador de Hono está obsoleto:** se usa `@hono/aws-lambda` (D-19).
+1. **La SCP sobre S3 Object Lock.** Los buckets se crean con la CLI y Terraform gestiona su configuración (A-05).
+2. **La invocación abierta 30 s.** Sin `callbackWaitsForEmptyEventLoop = false`, by-code tenía un p95 de 2,5 s y hubo 25 arranques en frío en 426 invocaciones. Con el arreglo: 134 ms y 1 arranque en 444 (A-01).
+3. **`db.t4g.micro` no alcanza.** Durante la importación con 10 usuarios, la memoria libre bajó a ~100 MB, el swap subió a 185 MB y el p95 a ~10 s. Se usa `db.t4g.small` (A-02).
+4. **El adaptador de Hono está obsoleto:** se usa `@hono/aws-lambda` (A-01).
 
 ## 7. Costos estimados
 

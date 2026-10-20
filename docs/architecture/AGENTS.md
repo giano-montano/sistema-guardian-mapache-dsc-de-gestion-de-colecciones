@@ -4,20 +4,22 @@ Esta carpeta guarda la arquitectura del sistema. Hay **dos arquitecturas con el 
 
 | Carpeta | Arquitectura | Para qué |
 |---|---|---|
-| [`gratuita/`](gratuita/) | Gratuita: Vercel, Neon, Backblaze B2, Cloudflare y GitHub | **Candidata a producción** en el museo, a costo cero y sin tarjeta, sujeta a un piloto (D-26). Viene del laboratorio, que está congelado |
+| [`gratuita/`](gratuita/) | Gratuita: Vercel, Neon, Backblaze B2, Cloudflare y GitHub | **Candidata a producción** en el museo, a costo cero y sin tarjeta, sujeta a un piloto (G-01). Viene del laboratorio, que está congelado |
 | [`aws-academico/`](aws-academico/) | AWS académica: Lambda, RDS y S3 en AWS Academy Learner Lab | **Prototipo del curso.** Existe para cumplir el fin académico y no tiene que vivir para siempre |
 
 ```
 docs/architecture/
   AGENTS.md              esta guía (CLAUDE.md la importa)
-  decisiones.md          decisiones D-15 en adelante; cada una dice si aplica a ambas, a la gratuita o a la académica
+  decisiones.md          decisiones generales, que valen para las dos (D-xx)
   gratuita/
+    decisiones.md        decisiones propias de la gratuita (G-xx)
     c4/                  modelo LikeC4 de la arquitectura gratuita (proyecto "gratuita")
     informe-laboratorio.md, anexos/   por qué la gratuita es como es (lab congelado; no se editan)
     runbook.md           operación y aprovisionamiento (borrador)
     transicion-desde-aws.md   qué cambia al llevar el código de la AWS académica a la gratuita
-    evaluacion-viabilidad.md  viabilidad, riesgos, costos operativos y condiciones de adopción (D-26)
+    evaluacion-viabilidad.md  viabilidad, riesgos, costos operativos y condiciones de adopción (G-01)
   aws-academico/
+    decisiones.md        decisiones propias de la AWS académica (A-xx)
     c4/                  modelo LikeC4 del prototipo en AWS (proyecto "aws-academico")
     plataforma.md        Learner Lab verificado, mapeo, límites, evidencia medida y costos
 ```
@@ -30,8 +32,9 @@ El modelo **dibuja** decisiones; no las toma.
 
 | Qué | Dónde manda |
 |---|---|
-| Decisiones del producto (D-15 en adelante), con la arquitectura a la que aplican | [`decisiones.md`](decisiones.md) |
-| Decisiones del lab (D-01 a D-14: stack y proveedores de la gratuita), congeladas | [`DECISIONS.md` en `lab@3fa1058`](https://github.com/giano-montano/sistema-guardian-mapache-dsc-de-gestion-de-colecciones/blob/3fa1058/DECISIONS.md) |
+| Decisiones que valen para las dos arquitecturas (D-xx) | [`decisiones.md`](decisiones.md) |
+| Decisiones propias de cada arquitectura | [`gratuita/decisiones.md`](gratuita/decisiones.md) (G-xx) y [`aws-academico/decisiones.md`](aws-academico/decisiones.md) (A-xx) |
+| Decisiones del lab (D-01 a D-14), congeladas. Las que valen para las dos las indexa el archivo general; las de la gratuita, el suyo | [`DECISIONS.md` en `lab@3fa1058`](https://github.com/giano-montano/sistema-guardian-mapache-dsc-de-gestion-de-colecciones/blob/3fa1058/DECISIONS.md) |
 | Por qué cada contenedor y cada proveedor de la gratuita | [`gratuita/informe-laboratorio.md`](gratuita/informe-laboratorio.md), secciones 4 y 5 |
 | Restricciones del Learner Lab, mapeo y evidencia de AWS | [`aws-academico/plataforma.md`](aws-academico/plataforma.md) |
 | Requisitos (RF, RNF) | La ERS y el catálogo del grupo |
@@ -140,7 +143,7 @@ La BD y los buckets son **contenedores del sistema**, aunque sean servicios gest
   - **metadatos** para la trazabilidad:
     - `requisitos`, con los RF y RNF que cubre;
     - `codigo`, con la carpeta que lo implementa;
-    - `decision`, con la D-xx que lo fija, si hay una;
+    - `decision`, con el ID que lo fija (D-xx, G-xx o A-xx), si hay uno;
     - `casos-de-uso`, solo en las personas: los CU de la ERS en los que el actor es principal (ERS 2.3).
 - **Las relaciones** van del que inicia hacia el que responde. El título es un verbo en presente: "lee y escribe piezas".
 - **Entre archivos**, toda referencia usa la ruta completa: `sistema.api`, no `api`. Dentro de un mismo bloque se puede usar el nombre corto.
@@ -163,7 +166,7 @@ model {
       metadata {
         requisitos ['RNF-04', 'RNF-08']
         codigo 'api/src'
-        decision 'D-19'
+        decision 'A-01'
       }
       link ../../plataforma.md 'Plataforma AWS académica'
     }

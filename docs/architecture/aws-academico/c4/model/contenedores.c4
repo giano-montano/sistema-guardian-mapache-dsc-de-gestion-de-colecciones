@@ -1,5 +1,5 @@
-// Nivel 2: contenedores del prototipo en AWS (D-18 a D-22). Sin Worker de medios (D-21) ni tarea de
-// respaldo (D-22): S3 valida la firma de cada lectura y RDS trae los backups.
+// Nivel 2: contenedores del prototipo en AWS (D-18 y A-01 a A-04). Sin Worker de medios (A-03) ni tarea de
+// respaldo (A-04): S3 valida la firma de cada lectura y RDS trae los backups.
 // La BD y el bucket son contenedores porque guardan nuestros datos; el servicio se ve en el despliegue.
 model {
 
@@ -11,7 +11,7 @@ model {
       metadata {
         requisitos ['RNF-01', 'RNF-02', 'RNF-03', 'RF-50']
         codigo 'web/src'
-        decision ['D-13', 'D-15', 'D-19']
+        decision ['D-13', 'D-15', 'A-01']
       }
     }
 
@@ -21,7 +21,7 @@ model {
       metadata {
         requisitos ['RNF-04', 'RNF-05', 'RNF-08', 'RNF-09', 'RNF-15', 'RNF-16', 'RNF-19']
         codigo 'api/src'
-        decision ['D-19', 'D-24']
+        decision ['A-01', 'D-24']
       }
       link ../../plataforma.md 'Plataforma AWS académica'
     }
@@ -32,7 +32,7 @@ model {
       metadata {
         requisitos ['RNF-10', 'RNF-11', 'RNF-12', 'RNF-14']
         codigo 'api/migrations'
-        decision ['D-04', 'D-20', 'D-22']
+        decision ['D-04', 'A-02', 'A-04']
       }
     }
 
@@ -41,7 +41,7 @@ model {
       description 'Fotos, miniaturas y documentos de las piezas, y los Excel subidos para importar (se borran a los 7 días)'
       metadata {
         requisitos ['RF-10', 'RF-11', 'RF-28', 'RNF-12', 'RNF-14']
-        decision ['D-21', 'D-22']
+        decision ['A-03', 'A-04']
       }
     }
 

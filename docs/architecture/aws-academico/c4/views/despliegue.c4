@@ -6,7 +6,7 @@ views {
 
   deployment view despliegue {
     title 'Despliegue'
-    description 'Prototipo en el Learner Lab: Lambda, RDS y S3 en us-east-1. La IA sigue en Workers AI y Groq (D-25)'
+    description 'Prototipo en el Learner Lab: Lambda, RDS y S3 en us-east-1. La IA sigue en Workers AI y Groq (A-06)'
     include
       navegador, navegador.**,
       aws, aws.us-east-1, aws.us-east-1.lambda, aws.us-east-1.rds, aws.us-east-1.s3, aws.**,

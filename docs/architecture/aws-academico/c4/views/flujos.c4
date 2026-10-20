@@ -56,7 +56,7 @@ views {
 
   dynamic view fotos-por-url-prefirmada {
     title 'Fotos: subida y lectura con URL prefirmada'
-    description 'El bucket es privado y no hay Worker: la API autoriza la pieza y firma una URL de corta vida para cada objeto, y S3 valida la firma (RF-10, RNF-08, RNF-12, RNF-13, D-21)'
+    description 'El bucket es privado y no hay Worker: la API autoriza la pieza y firma una URL de corta vida para cada objeto, y S3 valida la firma (RF-10, RNF-08, RNF-12, RNF-13, A-03)'
     link ../../plataforma.md#3-mapeo-pieza-por-pieza 'Plataforma AWS académica, 3'
     variant sequence
 

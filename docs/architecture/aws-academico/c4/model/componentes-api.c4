@@ -69,7 +69,7 @@ model {
       metadata {
         requisitos ['RF-10', 'RF-11', 'RNF-12', 'RNF-13']
         codigo 'api/src/adjuntos'
-        decision ['D-21', 'D-24']
+        decision ['A-03', 'D-24']
       }
       link ../../plataforma.md 'Plataforma AWS académica'
     }
