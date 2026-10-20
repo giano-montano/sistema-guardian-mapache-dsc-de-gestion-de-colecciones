@@ -2,17 +2,31 @@
 
 Registro de las decisiones del diseño del producto, desde el 2026-10-19.
 
-Las decisiones del laboratorio ya están cerradas y no se reabren aquí: D-01 a D-14 (stack, proveedores, región, frontend, respaldo) y P-01 a P-07 (preguntas al arquitecto y a la institución). Están en [`DECISIONS.md` de `lab@3fa1058`](https://github.com/giano-montano/sistema-guardian-mapache-dsc-de-gestion-de-colecciones/blob/3fa1058/DECISIONS.md), y su resumen, en la sección 6 de [`informe-laboratorio.md`](informe-laboratorio.md). Si una decisión nueva obliga a reabrir alguna, se anota aquí con la evidencia y la decide el arquitecto.
+Hay dos arquitecturas con un mismo diseño lógico:
+- la **gratuita**, que es el destino de producción del museo ([`gratuita/`](gratuita/));
+- la de **AWS**, para el prototipo del curso en el Learner Lab ([`aws/plataforma-aws.md`](aws/plataforma-aws.md)).
 
-La numeración sigue la del lab: **la próxima es D-15**.
+Cada decisión dice a cuál aplica. Las que no dependen de la plataforma aplican a **ambas**.
+
+Las decisiones del laboratorio ya están cerradas y no se reabren aquí: D-01 a D-14 (stack, proveedores, región, frontend, respaldo) y P-01 a P-07 (preguntas al arquitecto y a la institución). Están en [`DECISIONS.md` de `lab@3fa1058`](https://github.com/giano-montano/sistema-guardian-mapache-dsc-de-gestion-de-colecciones/blob/3fa1058/DECISIONS.md), y su resumen, en la sección 6 de [`gratuita/informe-laboratorio.md`](gratuita/informe-laboratorio.md). Todas son de la arquitectura gratuita. Si una decisión nueva obliga a reabrir alguna, se anota aquí con la evidencia y la decide el arquitecto.
+
+La numeración sigue la del lab: **la próxima es D-26**.
 
 ## Índice
 
-| ID | Tema | Estado |
-|---|---|---|
-| [D-15](#d-15-framework-de-la-spa-react-con-vite-cerrada-2026-10-19) | Framework de la SPA | Cerrada |
-| [D-16](#d-16-componentes-de-la-api-por-responsabilidad-cerrada-2026-10-19) | Componentes de la API | Cerrada |
-| [D-17](#d-17-auditoría-escrita-por-la-aplicación-cerrada-2026-10-19) | Auditoría de cambios | Cerrada |
+| ID | Tema | Aplica a | Estado |
+|---|---|---|---|
+| [D-15](#d-15-framework-de-la-spa-react-con-vite-cerrada-2026-10-19) | Framework de la SPA | Ambas | Cerrada |
+| [D-16](#d-16-componentes-de-la-api-por-responsabilidad-cerrada-2026-10-19) | Componentes de la API | Ambas | Cerrada |
+| [D-17](#d-17-auditoría-escrita-por-la-aplicación-cerrada-2026-10-19) | Auditoría de cambios | Ambas | Cerrada |
+| [D-18](#d-18-arquitectura-paralela-en-aws-para-el-prototipo-cerrada-2026-10-19) | Arquitectura paralela en AWS | AWS | Cerrada |
+| [D-19](#d-19-runtime-en-aws-lambda-con-function-url-cerrada-2026-10-19) | Runtime de la API y de la SPA | AWS | Cerrada |
+| [D-20](#d-20-base-de-datos-en-aws-rds-for-postgresql-pública-con-tls-cerrada-2026-10-19) | Base de datos y su red | AWS | Cerrada |
+| [D-21](#d-21-objetos-en-aws-s3-privado-y-fotos-por-url-prefirmada-cerrada-2026-10-19) | Objetos y lectura de fotos | AWS | Cerrada |
+| [D-22](#d-22-respaldo-en-aws-backups-de-rds-y-versionado-de-s3-cerrada-2026-10-19) | Respaldo | AWS | Cerrada |
+| [D-23](#d-23-infraestructura-como-código-en-aws-terraform-cerrada-2026-10-19) | Infraestructura como código | AWS | Cerrada |
+| [D-24](#d-24-un-solo-código-con-una-entrada-por-plataforma-cerrada-2026-10-19) | Un código para las dos arquitecturas | Ambas | Cerrada |
+| [D-25](#d-25-ia-en-aws-los-mismos-proveedores-externos-cerrada-2026-10-19) | Embeddings y LLM | AWS | Cerrada |
 
 ## Formato
 
@@ -21,6 +35,7 @@ Cada decisión lleva su propia sección:
 ```markdown
 ### D-xx: Título (estado, fecha)
 
+- **Aplica a:** ambas, gratuita o AWS.
 - **Contexto:** qué la obliga y qué requisitos toca (RF/RNF).
 - **Decisión:** lo elegido, en una o dos líneas.
 - **Alternativas:** lo descartado y por qué.
@@ -34,6 +49,7 @@ Estados: *propuesta*, *cerrada* (con el visto bueno del arquitecto), *reemplazad
 
 ### D-15: Framework de la SPA: React con Vite (cerrada, 2026-10-19)
 
+- **Aplica a:** ambas. En AWS, el `dist/` va dentro del paquete de la Lambda (D-19).
 - **Contexto:** D-13 fija que la SPA es estática y va en el mismo proyecto y origen que la API, sin un proceso propio. Faltaba elegir con qué se construye. Toca RNF-01, RNF-02 y RNF-03.
 - **Decisión:** React con Vite y TypeScript, compilado a estáticos (`dist/`) que se copian a `.vercel/output/static` en el mismo empaquetado de la API.
 - **Alternativas:** Next.js con `output: 'export'`. Se descarta por tres motivos:
@@ -45,6 +61,7 @@ Estados: *propuesta*, *cerrada* (con el visto bueno del arquitecto), *reemplazad
 
 ### D-16: Componentes de la API por responsabilidad (cerrada, 2026-10-19)
 
+- **Aplica a:** ambas.
 - **Contexto:** el nivel 3 del C4 divide la API en módulos. La ERS agrupa los RF en siete módulos (M1 a M7), pero varios mecanismos que impone la infraestructura los cortan: los tokens y las URL prefirmadas de medios (informe 5.5), la importación con lease y retoma (5.3), la exportación en streaming (5.4) y la IA desacoplada que pide RNF-16.
 - **Decisión:** 12 componentes, cada uno una carpeta de `api/src/` con sus rutas, su lógica y su SQL:
   - `http`: monta las rutas, valida la sesión y arma la política del usuario;
@@ -58,8 +75,145 @@ Estados: *propuesta*, *cerrada* (con el visto bueno del arquitecto), *reemplazad
 
 ### D-17: Auditoría escrita por la aplicación (cerrada, 2026-10-19)
 
+- **Aplica a:** ambas.
 - **Contexto:** RNF-11 pide registrar, en cada operación crítica, usuario, fecha y hora, registro, operación, valor anterior y valor nuevo, sin que los usuarios funcionales puedan editarlo. RNF-10 pide que toda edición o carga sea trazable.
 - **Decisión:** cada componente que escribe llama a `auditoria` dentro de su misma transacción, como en el lab. La importación agrupa sus registros por lote (`batch_id`).
 - **Alternativas:** triggers por sentencia con tablas de transición en la BD. Capturan todo cambio sin depender de que el código se acuerde, pero ponen lógica en la BD (con funciones de esquema calificado para no romper `pg_restore`, informe 5.2) y suman filas en cada carga, sin medir. Decidió el arquitecto.
 - **Consecuencias:** seis flechas hacia `auditoria` en el C4 (acceso, configuración, vocabularios, piezas, adjuntos e importación). **Riesgo que hay que cubrir en el código:** una ruta nueva que escriba sin auditar incumple RNF-11 en silencio. Conviene una prueba que recorra las operaciones de escritura y verifique que cada una deja su registro. En el lab, `audit_log` ocupó 41 MB con la carga inicial, de 1 GB de Neon (informe 5.2).
 - **Se reabre si:** aparece un cambio sin auditar en las pruebas o en producción, o si `audit_log` amenaza la cuota de 1 GB de Neon.
+
+### D-18: Arquitectura paralela en AWS para el prototipo (cerrada, 2026-10-19)
+
+- **Aplica a:** AWS.
+- **Contexto:** el curso pide un prototipo desplegado y entrega cuentas de AWS Academy Learner Lab. El prototipo no tiene que vivir para siempre. El destino de producción sigue siendo la arquitectura gratuita, que está diseñada para costo cero. Las restricciones del lab se verificaron el 2026-10-19 ([`aws/plataforma-aws.md`](aws/plataforma-aws.md), sección 2).
+- **Decisión:** una segunda arquitectura, solo para el prototipo, en `us-east-1`. Mantiene todo lo lógico (contexto, componentes, flujos, stack) y cambia solo la plataforma: el runtime, la BD, los objetos, el respaldo y la infraestructura. En el modelo C4 es **un solo proyecto**: lo común va sin tag, lo exclusivo de cada arquitectura lleva `#gratuita` o `#aws`, y cada una tiene sus propias vistas de contenedores, flujos de fotos y despliegue.
+- **Alternativas:**
+  - **`us-west-2`:** también se permite, pero `us-east-1` es la misma región que la gratuita (D-06) y la que tiene el par de claves `vockey`.
+  - **Dos proyectos LikeC4:** duplicarían el contexto, los 12 componentes y el flujo de importación, que son iguales en las dos.
+- **Consecuencias:**
+  - la documentación se separa en `gratuita/` (lab congelado) y `aws/`;
+  - las vistas propias de cada arquitectura terminan en `-gratuita` o `-aws`, y las comunes no llevan sufijo;
+  - los recursos del proyecto llevan el prefijo `matp-`, porque la cuenta del lab tiene recursos de otro curso (INF384) y el crédito es compartido.
+- **Se reabre si:** el curso exige que el prototipo sea la arquitectura de producción, o si el museo termina desplegando en AWS.
+
+### D-19: Runtime en AWS: Lambda con Function URL (cerrada, 2026-10-19)
+
+- **Aplica a:** AWS.
+- **Contexto:** la API y la SPA deben compartir el origen, para que la cookie de sesión sea de primera parte (D-13), y el tráfico va por HTTPS (RNF-07). Sin dominio propio, no hay certificado de ACM. El destino de producción es serverless (Vercel), así que el código ya sigue esas reglas (informe, tabla 6.4). Toca RNF-04, RNF-05 y RNF-07.
+- **Decisión:** una función Lambda (Node 22, arm64) con **Function URL** en modo `RESPONSE_STREAM` y `AuthType NONE`, porque la autenticación es de BetterAuth. Sirve la API en `/api/*` y los estáticos de la SPA en `/`, con el rol `LabRole`. **Decidió el arquitecto**, entre esta opción y EC2.
+- **Alternativas:**
+  - **EC2 con Caddy y certificado por IP de Let's Encrypt** (6 días; disponible desde el 2026-01-15). Es un servidor como un VPS y deja la BD privada sin NAT. Pero:
+    - no hace cumplir las reglas de serverless: el código que funciona en el EC2 puede fallar en Vercel;
+    - hay que operar el SO y el proxy;
+    - la URL es una IP;
+    - *End Lab* lo detiene.
+  - **ECS Fargate, Elastic Beanstalk o EC2 detrás de un ALB:** el ALB necesita un certificado de ACM para servir HTTPS, y eso pide un dominio. Además, el ALB cobra aunque esté ocioso.
+  - **API Gateway delante de la Lambda:** corta el request a unos 29 s y la HTTP API no hace streaming. La Function URL llega hasta 900 s y hace streaming.
+  - **S3 con CloudFront para la SPA:** CloudFront está **denegado** en el lab.
+  - **Amplify Hosting con un rewrite hacia la Function URL:** se permite, pero es otra pieza más que desplegar sin ninguna ganancia para 10 usuarios.
+  - **App Runner:** denegado.
+- **Consecuencias:**
+  - **evidencia:** una prueba real respondió 200 en ~0,4 s, y en 0,64 s el primer request; la cookie `Secure` pasó y se recibieron 8 MB en streaming ([`aws/plataforma-aws.md`](aws/plataforma-aws.md), sección 2);
+  - la URL pública necesita los permisos `InvokeFunctionUrl` **e** `InvokeFunction`;
+  - la app gana una entrada para Lambda (D-24), y en el C4 la API se despliega en `aws.us-east-1.lambda`.
+- **Se reabre si:** el lab habilita CloudFront (la SPA podría ir en S3), el proyecto consigue un dominio, o el arranque en frío con BetterAuth incumple RNF-04 (5 s).
+
+### D-20: Base de datos en AWS: RDS for PostgreSQL pública con TLS (cerrada, 2026-10-19)
+
+- **Aplica a:** AWS.
+- **Contexto:** la Lambda va fuera de la VPC por dos razones: no tiene IP fija, y la Function URL no hace streaming dentro de una VPC ([AWS](https://docs.aws.amazon.com/lambda/latest/dg/configuration-response-streaming.html)). Además, necesita salir a internet para llegar a Workers AI y a Groq. Toca RNF-07, RNF-12 y RNF-14.
+- **Decisión:** RDS for PostgreSQL **18** en `db.t4g.micro`, Single-AZ, con disco gp2 y **acceso público**. El TLS es obligatorio (`rds.force_ssl`) y el cliente se conecta con `verify-full` y el CA de RDS. La contraseña es fuerte y vive en SSM. El security group abre el 5432, porque la Lambda no tiene IP fija. Es la misma exposición que tiene Neon en la arquitectura gratuita. **Decidió el arquitecto.**
+- **Alternativas:**
+  - **Lambda en la VPC, con la RDS privada y sin NAT:** no sube el costo, pero se pierde la IA externa y el streaming de la Function URL, y las migraciones necesitan un bastión.
+  - **Lambda en la VPC con NAT Gateway:** ~33 USD/mes, una parte grande del crédito del lab, y tampoco hace streaming por la Function URL.
+  - **Aurora Serverless v2 con pausa automática:** se parece a Neon, pero reanudar tarda del orden de segundos, y eso complica RNF-04. Además cuesta más por hora activa.
+  - **PostgreSQL dentro de un EC2:** se cae con D-19.
+- **Consecuencias:**
+  - pgvector 0.8.1, según el anuncio de AWS: hay que verificarlo con `CREATE EXTENSION vector` al crear la instancia;
+  - la IPv4 pública cuesta ~3,6 USD/mes;
+  - *End Lab* no detiene la RDS, así que hay que detenerla a mano fuera de las demos, y AWS la vuelve a arrancar a los 7 días;
+  - en el C4, la BD se despliega en `aws.us-east-1.rds`.
+- **Se reabre si:** el curso exige una red privada para la BD, o aparece un acceso no autorizado en los logs de RDS.
+
+### D-21: Objetos en AWS: S3 privado y fotos por URL prefirmada (cerrada, 2026-10-19)
+
+- **Aplica a:** AWS.
+- **Contexto:** RF-50 y RNF-12 piden que las imágenes nunca sean públicas. En la arquitectura gratuita las sirve un Worker de Cloudflare, que existe por el egress gratis de B2 hacia Cloudflare y por los límites de CPU y de cuerpo de Vercel (informe 5.5). En AWS no hay CloudFront para firmar las lecturas en el borde. Toca RF-10, RF-11, RNF-08, RNF-12 y RNF-13.
+- **Decisión:** un bucket S3 `matp-medios`, con Block Public Access, versionado, cifrado SSE-S3 y estas reglas de ciclo de vida: el prefijo `imports/` se borra a los 7 días, y las versiones no actuales, a los 90.
+  - **Subida:** igual que en la gratuita, con URL prefirmada de PUT que firma el tipo y el tamaño.
+  - **Lectura:** la API autoriza la pieza y devuelve una **URL prefirmada de GET de corta vida** por objeto. **El Worker de medios no existe en AWS.**
+- **Alternativas:**
+  - **CloudFront con URLs o cookies firmadas:** denegado.
+  - **Mantener el Worker de Cloudflare contra S3:** pagaría el egress de S3 y sumaría otro proveedor sin ganar nada.
+  - **Que la API haga de proxy de las fotos:** gasta tiempo de Lambda y choca con el límite de 6 MB de las respuestas sin streaming.
+- **Consecuencias:**
+  - la firma SigV4 de S3 cumple el papel del token: fija la clave, la vigencia y el método;
+  - el bucket lleva una regla de CORS para el origen de la Function URL;
+  - en el C4, `sistema.worker` lleva `#gratuita`, aparece la relación SPA → bucket «lee fotos con URL prefirmada» con `#aws`, y hay una vista `fotos-por-url-prefirmada-aws`;
+  - el componente `adjuntos` emite un token o una URL según la arquitectura (D-24).
+- **Se reabre si:** el lab habilita CloudFront, o el volumen de lecturas hace que importe el egress.
+
+### D-22: Respaldo en AWS: backups de RDS y versionado de S3 (cerrada, 2026-10-19)
+
+- **Aplica a:** AWS.
+- **Contexto:** RNF-14 pide respaldar la BD y los archivos, y documentar una restauración. En la gratuita, un workflow de GitHub Actions corre `pg_dump` hacia B2, porque ningún runtime gratuito tiene cron (informe 5.7).
+- **Decisión:**
+  - **BD:** los **backups automáticos de RDS**, con retención de 7 días y recuperación a un punto en el tiempo, más un snapshot manual antes de cada demo o entrega.
+  - **Archivos:** el versionado de S3 (D-21).
+  - **Restauración:** `restore-db-instance-to-point-in-time` en una instancia nueva, y verificar conteos, FTS y columnas generadas.
+- **Alternativas:** mantener `pg_dump` con un trabajo programado hacia un bucket de respaldos. Da un archivo portátil, pero suma una pieza que RDS ya cubre. En AWS no hay contenedor de tarea ni bucket de respaldos.
+- **Consecuencias:**
+  - en el C4, `sistema.respaldo` y `sistema.respaldos` llevan `#gratuita`;
+  - los respaldos quedan en la misma cuenta del lab, y si se pierde la cuenta, se pierden. Para un prototipo es aceptable;
+  - la restauración se documenta antes de la entrega.
+- **Se reabre si:** el curso pide un respaldo fuera de la cuenta, o un volcado portátil para migrar los datos del prototipo a la arquitectura gratuita. En ese caso, `pg_dump` manual o programado.
+
+### D-23: Infraestructura como código en AWS: Terraform (cerrada, 2026-10-19)
+
+- **Aplica a:** AWS.
+- **Contexto:** las sesiones del lab duran 4 h y la demo debe levantarse con poco esfuerzo humano. IAM no deja crear roles, y todo usa `LabRole`.
+- **Decisión:** **Terraform**, con el proveedor `aws`. El estado va en un bucket S3 propio del proyecto, con bloqueo nativo, y las credenciales de la sesión se leen de `~/.aws/credentials`. **Decidió el arquitecto.**
+- **Alternativas:**
+  - **AWS SAM:** es CloudFormation con atajos para Lambda, sin archivo de estado, pero sirve solo para AWS.
+  - **CDK:** su bootstrap crea roles de IAM, y eso está denegado (`iam:CreateRole`).
+  - **CloudFormation a mano:** más verboso para empaquetar la Lambda.
+- **Consecuencias:**
+  - hay que verificar que `aws_lambda_permission` pueda conceder el segundo permiso de la Function URL;
+  - los secretos no pasan por Terraform: un script los carga en SSM;
+  - el CI/CD queda para después, porque las credenciales temporales impiden desplegar desde GitHub con claves fijas ([`aws/plataforma-aws.md`](aws/plataforma-aws.md), sección 7).
+- **Se reabre si:** Terraform no puede expresar algún recurso que el lab exige, o el equipo adopta otra herramienta para la arquitectura gratuita.
+
+### D-24: Un solo código, con una entrada por plataforma (cerrada, 2026-10-19)
+
+- **Aplica a:** ambas.
+- **Contexto:** el destino es la arquitectura gratuita y el prototipo corre en AWS. El lab ya empaquetó la misma app como función de Vercel y como proceso para Render (informe 5.1).
+- **Decisión:** una sola app de Hono con estos puntos de entrada:
+  - `vercel.ts`: función de Vercel;
+  - `lambda.ts`: `streamHandle` de `hono/aws-lambda`;
+  - `node.ts`: proceso de Node, para el desarrollo local y el plan B en Render.
+
+  Las diferencias entran por configuración y por dos adaptadores:
+  - el de **acceso a medios** (token del Worker o URL prefirmada de lectura);
+  - el de **estáticos** (los sirve la plataforma o los sirve Hono).
+
+  S3 y B2 usan la misma API y la misma firma. **Decidió el arquitecto.**
+- **Alternativas:** código solo para AWS. Hay menos que mantener, pero llevar el sistema al museo obligaría a rehacer los medios, el empaquetado y el respaldo.
+- **Consecuencias:**
+  - las reglas de serverless (tabla 6.4 del informe) valen en las dos;
+  - el prototipo en Lambda las hace cumplir antes de llegar a Vercel;
+  - toda prueba de medios corre contra los dos adaptadores.
+- **Se reabre si:** una plataforma obliga a divergir en la lógica de negocio, no solo en la entrada o en los adaptadores.
+
+### D-25: IA en AWS: los mismos proveedores externos (cerrada, 2026-10-19)
+
+- **Aplica a:** AWS.
+- **Contexto:** la búsqueda semántica y las funciones con LLM quedan fuera del núcleo y tienen que poder fallar sin afectarlo (RNF-16). En la gratuita usan Workers AI y Groq (D-02).
+- **Decisión:** Workers AI para los embeddings y Groq para el LLM, también en AWS. La Lambda sale a internet porque está fuera de la VPC (D-20).
+- **Alternativas:**
+  - **Bedrock:** denegado (`bedrock:ListFoundationModels` y `bedrock:InvokeModel`).
+  - **Un endpoint de SageMaker:** cobra por hora encendido y gastaría el crédito.
+  - **Un modelo dentro de la Lambda:** descartado por la decisión del grupo de no correr modelos en la API.
+- **Consecuencias:**
+  - el contexto C4 no cambia entre arquitecturas;
+  - las claves van en SSM, como el resto de los secretos.
+- **Se reabre si:** el lab habilita Bedrock.

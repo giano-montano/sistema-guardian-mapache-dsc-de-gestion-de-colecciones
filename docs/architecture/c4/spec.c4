@@ -68,6 +68,9 @@ specification {
   tag fuera-del-nucleo // la matriz ISO lo deja fuera del núcleo (p. ej. búsqueda semántica)
   tag no-probado       // el lab no lo midió en la nube
   tag plan-b           // solo existe si se activa el plan B (Render)
+  tag gratuita         // solo existe en la arquitectura gratuita (producción). Sin tag: común a las dos
+  tag aws              // solo existe en la arquitectura de AWS (prototipo del curso, D-18)
+  tag resumen          // relación de despliegue que resume varias del modelo lógico, para que no salga "[...]"
 
   // Despliegue
   deploymentNode proveedor {
@@ -77,6 +80,10 @@ specification {
   deploymentNode region {
     notation "Región"
     style { color gray }
+  }
+  deploymentNode servicio {
+    notation "Servicio gestionado"
+    style { color slate }
   }
   deploymentNode cliente {
     notation "Equipo del usuario"

@@ -1,17 +1,20 @@
 // Vistas dinámicas: solo los flujos que la infraestructura obliga a resolver de una forma concreta
 // (informe, sección 4). Todas son `variant sequence`; sin la variante, la misma vista sirve de
 // diagrama de colaboración.
+// La importación es común a las dos arquitecturas (las dos son serverless con un tope por request).
+// Las fotos tienen un flujo por arquitectura: token y Worker en la gratuita, URL prefirmada en AWS (D-21).
 // Las llamadas de la SPA entran por sistema.api.http, que valida la sesión y arma la política. Para
 // que la secuencia se lea, ese paso se omite y la flecha va directo al componente que responde.
 views {
 
   dynamic view importacion-por-lotes {
-    title 'Importación de Excel por lotes'
-    description 'El archivo no pasa por la API, todo corre dentro del request y la aplicación va en bloques con lease y retoma (RF-28 a RF-39, RNF-05, RNF-19). Los límites que lo imponen están en el informe'
-    link ../../informe-laboratorio.md#53-importación-de-excel-y-trabajo-pesado 'Informe 5.3'
+    title 'Común / Importación de Excel por lotes'
+    description 'El archivo no pasa por la API, todo corre dentro del request y la aplicación va en bloques con lease y retoma (RF-28 a RF-39, RNF-05, RNF-19). Los límites que lo imponen están en el informe y en la plataforma AWS'
+    link ../../gratuita/informe-laboratorio.md#53-importación-de-excel-y-trabajo-pesado 'Informe 5.3'
+    link ../../aws/plataforma-aws.md#4-qué-límites-desaparecen-y-cuáles-aparecen 'Plataforma AWS, 4'
     variant sequence
 
-    // 1. Subida directa a B2
+    // 1. Subida directa al bucket
     catalogacion -> sistema.spa 'elige el Excel y la plantilla de mapeo'
     sistema.spa -> sistema.api.importacion 'POST /api/imports/upload-url'
     sistema.spa <- sistema.api.importacion 'URL prefirmada con tipo y tamaño, bajo imports/'
@@ -43,7 +46,7 @@ views {
     sistema.api.importacion -> sistema.bd 'ANALYZE, cierra el lote y purga el staging'
     sistema.spa <- sistema.api.importacion 'lote aplicado'
 
-    // 4. Retoma: no hay "al arrancar" en Vercel
+    // 4. Retoma: en una función serverless (Vercel o Lambda) no hay "al arrancar"
     opt 'si el request murió a mitad de la aplicación' {
       responsable-colecciones -> sistema.spa 'vuelve a abrir el lote'
       sistema.spa -> sistema.api.importacion 'GET /api/imports/:id'
@@ -55,10 +58,10 @@ views {
     }
   }
 
-  dynamic view fotos-por-token {
-    title 'Fotos: subida prefirmada y lectura por token'
+  dynamic view fotos-por-token-gratuita {
+    title 'Gratuita / Fotos: subida prefirmada y lectura por token'
     description 'El bucket es privado: la API autoriza y emite un token corto, y el Worker sirve la foto sin consultar la BD (RF-10, RNF-08, RNF-12, RNF-13)'
-    link ../../informe-laboratorio.md#55-fotos-y-medios 'Informe 5.5'
+    link ../../gratuita/informe-laboratorio.md#55-fotos-y-medios 'Informe 5.5'
     variant sequence
 
     // Subida
@@ -102,6 +105,55 @@ views {
       }
       else 'token inválido, vencido o de otra pieza' {
         sistema.spa <- sistema.worker '401 o 403'
+      }
+    }
+  }
+
+  dynamic view fotos-por-url-prefirmada-aws {
+    title 'AWS / Fotos: subida y lectura con URL prefirmada'
+    description 'El bucket es privado y no hay Worker: la API autoriza la pieza y firma una URL de corta vida para cada objeto, y S3 valida la firma (RF-10, RNF-08, RNF-12, RNF-13, D-21)'
+    link ../../aws/plataforma-aws.md#3-mapeo-pieza-por-pieza 'Plataforma AWS, 3'
+    variant sequence
+
+    // Subida: la misma que en la gratuita
+    catalogacion -> sistema.spa 'elige la foto de una pieza'
+    sistema.spa -> sistema.spa 'genera la miniatura en el navegador'
+    sistema.spa -> sistema.api.adjuntos 'POST /api/media/upload-url con pieza, tipo y tamaño'
+    sistema.api.adjuntos -> sistema.api.piezas 'verifica que la pieza exista y el permiso'
+    sistema.api.adjuntos -> sistema.bd 'suma lo registrado contra el tope de almacenamiento'
+    alt {
+      when 'hay espacio' {
+        sistema.spa <- sistema.api.adjuntos 'URL prefirmadas de la foto y la miniatura, bajo el prefijo de la pieza' {
+          notes 'La firma cubre content-type y content-length: si cambian, S3 responde 403'
+        }
+        sistema.spa -> sistema.medios 'PUT de la foto y de la miniatura'
+        sistema.spa -> sistema.api.adjuntos 'POST /api/media/complete'
+        sistema.api.adjuntos -> sistema.medios 'verifica que los objetos existan'
+        sistema.api.adjuntos -> sistema.bd 'registra las referencias'
+        sistema.api.adjuntos -> sistema.api.auditoria 'registra el cambio'
+        sistema.spa <- sistema.api.adjuntos 'foto registrada'
+      }
+      else 'se pasaría del tope' {
+        sistema.spa <- sistema.api.adjuntos '507'
+      }
+    }
+
+    // Lectura: la autorización ocurre en la API; S3 solo verifica la firma
+    consulta -> sistema.spa 'abre la ficha de la pieza'
+    sistema.spa -> sistema.api.adjuntos 'GET /api/piezas/:id/medios'
+    sistema.api.adjuntos -> sistema.api.piezas 'verifica que la pieza sea visible para el usuario'
+    sistema.api.adjuntos -> sistema.bd 'lee las referencias'
+    sistema.api.adjuntos -> sistema.api.adjuntos 'firma una URL de GET por objeto, de corta vida' {
+      notes 'La firma fija el bucket, la clave, el método y la vigencia. No hay llamada a S3 para firmar'
+    }
+    sistema.spa <- sistema.api.adjuntos 'URL prefirmadas de las fotos y las miniaturas'
+    sistema.spa -> sistema.medios 'GET de la foto con la URL prefirmada'
+    alt {
+      when 'firma válida y vigente' {
+        sistema.spa <- sistema.medios 'foto, con Range e If-None-Match'
+      }
+      else 'firma alterada, vencida o de otro objeto' {
+        sistema.spa <- sistema.medios '403'
       }
     }
   }

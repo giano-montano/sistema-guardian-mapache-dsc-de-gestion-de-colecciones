@@ -1,5 +1,6 @@
-// Nivel 2: contenedores del sistema. Todos están decididos (informe, sección 4; D-xx del lab).
-// Neon y B2 son contenedores porque guardan nuestros datos; el proveedor se ve en el despliegue.
+// Nivel 2: contenedores del sistema. Todos están decididos (informe, sección 4; D-xx del lab; D-18 a D-22).
+// Lo que no lleva tag es común a las dos arquitecturas. #gratuita y #aws marcan lo exclusivo de cada una.
+// La BD y los buckets son contenedores porque guardan nuestros datos; el proveedor se ve en el despliegue.
 model {
 
   extend sistema {
@@ -11,31 +12,31 @@ model {
       metadata {
         requisitos ['RNF-01', 'RNF-02', 'RNF-03', 'RF-50']
         codigo 'web/src'
-        decision ['D-13', 'D-15']
+        decision ['D-13', 'D-15', 'D-19']
       }
-      link ../../informe-laboratorio.md#58-autenticación-sesión-y-frontend-no-probado 'Informe 5.8'
+      link ../../gratuita/informe-laboratorio.md#58-autenticación-sesión-y-frontend-no-probado 'Informe 5.8'
     }
 
     api = api 'API' {
       technology 'TypeScript, Hono 4, Node 22'
-      description 'Negocio, autorización y visibilidad de campos en el SQL, importación por bloques retomables, exportación en streaming y emisión de tokens de medios'
+      description 'Negocio, autorización y visibilidad de campos en el SQL, importación por bloques retomables, exportación en streaming y emisión de credenciales de medios de corta vida'
       metadata {
         requisitos ['RNF-04', 'RNF-05', 'RNF-08', 'RNF-09', 'RNF-15', 'RNF-16', 'RNF-19']
         codigo 'api/src'
-        decision 'D-11'
+        decision ['D-11', 'D-19', 'D-24']
       }
-      link ../../informe-laboratorio.md#51-cómputo-de-la-api 'Informe 5.1'
+      link ../../gratuita/informe-laboratorio.md#51-cómputo-de-la-api 'Informe 5.1'
     }
 
     worker = worker 'Worker de medios' {
-      #no-probado
+      #gratuita #no-probado
       technology 'Cloudflare Workers, TypeScript'
       description 'Sirve las fotos del bucket privado. Valida el token de la API (pieza, alcance y vigencia) y firma la lectura hacia B2. No consulta la BD'
       metadata {
         requisitos ['RNF-08', 'RNF-12']
         codigo 'worker/src'
       }
-      link ../../informe-laboratorio.md#55-fotos-y-medios 'Informe 5.5'
+      link ../../gratuita/informe-laboratorio.md#55-fotos-y-medios 'Informe 5.5'
     }
 
     bd = bd 'Base de datos' {
@@ -44,33 +45,34 @@ model {
       metadata {
         requisitos ['RNF-10', 'RNF-11', 'RNF-12']
         codigo 'api/migrations'
-        decision ['D-03', 'D-04']
+        decision ['D-03', 'D-04', 'D-20']
       }
-      link ../../informe-laboratorio.md#52-datos-postgresql 'Informe 5.2'
+      link ../../gratuita/informe-laboratorio.md#52-datos-postgresql 'Informe 5.2'
     }
 
     medios = almacen 'Bucket de medios' {
-      technology 'Backblaze B2, privado y versionado'
+      technology 'API S3, privado y versionado'
       description 'Fotos, miniaturas y documentos de las piezas, y los Excel subidos para importar (se borran a los 7 días)'
       metadata {
         requisitos ['RF-10', 'RF-11', 'RF-28', 'RNF-12', 'RNF-14']
-        decision ['D-12', 'D-14']
+        decision ['D-12', 'D-14', 'D-21']
       }
-      link ../../informe-laboratorio.md#55-fotos-y-medios 'Informe 5.5'
+      link ../../gratuita/informe-laboratorio.md#55-fotos-y-medios 'Informe 5.5'
     }
 
     respaldos = almacen 'Bucket de respaldos' {
-      technology 'Backblaze B2, privado'
+      #gratuita
+      technology 'API S3, privado'
       description 'Dumps de la BD. La retención la da el ciclo de vida: 7 días los diarios y 28 los semanales'
       metadata {
         requisitos ['RNF-14']
         decision 'D-12'
       }
-      link ../../informe-laboratorio.md#57-respaldo-y-restauración 'Informe 5.7'
+      link ../../gratuita/informe-laboratorio.md#57-respaldo-y-restauración 'Informe 5.7'
     }
 
     respaldo = tarea 'Respaldo diario' {
-      #no-probado
+      #gratuita #no-probado
       technology 'GitHub Actions, pg_dump'
       description 'Cada día vuelca la BD y la sube al bucket de respaldos. Las fotos se cubren con el versionado del bucket de medios'
       metadata {
@@ -78,14 +80,29 @@ model {
         codigo '.github/workflows/backup.yml'
         decision 'D-14'
       }
-      link ../../informe-laboratorio.md#57-respaldo-y-restauración 'Informe 5.7'
+      link ../../gratuita/informe-laboratorio.md#57-respaldo-y-restauración 'Informe 5.7'
     }
 
-    spa -[https]-> worker 'pide fotos y miniaturas con el token emitido por la API'
     spa -[s3]-> medios 'sube Excel, fotos y miniaturas con URL prefirmada'
-    worker -[s3]-> medios 'lee fotos y miniaturas'
-    respaldo -[programado]-> bd 'vuelca la BD con pg_dump por la conexión directa'
-    respaldo -[s3]-> respaldos 'sube el dump'
+
+    // Solo en la gratuita: el Worker sirve las fotos y GitHub Actions respalda la BD
+    spa -[https]-> worker 'pide fotos y miniaturas con el token emitido por la API' {
+      #gratuita
+    }
+    worker -[s3]-> medios 'lee fotos y miniaturas' {
+      #gratuita
+    }
+    respaldo -[programado]-> bd 'vuelca la BD con pg_dump por la conexión directa' {
+      #gratuita
+    }
+    respaldo -[s3]-> respaldos 'sube el dump' {
+      #gratuita
+    }
+
+    // Solo en AWS: sin CloudFront ni Worker, la SPA lee del bucket con la URL que firma la API (D-21)
+    spa -[s3]-> medios 'lee fotos y miniaturas con URL prefirmada de corta vida' {
+      #aws
+    }
   }
 
   // Personas: usan el sistema desde el navegador

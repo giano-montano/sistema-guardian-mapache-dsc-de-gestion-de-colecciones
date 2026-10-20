@@ -1,0 +1,52 @@
+// Despliegue del prototipo del curso en AWS Academy Learner Lab (D-18 a D-22).
+// Un solo proveedor y una región; cada servicio gestionado es un nodo. Los proveedores de IA son los
+// mismos de la gratuita (D-25): la vista de AWS reutiliza sus nodos (cloudflare.workers-ai, groq).
+// El navegador también es el mismo nodo (navegador, en gratuita.c4).
+deployment {
+
+  proveedor aws 'AWS Academy Learner Lab' {
+    description 'Cuenta educativa con sesiones de 4 h. No se pueden crear roles: todo usa LabRole. Se levanta con Terraform'
+    metadata {
+      decision ['D-18', 'D-23']
+    }
+    link ../../aws/plataforma-aws.md 'Plataforma AWS'
+
+    region us-east-1 'us-east-1 (N. Virginia)' {
+
+      servicio lambda 'AWS Lambda' {
+        description 'Función de Node 22 con Function URL y respuesta en streaming, fuera de la VPC. Sirve la SPA en / y la API en /api/*, en el mismo origen'
+        metadata {
+          decision 'D-19'
+        }
+        api = instanceOf sistema.api
+      }
+
+      servicio rds 'Amazon RDS for PostgreSQL' {
+        description 'Instancia Single-AZ con acceso público y TLS obligatorio. Backups automáticos con recuperación a un punto en el tiempo'
+        metadata {
+          decision ['D-20', 'D-22']
+        }
+        instanceOf sistema.bd
+      }
+
+      servicio s3 'Amazon S3' {
+        description 'Bucket privado y versionado, con ciclo de vida para los Excel subidos y las versiones anteriores'
+        metadata {
+          decision ['D-21', 'D-22']
+        }
+        instanceOf sistema.medios
+      }
+    }
+  }
+
+  // Resúmenes para la vista: reemplazan las relaciones de varios componentes, que saldrían como "[...]"
+  aws.us-east-1.lambda.api -[sql]-> aws.us-east-1.rds.bd 'lee y escribe piezas, sesiones, lotes, auditoría y vectores' {
+    #resumen
+  }
+  aws.us-east-1.lambda.api -[s3]-> aws.us-east-1.s3.medios 'lee los archivos subidos y concilia los objetos' {
+    #resumen
+  }
+  navegador.spa -[s3]-> aws.us-east-1.s3.medios 'sube y lee Excel, fotos y miniaturas con URL prefirmada' {
+    #resumen
+  }
+}

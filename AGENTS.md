@@ -12,6 +12,12 @@ Es el *Sistema de Gestión y Digitalización de Colecciones Museográficas* del 
 
 **Fase actual:** arquitectura y diseño. Se trabaja el modelo C4 hasta componentes, el despliegue y, solo si hace falta, algún diagrama de secuencia. Todavía no hay código del producto.
 
+**Hay dos arquitecturas con el mismo diseño lógico** (D-18):
+- la **gratuita**, que es la de producción para el museo y debe vivir para siempre a costo cero;
+- la de **AWS**, que es el prototipo del curso en AWS Academy Learner Lab y no tiene que durar.
+
+Lo lógico es común a las dos: el contexto, los componentes, los flujos y el stack. Solo cambia la plataforma. Un solo código corre en ambas (D-24).
+
 ## Ramas
 
 | Rama | Para qué |
@@ -24,12 +30,17 @@ Es el *Sistema de Gestión y Digitalización de Colecciones Museográficas* del 
 
 ```
 docs/architecture/
-  informe-laboratorio.md   por qué el stack y la infraestructura son los que son (lab)
-  anexos/                  A: evidencia medida · B: alternativas descartadas · C: cuotas gratuitas
-  decisiones.md            decisiones nuevas del producto (D-15 en adelante)
-  runbook.md               operación y aprovisionamiento (borrador; se completa con el museo)
-  c4/                      modelo LikeC4: contexto, contenedores, componentes, despliegue y flujos
-                           (guía en c4/AGENTS.md)
+  decisiones.md            decisiones del producto (D-15 en adelante), cada una con la
+                           arquitectura a la que aplica: ambas, gratuita o AWS
+  c4/                      UN modelo LikeC4 con las dos arquitecturas: lo común sin tag, lo exclusivo
+                           con #gratuita o #aws; vistas Común / Gratuita / AWS (guía en c4/AGENTS.md)
+  gratuita/                arquitectura de producción (lab congelado; no se edita salvo el runbook)
+    informe-laboratorio.md   por qué el stack y la infraestructura son los que son
+    anexos/                  A: evidencia medida · B: alternativas descartadas · C: cuotas gratuitas
+    runbook.md               operación y aprovisionamiento (borrador; se completa con el museo)
+  aws/                     arquitectura del prototipo del curso
+    plataforma-aws.md        Learner Lab verificado, mapeo pieza por pieza, límites, restricciones
+                             al código, costos y cómo condiciona el CI/CD
 internals/                 fuera de git: la ERS, el catálogo de requisitos e insumos para los
                            documentos del curso que no viven en el repo
 ```
@@ -38,21 +49,31 @@ internals/                 fuera de git: la ERS, el catálogo de requisitos e in
 
 ## Decisiones cerradas (no se reabren sin el arquitecto)
 
+**Comunes a las dos arquitecturas:**
+
 | Pieza | Decisión |
 |---|---|
-| Lenguaje y API | TypeScript sobre Node.js, con Hono |
+| Lenguaje y API | TypeScript sobre Node.js 22, con Hono. **Un solo código con una entrada por plataforma** (D-24) |
 | Autenticación | BetterAuth, con su hash por defecto |
-| Runtime | **Vercel Hobby**, región `iad1`, Fluid compute (D-11). El plan B es Render Free, con el mismo código |
-| Frontend | SPA estática **en el mismo proyecto y origen que la API**: la SPA en `/` y la API en `/api/*` (D-13) |
-| Base de datos | **Neon Free**, PostgreSQL 18 con pgvector, en `aws-us-east-1` |
-| Objetos | **Backblaze B2**, US East, con buckets privados (D-12). La BD guarda solo referencias. Las imágenes nunca son públicas (RF-50) |
-| Fotos | Las sirve un **Worker de Cloudflare** que valida un token HMAC emitido por la API. **No consulta la BD** |
-| Embeddings | Cloudflare Workers AI |
-| LLM | Groq |
-| Respaldo | De la BD, `pg_dump` diario por GitHub Actions hacia B2. De las fotos, el versionado de B2 (D-14) |
-| Costo | Cero, **sin tarjeta** ni exposición a cobros que el museo tenga que gestionar |
+| Frontend | SPA de React con Vite (D-15), **en el mismo origen que la API**: la SPA en `/` y la API en `/api/*` (D-13) |
+| Componentes | 12 componentes de la API por responsabilidad (D-16). Auditoría escrita por cada componente en su transacción (D-17) |
+| Base de datos | PostgreSQL 18 con pgvector. La BD guarda solo referencias a los objetos |
+| Objetos | Buckets privados con API S3. Las imágenes nunca son públicas (RF-50). Subida con URL prefirmada que firma el tipo y el tamaño |
+| Embeddings y LLM | Cloudflare Workers AI y Groq (D-02, D-25) |
 
-Las restricciones que esto le impone al código están en la tabla 6.4 del informe. Las consideraciones para la implementación, en la 6.5. Léelas antes de diseñar componentes.
+**Lo que cambia por plataforma:**
+
+| Pieza | Gratuita (producción) | AWS (prototipo) |
+|---|---|---|
+| Runtime | **Vercel Hobby**, `iad1`, Fluid compute (D-11). Plan B: Render Free | **Lambda con Function URL** y streaming, que sirve la SPA y la API (D-19) |
+| Base de datos | **Neon Free**, `aws-us-east-1` (D-03) | **RDS for PostgreSQL 18**, pública con TLS (D-20) |
+| Objetos | **Backblaze B2**, US East (D-12) | **S3**, `us-east-1` (D-21) |
+| Lectura de fotos | **Worker de Cloudflare** que valida un token de la API y **no consulta la BD** | **URL prefirmada de corta vida** emitida por la API; no hay Worker (D-21) |
+| Respaldo | `pg_dump` diario por GitHub Actions hacia B2, más el versionado de B2 (D-14) | Backups automáticos de RDS, más el versionado de S3 (D-22) |
+| Infraestructura | Scripts por proveedor | Terraform (D-23) |
+| Costo | Cero, **sin tarjeta** ni exposición a cobros que el museo tenga que gestionar | El crédito del Learner Lab, compartido con INF384 |
+
+Las restricciones que la gratuita le impone al código están en la tabla 6.4 del informe, y valen también para AWS, porque el código es uno solo. Las de AWS están en la sección 5 de `aws/plataforma-aws.md`. Léelas antes de diseñar componentes.
 
 ## Reglas
 
@@ -60,5 +81,6 @@ Las restricciones que esto le impone al código están en la tabla 6.4 del infor
 - **Las decisiones nuevas** van en `docs/architecture/decisiones.md`, con su condición de reapertura.
 - **El modelo C4 dibuja decisiones; no las toma.** Si contradice una decisión, se corrige el modelo.
 - **Datos (RNF-18, Ley 29733):** el Excel real y las fotos del museo nunca se commitean ni se muestran a un agente, porque el agente es un proveedor externo y lo que imprime sale de la máquina. Para describir los datos se usa el perfil público del lab (`tools/fixtures/` en `lab`).
-- **Secretos:** solo en `.env` o en el gestor de cada proveedor. Nunca se imprimen ni se pegan en el chat.
+- **Secretos:** solo en `.env` o en el gestor de cada proveedor (en AWS, SSM Parameter Store). Nunca se imprimen ni se pegan en el chat. Las credenciales del Learner Lab también son secretos: viven en `~/.aws/credentials` y cambian en cada sesión.
+- **Learner Lab:** la cuenta tiene recursos del curso INF384, que **no se tocan**. Los de este proyecto llevan el prefijo `matp-`. Crear o borrar recursos se consulta.
 - **Commit y push de `dev` están autorizados.** Cualquier otra acción hacia afuera se consulta.
