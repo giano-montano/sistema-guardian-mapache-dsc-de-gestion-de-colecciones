@@ -13,12 +13,12 @@ feature/<tema> ──PR──▶ dev ──PR de release──▶ main ──▶
 2. Haz commits chicos con mensajes que digan qué cambia y por qué.
 3. Antes de subir, corre `pnpm verificar`: lint, formato, tipos y pruebas.
 4. Abre un PR hacia `dev`. El CI corre solo. Si queda en rojo, se arregla antes del merge.
-5. Otra persona del equipo revisa el PR y hace el merge.
+5. Con el CI en verde, haces el merge. Si quieres otra mirada, pide una revisión en el PR.
 
 **Acuerdos del equipo.** GitHub no puede forzarlos en este repo (privado y en el plan Free), así que dependen de nosotros (A-07):
 - **Ningún merge con el CI en rojo.**
 - **A `main` solo hace merge el arquitecto.** Ese merge despliega (A-08). Si necesitas que algo llegue al prototipo, avisa por el grupo.
-- Los push directos a `dev` quedan para arreglos mínimos (un typo, un documento). El CI también corre después de esos push.
+- **Por ahora, una misma persona puede abrir su PR y hacerle merge, o hacer push directo a `dev`.** El CI corre también después de cada push: si queda en rojo, quien subió el cambio lo arregla primero. Este acuerdo se revisa con el equipo.
 
 ## Herramientas de calidad (D-29)
 
