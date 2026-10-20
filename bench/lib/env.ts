@@ -25,7 +25,7 @@ export const fromRoot = (p: string) => path.resolve(ROOT, p);
 /** Objetivos conocidos. --target render|vercel|local (cloudrun ya no se usa, D-10) o una URL. */
 export function targetUrl(t: string): string {
   if (/^https?:\/\//.test(t)) return t.replace(/\/$/, "");
-  const key = { cloudrun: "BENCH_CLOUDRUN_URL", render: "BENCH_RENDER_URL", vercel: "BENCH_VERCEL_URL", local: "BENCH_TARGET_LOCAL" }[t];
+  const key = { cloudrun: "BENCH_CLOUDRUN_URL", render: "BENCH_RENDER_URL", vercel: "BENCH_VERCEL_URL", aws: "BENCH_AWS_URL", local: "BENCH_TARGET_LOCAL" }[t];
   const v = key ? process.env[key] : undefined;
   if (!v) throw new Error(`Objetivo "${t}" sin URL (${key ?? "use una URL"}) en ${ENV_FILE ?? ".env"}`);
   return v.replace(/\/$/, "");

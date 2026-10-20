@@ -48,3 +48,7 @@ internal-handoffs/
 
 # Vercel: proyecto enlazado y salida prebuilt (infra/vercel/)
 .vercel/
+.aws-academico/
+infra/aws-academico/.terraform/
+infra/aws-academico/*.tfstate*
+infra/aws-academico/backend.hcl

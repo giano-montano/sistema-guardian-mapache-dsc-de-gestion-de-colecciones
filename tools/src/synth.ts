@@ -85,6 +85,8 @@ function fromMask(m: string): string {
   return out;
 }
 const weightedMask = (masks: [string, number][]) => {
+  // El perfil público (tools/fixtures) trae las máscaras vacías en algunas columnas: se usa una genérica.
+  if (!masks.length) return "A-9999";
   const total = masks.reduce((s, [, n]) => s + n, 0);
   let r = rnd() * total;
   for (const [m, n] of masks) if ((r -= n) <= 0) return m;

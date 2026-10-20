@@ -12,6 +12,7 @@ export function s3(): AwsClient {
   client ??= new AwsClient({
     accessKeyId: config.s3.accessKeyId,
     secretAccessKey: config.s3.secretAccessKey,
+    sessionToken: config.s3.sessionToken || undefined,
     service: "s3",
     region: config.s3.region,
   });

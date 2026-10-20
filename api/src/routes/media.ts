@@ -43,8 +43,15 @@ media.post("/token", async (c) => {
   const { piece_id } = (await c.req.json()) as { piece_id: number };
   const pc = await pieceCollection(c, piece_id);
   if (!pc) return c.json({ error: "no existe o sin permiso" }, 404);
-  const token = await timed("sign", () => signMediaToken({ sub: String(piece_id), col: String(pc.collection_id ?? 0), scope: "read" }));
   const { rows } = await q<{ r2_key: string; kind: string }>(pool, `select r2_key, kind from media_object where piece_id = $1 order by id`, [piece_id]);
+  // AWS académica (D-21): sin Worker, una URL prefirmada de lectura por objeto. S3 valida la firma.
+  if (config.media.readMode === "presigned") {
+    const items = await timed("sign", () =>
+      Promise.all(rows.map(async (r) => ({ kind: r.kind, url: await presign("GET", config.s3.bucketMedia, r.r2_key, config.media.ttlSeconds) }))),
+    );
+    return c.json({ expires_in: config.media.ttlSeconds, items });
+  }
+  const token = await timed("sign", () => signMediaToken({ sub: String(piece_id), col: String(pc.collection_id ?? 0), scope: "read" }));
   return c.json({
     token,
     expires_in: config.media.ttlSeconds,

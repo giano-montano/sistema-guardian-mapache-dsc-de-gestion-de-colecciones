@@ -16,7 +16,7 @@ function required(name: string): string {
 }
 
 export const config = {
-  runtime: env.RUNTIME_NAME || (env.K_SERVICE ? "cloudrun" : env.RENDER ? "render" : env.VERCEL ? "vercel" : "local"),
+  runtime: env.RUNTIME_NAME || (env.AWS_LAMBDA_FUNCTION_NAME ? "lambda" : env.K_SERVICE ? "cloudrun" : env.RENDER ? "render" : env.VERCEL ? "vercel" : "local"),
   // Metadatos que el propio proveedor inyecta: sirven para que el bench verifique dónde corrió cada muestra.
   platform: {
     kService: env.K_SERVICE,
@@ -27,7 +27,9 @@ export const config = {
     renderInstanceId: env.RENDER_INSTANCE_ID,
     vercelEnv: env.VERCEL_ENV,
     vercelDeploymentId: env.VERCEL_DEPLOYMENT_ID,
-    region: env.GCP_REGION || env.RENDER_REGION || env.VERCEL_REGION || undefined,
+    lambdaFunction: env.AWS_LAMBDA_FUNCTION_NAME,
+    lambdaMemoryMb: env.AWS_LAMBDA_FUNCTION_MEMORY_SIZE,
+    region: env.GCP_REGION || env.RENDER_REGION || env.VERCEL_REGION || env.AWS_REGION || undefined,
   },
   gitSha: env.GIT_SHA || "dev",
   port: num(env.PORT, 8080),
@@ -47,17 +49,22 @@ export const config = {
     ipHeaders: (env.AUTH_IP_HEADERS || "x-forwarded-for").split(",").filter(Boolean),
   },
   // D-12: objetos en un almacenamiento S3 compatible (Backblaze B2), buckets privados.
+  // AWS académica (D-21): S3 con las credenciales temporales del rol de la Lambda (LabRole), que el
+  // runtime pone en AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_SESSION_TOKEN.
   s3: {
     endpoint: env.S3_ENDPOINT || "",
     region: env.S3_REGION || "us-east-005",
-    accessKeyId: env.S3_ACCESS_KEY_ID || "",
-    secretAccessKey: env.S3_SECRET_ACCESS_KEY || "",
+    accessKeyId: env.S3_ACCESS_KEY_ID || env.AWS_ACCESS_KEY_ID || "",
+    secretAccessKey: env.S3_SECRET_ACCESS_KEY || env.AWS_SECRET_ACCESS_KEY || "",
+    sessionToken: env.S3_ACCESS_KEY_ID ? "" : env.AWS_SESSION_TOKEN || "",
     bucketMedia: env.S3_BUCKET_MEDIA || "mapache-lab-media",
   },
   media: {
     tokenSecret: env.MEDIA_TOKEN_SECRET || "",
     ttlSeconds: num(env.MEDIA_TOKEN_TTL_SECONDS, 300),
     workerUrl: env.MEDIA_WORKER_URL || "",
+    // "worker": token HS256 que valida el Worker (gratuita). "presigned": URL prefirmada de S3 (AWS académica, D-21).
+    readMode: env.MEDIA_READ_MODE === "presigned" ? "presigned" : "worker",
     maxUploadBytes: num(env.MEDIA_MAX_UPLOAD_BYTES, 15 * 1024 * 1024),
     // Tope propio de fotos + miniaturas: B2 sin tarjeta no permite fijar topes y no documenta qué hace
     // al pasar los 10 GB gratis, así que la API no deja llegar (los respaldos usan el resto).
@@ -116,6 +123,7 @@ export function publicConfig() {
     gitSha: config.gitSha,
     platform: config.platform,
     importMode: config.import.mode,
+    mediaReadMode: config.media.readMode,
     parseInWorker: config.import.parseInWorker,
     chunkSize: config.import.chunkSize,
     dbPoolMax: config.dbPoolMax,
