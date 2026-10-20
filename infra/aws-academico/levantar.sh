@@ -41,4 +41,4 @@ crear_bucket "$BUCKET_ESTADO"
 crear_bucket "$BUCKET_MEDIOS"
 node infra/aws-academico/secretos.mjs
 bash infra/aws-academico/desplegar.sh
-echo "La contraseña del usuario «admin» está en SSM: aws ssm get-parameter --name /matp-infra/ADMIN_CONTRASENA --with-decryption --query Parameter.Value --output text"
+echo "La contraseña del usuario «admin» está en SSM: MSYS_NO_PATHCONV=1 aws ssm get-parameter --name /matp-infra/ADMIN_CONTRASENA --with-decryption --query Parameter.Value --output text"

@@ -19,6 +19,7 @@ dev ──PR de release (lo aprueba y hace merge el arquitecto)──▶ main �
 ## Cómo despliega el arquitecto
 
 1. **Abre el Learner Lab** (*Start Lab*) y copia las credenciales de la sesión (*AWS Details* → *AWS CLI*) a `~/.aws/credentials`, en el perfil `default`.
+   Las credenciales del lab no traen la región: la primera vez, corre `aws configure set region us-east-1`. En Git Bash (Windows), los comandos que nombran algo con `/` al inicio (SSM, logs) van con `MSYS_NO_PATHCONV=1` delante; si no, Git Bash lo convierte en una ruta de Windows. Los scripts ya lo hacen.
 2. **Enciende la BD si está detenida** (casi siempre lo está, para no gastar crédito):
    ```bash
    aws rds start-db-instance --db-instance-identifier matp-bd
@@ -56,7 +57,7 @@ El job dice qué pasó en el resumen (*Annotations*) y en el log.
 | Falla `pnpm build` o una prueba de tipos | El código en `main` no compila | No debería pasar si el CI de `dev` estaba en verde. Arregla en `dev` y vuelve a hacer el PR |
 | Falla `terraform apply` | Un cambio de infraestructura que AWS rechaza (por ejemplo, uno que reemplazaría la BD protegida) | Lee el error en el log. Revierte el cambio en `dev` o ajústalo |
 | Falla `pnpm migrar` | Una migración con error | Las migraciones son transaccionales: la que falló no dejó nada. Arréglala en una migración nueva y despliega de nuevo |
-| El despliegue pasa, pero la app responde «Error interno» | Error en tiempo de ejecución | Logs en CloudWatch: `aws logs tail /aws/lambda/matp-api --since 15m` |
+| El despliegue pasa, pero la app responde «Error interno» | Error en tiempo de ejecución | Logs en CloudWatch: `MSYS_NO_PATHCONV=1 aws logs tail /aws/lambda/matp-api --since 15m` |
 
 ## Levantar el entorno desde cero, o bajarlo
 
@@ -72,7 +73,7 @@ Lo que crea (A-09): `matp-api` (Lambda y su URL), `matp-bd` (RDS), `matp-medios-
 **La contraseña del usuario `admin`** la genera `levantar.sh` y vive en SSM. Para leerla, en tu terminal (nunca en un chat ni en un PR):
 
 ```bash
-aws ssm get-parameter --name /matp-infra/ADMIN_CONTRASENA --with-decryption --query Parameter.Value --output text
+MSYS_NO_PATHCONV=1 aws ssm get-parameter --name /matp-infra/ADMIN_CONTRASENA --with-decryption --query Parameter.Value --output text
 ```
 
 ## Respaldo y restauración

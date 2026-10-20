@@ -2,6 +2,8 @@
 # Los nombres de los buckets salen del id de la cuenta: no hay que guardarlos en ningún lado, y el CD los calcula igual.
 
 export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1 AWS_PAGER=""
+# En Git Bash (Windows), sin esto los nombres de SSM como /matp/DB_PASSWORD se convierten en rutas de Windows.
+export MSYS_NO_PATHCONV=1
 PREFIJO=matp
 BD="$PREFIJO-bd"
 
