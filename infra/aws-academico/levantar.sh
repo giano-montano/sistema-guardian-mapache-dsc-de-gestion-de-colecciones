@@ -24,8 +24,19 @@ if [ ! -f infra/aws-academico/backend.hcl ]; then
 fi
 tf init -input=false -backend-config=backend.hcl >/dev/null
 
+# Bucket de medios: lo crea la CLI (una SCP del lab niega leer su Object Lock, y aws_s3_bucket lo lee).
+bucket_medios="$(node -e 'const e=require("node:util").parseEnv(require("fs").readFileSync(".env.aws","utf8"));console.log(e.TF_VAR_bucket_medios||"")')"
+if [ -z "$bucket_medios" ]; then
+  bucket_medios="matp-lab-medios-$(node -e 'console.log(require("crypto").randomBytes(3).toString("hex"))')"
+  echo "TF_VAR_bucket_medios=$bucket_medios" >> .env.aws
+fi
+aws s3api head-bucket --bucket "$bucket_medios" 2>/dev/null || aws s3api create-bucket --bucket "$bucket_medios" --query Location --output text >/dev/null
+
 if [ "${1:-}" = "bajar" ]; then
   tf destroy -input=false -auto-approve
+  node infra/aws-academico/vaciar-bucket.mjs "$bucket_medios"
+  aws s3api delete-bucket --bucket "$bucket_medios"
+  aws ssm delete-parameters --names $(aws ssm get-parameters-by-path --path /matp-lab/ --query "Parameters[].Name" --output text) >/dev/null 2>&1 || true
   exit 0
 fi
 

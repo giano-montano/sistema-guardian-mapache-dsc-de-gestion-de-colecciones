@@ -3,13 +3,15 @@
 #   backups de RDS y versionado de S3 (D-22). Todo usa LabRole: el lab no deja crear roles.
 # Los secretos NO pasan por aquí: los carga infra/aws-academico/secretos.mjs en SSM. La contraseña de la
 # BD entra como argumento de solo escritura (password_wo): no queda en el estado.
+# El bucket de medios lo crea levantar.sh con la CLI: una SCP del Learner Lab niega
+# s3:GetBucketObjectLockConfiguration, que el recurso aws_s3_bucket lee siempre (verificado el 2026-10-19).
+# Terraform gestiona toda su configuración, que no necesita ese permiso.
 
 terraform {
   required_version = ">= 1.11"
   required_providers {
     aws     = { source = "hashicorp/aws", version = "~> 6.0" }
     archive = { source = "hashicorp/archive", version = "~> 2.7" }
-    random  = { source = "hashicorp/random", version = "~> 3.7" }
   }
   # Estado en un bucket S3 propio, con bloqueo nativo. Bucket y clave en backend.hcl (lo crea levantar.sh).
   backend "s3" {}
@@ -25,6 +27,11 @@ provider "aws" {
 variable "prefijo" {
   type    = string
   default = "matp-lab"
+}
+
+variable "bucket_medios" {
+  description = "Bucket de medios, creado por levantar.sh"
+  type        = string
 }
 
 variable "db_password" {
@@ -49,25 +56,15 @@ data "aws_iam_role" "lab" {
   name = "LabRole"
 }
 
-resource "random_id" "sufijo" {
-  byte_length = 3
-}
-
 locals {
-  bucket_medios = "${var.prefijo}-medios-${random_id.sufijo.hex}"
-  funcion       = "${var.prefijo}-api"
-  ssm_prefix    = "/${var.prefijo}/"
+  funcion    = "${var.prefijo}-api"
+  ssm_prefix = "/${var.prefijo}/"
 }
 
 # ---------------------------------------------------------------- objetos (D-21, D-22)
 
-resource "aws_s3_bucket" "medios" {
-  bucket        = local.bucket_medios
-  force_destroy = true # prototipo: `terraform destroy` lo vacía
-}
-
 resource "aws_s3_bucket_public_access_block" "medios" {
-  bucket                  = aws_s3_bucket.medios.id
+  bucket                  = var.bucket_medios
   block_public_acls       = true
   block_public_policy     = true
   ignore_public_acls      = true
@@ -75,14 +72,14 @@ resource "aws_s3_bucket_public_access_block" "medios" {
 }
 
 resource "aws_s3_bucket_versioning" "medios" {
-  bucket = aws_s3_bucket.medios.id
+  bucket = var.bucket_medios
   versioning_configuration {
     status = "Enabled"
   }
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "medios" {
-  bucket = aws_s3_bucket.medios.id
+  bucket = var.bucket_medios
   rule {
     apply_server_side_encryption_by_default {
       sse_algorithm = "AES256"
@@ -91,7 +88,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "medios" {
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "medios" {
-  bucket     = aws_s3_bucket.medios.id
+  bucket     = var.bucket_medios
   depends_on = [aws_s3_bucket_versioning.medios]
   rule {
     id     = "excel-subidos-7-dias"
@@ -115,7 +112,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "medios" {
 
 # El navegador sube y lee directo en el bucket: solo desde el origen de la Function URL.
 resource "aws_s3_bucket_cors_configuration" "medios" {
-  bucket = aws_s3_bucket.medios.id
+  bucket = var.bucket_medios
   cors_rule {
     allowed_methods = ["GET", "PUT", "HEAD"]
     allowed_origins = [trimsuffix(aws_lambda_function_url.api.function_url, "/")]
@@ -222,7 +219,7 @@ resource "aws_lambda_function" "api" {
       DB_POOL_MAX     = "2"
       S3_ENDPOINT     = "https://s3.us-east-1.amazonaws.com"
       S3_REGION       = "us-east-1"
-      S3_BUCKET_MEDIA = aws_s3_bucket.medios.bucket
+      S3_BUCKET_MEDIA = var.bucket_medios
       MEDIA_READ_MODE = "presigned"
       # 60 s solo en el lab, para probar el vencimiento sin esperar; el producto usa 300 s.
       MEDIA_TOKEN_TTL_SECONDS = "60"
@@ -278,7 +275,7 @@ output "db_instancia" {
   value = aws_db_instance.bd.identifier
 }
 output "bucket_medios" {
-  value = aws_s3_bucket.medios.bucket
+  value = var.bucket_medios
 }
 output "ssm_prefix" {
   value = local.ssm_prefix
