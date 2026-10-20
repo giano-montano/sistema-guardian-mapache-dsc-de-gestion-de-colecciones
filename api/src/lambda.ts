@@ -6,9 +6,11 @@
 //   1. Los secretos viven en SSM Parameter Store (SecureString) bajo SSM_PREFIX y se leen UNA vez, al
 //      iniciar la instancia, antes de importar la app (config.ts lee process.env al cargarse).
 //   2. La API sirve también los estáticos de la SPA (web/), en el mismo origen: no hay CloudFront.
-import { Hono } from "hono";
+import { readdirSync, readFileSync } from "node:fs";
+import { extname } from "node:path";
+import { gzipSync } from "node:zlib";
+import { Hono, type Context } from "hono";
 import { streamHandle } from "hono/aws-lambda";
-import { serveStatic } from "@hono/node-server/serve-static";
 import { AwsClient } from "aws4fetch";
 
 const t0 = performance.now();
@@ -51,13 +53,25 @@ assertServerConfig();
 const { app } = await import("./app.js");
 
 const raiz = new Hono();
-// Los archivos con hash no cambian: caché inmutable. index.html se revalida siempre.
-raiz.use("/assets/*", async (c, next) => {
-  await next();
-  if (c.res.ok) c.header("cache-control", "public, max-age=31536000, immutable");
-});
-raiz.get("/assets/*", serveStatic({ root: "./web" }));
-raiz.get("/", serveStatic({ path: "./web/index.html" }));
+// Estáticos de la SPA desde memoria y comprimidos. Con serveStatic (un ReadStream por trozos) el bundle de
+// 300 KB tardó ~5 s en salir por el stream de la Function URL (medido el 2026-10-19). En memoria sale en
+// una sola escritura.
+const TIPOS: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8" };
+const estaticos = new Map<string, { gz: Buffer; tipo: string; inmutable: boolean }>();
+for (const f of ["index.html", ...readdirSync("./web/assets").map((a) => `assets/${a}`)])
+  estaticos.set(`/${f}`, { gz: gzipSync(readFileSync(`./web/${f}`)), tipo: TIPOS[extname(f)] ?? "application/octet-stream", inmutable: f.startsWith("assets/") });
+const servir = (ruta: string) => (c: Context) => {
+  const e = estaticos.get(ruta);
+  if (!e) return c.notFound();
+  // Los archivos con hash no cambian: caché inmutable. index.html se revalida siempre.
+  c.header("cache-control", e.inmutable ? "public, max-age=31536000, immutable" : "no-cache");
+  c.header("content-type", e.tipo);
+  c.header("content-encoding", "gzip");
+  c.header("vary", "accept-encoding");
+  return c.body(new Uint8Array(e.gz));
+};
+raiz.get("/", servir("/index.html"));
+raiz.get("/assets/*", (c) => servir(c.req.path)(c));
 raiz.route("/", app);
 
 console.log(
