@@ -24,6 +24,7 @@ Lo lógico es común a las dos: el contexto, los componentes, los flujos y el st
 |---|---|
 | `dev` | El producto: diseño ahora, código después |
 | `lab` | Laboratorio de pruebas de concepto. **Cerrado** el 2026-10-19 en `3fa1058`. Ahí están las mediciones, los scripts de `infra/` y las decisiones D-01 a D-14 |
+| `lab-aws-academico` | Sale de `lab@3fa1058`. Es el banco de pruebas de la AWS académica: la entrada de Lambda, Terraform (`infra/aws-academico/`) y las mediciones (`results/RESULTS-aws-academico.md`) |
 | `main` | Rama por defecto. Tiene el workflow de respaldo del lab, desactivado |
 
 ## Dónde está cada cosa
@@ -67,7 +68,7 @@ internals/                 fuera de git: la ERS, el catálogo de requisitos e in
 | Pieza | Gratuita (producción) | AWS académica (prototipo) |
 |---|---|---|
 | Runtime | **Vercel Hobby**, `iad1`, Fluid compute (D-11). Plan B: Render Free | **Lambda con Function URL** y streaming, que sirve la SPA y la API (D-19) |
-| Base de datos | **Neon Free**, `aws-us-east-1` (D-03) | **RDS for PostgreSQL 18**, pública con TLS (D-20) |
+| Base de datos | **Neon Free**, `aws-us-east-1` (D-03) | **RDS for PostgreSQL 18**, `db.t4g.small`, pública con TLS (D-20) |
 | Objetos | **Backblaze B2**, US East (D-12) | **S3**, `us-east-1` (D-21) |
 | Lectura de fotos | **Worker de Cloudflare** que valida un token de la API y **no consulta la BD** | **URL prefirmada de corta vida** emitida por la API; no hay Worker (D-21) |
 | Respaldo | `pg_dump` diario por GitHub Actions hacia B2, más el versionado de B2 (D-14) | Backups automáticos de RDS, más el versionado de S3 (D-22) |
