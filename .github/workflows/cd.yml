@@ -1,0 +1,51 @@
+# CD (A-07, A-08): despliega la AWS académica en cada push a main. A main solo hace merge el arquitecto, después de
+# abrir el Learner Lab y cargar sus credenciales (bash infra/aws-academico/cargar-credenciales.sh): duran 4 h.
+# El job hace lo mismo que `bash infra/aws-academico/desplegar.sh` en una máquina local.
+# Si falla por credenciales vencidas o la BD detenida: se arregla y se relanza con «Re-run jobs» o desde
+# Actions → CD → Run workflow. Detalle en docs/desarrollo/despliegue.md.
+name: CD
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**/*.md"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+# Nunca dos despliegues a la vez, y uno en curso no se cancela (Terraform quedaría a medias).
+concurrency:
+  group: despliegue-aws-academico
+  cancel-in-progress: false
+
+jobs:
+  desplegar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+      AWS_REGION: us-east-1
+    steps:
+      # Primero, lo que más falla: así el error llega en segundos y no después de instalar todo.
+      - name: Verificar las credenciales del Learner Lab
+        run: |
+          aws sts get-caller-identity --query Account --output text > /dev/null || {
+            echo "::error title=Credenciales vencidas o ausentes::Abre el Learner Lab, corre 'bash infra/aws-academico/cargar-credenciales.sh' y relanza este job (Re-run jobs)."
+            exit 1
+          }
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.16.6
+          terraform_wrapper: false
+      - run: pnpm install --frozen-lockfile
+      - name: Desplegar
+        run: bash infra/aws-academico/desplegar.sh

@@ -1,0 +1,56 @@
+// Marco de las pantallas con sesión: cabecera, navegación según permisos y la pantalla actual.
+import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
+import { Button } from "@/components/ui/button";
+import { useCerrarSesion, useSesion } from "@/lib/sesion";
+import { cn } from "@/lib/utils";
+
+export function Marco() {
+  const { sesion, isPending, puede } = useSesion();
+  const cerrarSesion = useCerrarSesion();
+  const ubicacion = useLocation();
+
+  if (isPending) return <p className="p-8 text-muted-foreground">Cargando…</p>;
+  if (!sesion) return <Navigate to="/ingresar" replace state={{ desde: ubicacion.pathname }} />;
+
+  const enlace = ({ isActive }: { isActive: boolean }) =>
+    cn(
+      "rounded-md px-3 py-1.5 text-sm",
+      isActive ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground",
+    );
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
+          <Link to="/piezas" className="font-heading font-semibold">
+            Colecciones MATP
+          </Link>
+          <nav className="flex gap-1">
+            {puede("consulta:ver") && (
+              <NavLink to="/piezas" className={enlace}>
+                Piezas
+              </NavLink>
+            )}
+            {puede("seguridad:ver") && (
+              <NavLink to="/usuarios" className={enlace}>
+                Usuarios
+              </NavLink>
+            )}
+          </nav>
+          <div className="ml-auto flex items-center gap-3 text-sm">
+            <span className="text-muted-foreground">
+              {sesion.usuario.nombre}
+              {sesion.rol && ` · ${sesion.rol}`}
+            </span>
+            <Button variant="outline" size="sm" onClick={() => void cerrarSesion()}>
+              Cerrar sesión
+            </Button>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl px-4 py-6">
+        <Outlet />
+      </main>
+    </div>
+  );
+}

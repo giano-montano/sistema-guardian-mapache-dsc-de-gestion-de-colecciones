@@ -1,0 +1,67 @@
+# Guía de implementación
+
+Reglas e indicaciones para el código que no son decisiones de arquitectura: cómo se cumplen las decisiones en la práctica. Las decisiones están en `docs/architecture/` (D-xx, A-xx y G-xx). Esta guía dice cómo escribir el código para respetarlas.
+
+## 1. Reglas que el código cumple siempre
+
+El código es uno solo para las dos arquitecturas (D-24). Hoy corre en AWS, que es **más permisiva** que la gratuita: algo que funciona en Lambda puede fallar en Vercel o en Neon. Por eso se programa contra las reglas de la gratuita. Las fuentes completas son la tabla 6.4 del informe del lab, la sección 5 de `aws-academico/plataforma.md` y la sección 3 de `gratuita/transicion-desde-aws.md`.
+
+| Regla | Por qué | Cómo se cumple |
+|---|---|---|
+| Ningún archivo pasa por la API | Vercel corta los cuerpos de más de 4,5 MB | Subida y lectura con URL prefirmada (A-03). La API ya rechaza los cuerpos de más de 4,5 MB en todos los entornos |
+| Una respuesta que puede pasar de 1 MB va en streaming | El mismo límite de 4,5 MB, en la respuesta | Reportes y exportación con `stream` de Hono. Pruébalo con 20 000 piezas |
+| Nada se ejecuta después de responder | Lambda y Vercel congelan la instancia al responder | Todo con `await`. ESLint marca las promesas sueltas (`no-floating-promises`) |
+| Nada «al arrancar», ni estado en memoria entre requests | No hay proceso de larga vida, y en Vercel una instancia atiende varios requests a la vez | El estado va en la BD. Lo de cada request, en `c.var`. Nada de variables de módulo con datos de usuarios |
+| Todo trabajo largo va en bloques que se pueden retomar | Vercel corta a los 300 s (Lambda a los 900 s: se mide contra 300) | Importación por bloques con lease en una columna (informe 5.3) |
+| Nada de CPU pesada en la API | La gratuita tiene 4 h de CPU al mes | Las miniaturas se generan en el navegador. El parseo de Excel, en un `worker_thread` |
+| Nada de `SET` de sesión, `LISTEN`, locks consultivos de sesión ni `PREPARE` por SQL | El pooler de Neon trabaja en modo transacción | `SET LOCAL` dentro de la transacción. El lease, en una columna |
+| `/api/salud` no toca la BD, y no hay pings | Neon escala a cero y tiene 100 CU-h al mes | Ya es así. No agregues tareas que despierten la BD |
+| La app nunca borra objetos del bucket | Las claves de B2 de la gratuita no pueden borrar (D-14) | Lo que sobra lo limpia el ciclo de vida del bucket |
+| Las claves de los objetos derivan del id de la pieza (`p/<pieza>/...`) | El Worker de la gratuita autoriza por la clave, sin consultar la BD | Las arma la API, nunca el navegador |
+| Los errores que importan dejan rastro en la BD | Vercel Hobby guarda los logs una hora | Auditoría (D-17) y estado de los lotes en tablas |
+
+## 2. Auditoría (D-17, RNF-11)
+
+- **Toda escritura llama a `registrarAuditoria(tx, ...)` en su misma transacción.** La función recibe un `Tx` a propósito: si la escritura se revierte, su registro también.
+- Se guarda **el valor anterior y el nuevo** de lo que cambió, no la fila entera.
+- **El motivo es obligatorio** en las correcciones, las bajas y los cambios de estado (RF-05, RF-13, RF-23).
+- La importación agrupa sus registros por lote (`lote_id`).
+- **Cada prueba de una escritura verifica su registro.** Es la única defensa contra una ruta que escribe sin auditar.
+
+## 3. Migraciones
+
+- **Son aditivas y compatibles con el código anterior.** El CD corre las migraciones mientras la versión anterior sigue sirviendo (A-08). Para renombrar o quitar una columna:
+  1. agrega lo nuevo y despliega el código que usa las dos versiones;
+  2. en un despliegue posterior, quita lo viejo.
+- **Un default o un `not null` sobre una tabla con datos** necesita un valor para las filas existentes, en la misma migración.
+- **Una migración mergeada no se edita.**
+- En la gratuita, el espacio es de 1 GB (Neon). Vigila lo que más crece: la auditoría, el staging de la importación y los vectores.
+
+## 4. Indicaciones que vienen del diseño
+
+Son indicaciones que salieron de las sesiones de diseño (handoff 10) y no son decisiones de arquitectura:
+
+- **Conflicto al aplicar un lote (RF-34).** Al aplicar un lote, revisa por cada fila si la pieza destino cambió después de armar el lote (compara `modificado_en` con la fecha del lote). Si cambió, la fila queda como «conflicto» y no se aplica.
+- **Fotos huérfanas.** Si alguien sube una foto y no la confirma, el objeto queda en el bucket sin referencia. Se acepta, porque no hace daño: no es un error que haya que evitar en el código.
+- **Lotes cortados.** Un lote cuyo lease venció se retoma cuando alguien abre la lista de importaciones (o consulta el lote). No hay proceso que lo retome solo.
+- **Reintentos de la IA.** Los reintentos ante una falla de Workers AI o de Groq son cosa del código del componente `ia`, con un límite y sin bloquear al núcleo (RNF-16).
+- **Visibilidad por rol (RF-57).** También cubre las **fotografías** y los **documentos** de la pieza, no solo los campos de la ficha: si no, por ejemplo, el contrato de comodato dejaría ver lo que la ficha oculta. Se aplica en el servidor, en la ficha, en la búsqueda y en la exportación (RNF-08).
+
+**Se descartaron**, así que no se implementan:
+- el control de concurrencia en la edición manual de la ficha (gana el último que guarda; la auditoría conserva los dos cambios);
+- una pantalla de estado del sistema;
+- las claves de idempotencia en las escrituras.
+
+## 5. Lo que falta del prototipo
+
+El prototipo base trae lo mínimo para mostrar cómo se construye un componente. Cada archivo lo dice en su encabezado. Lo que falta, por componente:
+
+| Componente | Hecho | Falta |
+|---|---|---|
+| `autenticacion` | Inicio y cierre de sesión con usuario y contraseña, rate limit por IP en la BD, `GET /api/sesion` | Cambiar la propia contraseña |
+| `acceso` | Lista de usuarios, alta con rol, activar o desactivar y cambiar el rol, último administrador (RF-53), política por rol | Editar el nombre y restablecer la contraseña (RF-51), crear y editar roles (RF-52), visibilidad de campos (RF-57). Los roles precargados son un borrador (P-04) |
+| `piezas` | Crear con identificadores, editar la denominación y la descripción, dar de baja y restaurar, auditoría | Los demás campos y su validación por catálogo (RF-01, RF-12, RF-54), gestionar identificadores y sus reglas (RF-03 a RF-05), colección y tenencia (RF-07 a RF-09), estado, ubicación e historiales (RF-22 a RF-26), información incompleta (RF-27), curación (RF-40) |
+| `consulta` | Búsqueda por código normalizado y por texto, paginada, y la ficha | Filtros por atributos y por tesauro (RF-42, RF-43), visibilidad (RF-57) y las secciones de la ficha (RF-44) |
+| `configuracion` | Lista de tipos de identificador | Todo lo demás (RF-54 a RF-56, RF-58, RF-59) |
+| `adjuntos`, `vocabularios`, `importacion`, `reportes`, `ia` | — | Todo. Para `adjuntos` e `importacion`, el código del lab (`lab-aws-academico`) muestra el patrón |
+| `auditoria` | Registro en la misma transacción | La consulta del historial. Que el usuario de la aplicación solo pueda insertar y leer (hoy la API usa el dueño de la BD) |

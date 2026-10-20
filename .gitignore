@@ -32,3 +32,10 @@ dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# Paquete de la Lambda y Terraform local (infra/aws-academico)
+.build/
+.terraform/
+*.tfstate
+*.tfstate.*
+coverage/
