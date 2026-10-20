@@ -8,6 +8,7 @@
 | pnpm | 10 | `npm install -g pnpm@10`. Si tienes otra versión, pnpm baja sola la del repo (`packageManager` en `package.json`) |
 | Docker | Docker Desktop, o Docker Engine en Linux | En **Windows Home**, Docker Desktop necesita WSL2 |
 | Git | Cualquiera reciente | En Windows, Git Bash sirve para los scripts `.sh` |
+| GitHub CLI (`gh`) | Opcional | <https://cli.github.com>, y después `gh auth login`. Con `gh`, tu agente de IA abre el PR y hace el merge cuando el CI está en verde. Sin `gh`, lo haces en la web |
 
 No necesitas cuenta de AWS para desarrollar. Solo despliega el arquitecto (A-07).
 

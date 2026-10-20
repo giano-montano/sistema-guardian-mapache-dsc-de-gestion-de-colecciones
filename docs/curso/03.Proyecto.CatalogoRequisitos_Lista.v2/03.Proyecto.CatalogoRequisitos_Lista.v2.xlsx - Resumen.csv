@@ -1,0 +1,37 @@
+Resumen del Catálogo de Requisitos (v2),
+Basado exclusivamente en la ERS MATP v3 (04.Proyecto.ERS_MATP.v3),
+Indicador,Valor
+Requisitos funcionales del núcleo (RF-01 a RF-59),59
+Requisitos funcionales de IA (RIA),2
+Total de Requisitos Funcionales (RF + RIA),61
+Total de Requisitos No Funcionales (RNF),19
+Total de requisitos,80
+RF Exigibles,53
+RF Deseables,6
+RF Funcionalidad específica del grupo (IA),2
+RNF Exigibles,17
+RNF Deseables,2
+RF Prioridad Alta,53
+RF Prioridad Media,8
+RF Prioridad Baja,0
+RNF Prioridad Alta,17
+RNF Prioridad Media,2
+,
+Requisitos por módulo (RF),
+Módulo,Cantidad de RF
+M1 - Piezas y colecciones,14
+M2 - Tesauros y vocabularios,7
+M3 - Estado y ubicación,6
+M4 - Importación y calidad de datos,13
+M5 - Consulta y reportes,9
+M6 - Usuarios y seguridad,4
+M7 - Configuración,6
+M8 - Inteligencia Artificial,2
+Total (control),61
+,
+Notas,
+"• Fuente única: ERS MATP v3. Los IDs se conservan tal como figuran en la ERS (RF-01…RF-59, RIA-01/02, RNF-01…RNF-19).",
+"• La ERS v3 no define ""Prioridad"". Se derivó de la Clasificación: Exigible = Alta; Deseable = Media; Funcionalidad específica del grupo (IA) = Media. Editable en la columna Prioridad; este resumen se recalcula.",
+"• Actor(es): se lista primero el actor principal y luego los secundarios, según la ERS.",
+"• Estado: ""Propuesto"" para todos (la aprobación de la ERS figura como ""Pendiente de validación"").",
+"• Observaciones: casos de uso, permiso requerido y preguntas abiertas (P-01…P-07) tomados de la ERS.",

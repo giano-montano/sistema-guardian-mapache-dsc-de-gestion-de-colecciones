@@ -20,6 +20,11 @@ data/
 internals/
 internal-handoffs/
 
+# Instrucciones personales para el agente de cada uno (Claude Code)
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/skills/
+
 # Dependencias, builds y salidas de herramientas
 node_modules/
 dist/
