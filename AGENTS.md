@@ -21,7 +21,7 @@ Es el sistema de gestión de colecciones del Museo de Artes y Tradiciones Popula
 
 | Si vas a… | Lee |
 |---|---|
-| Entender un requisito (RF-xx, RNF-xx) | Busca el ID en `docs/curso/` con `grep -r "RF-42" docs/curso/`. El catálogo en CSV trae la descripción y el **criterio de aceptación**. Abre la ERS (PDF, 55 págs.) solo si el catálogo no alcanza, y solo las páginas que necesitas |
+| Entender un requisito (RF-xx, RNF-xx) | Busca el ID en `docs/curso/` con `grep -r "RF-42" docs/curso/`. El catálogo en CSV trae la descripción y el **criterio de aceptación**. Abre la ERS (PDF, unas 55 págs.) solo si el catálogo no alcanza, y solo las páginas que necesitas |
 | Saber qué RF cubre cada componente y de cuáles depende | `docs/architecture/aws-academico/c4/model/componentes-api.c4` (metadato `requisitos`) |
 | Saber qué falta en cada componente | `docs/desarrollo/guia-implementacion.md` §5 |
 | Agregar o completar un componente | `docs/desarrollo/componentes.md` y el ejemplo: `esquemas/src/piezas.ts`, `api/src/piezas/`, `web/src/paginas/Piezas.tsx` |
