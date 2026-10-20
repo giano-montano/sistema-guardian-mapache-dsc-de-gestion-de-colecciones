@@ -164,6 +164,8 @@ resource "aws_db_parameter_group" "pg18" {
   parameter {
     name  = "rds.force_ssl"
     value = "1"
+    # Es estático: AWS lo informa así, y con el valor por defecto («immediate») cada plan lo vuelve a cambiar.
+    apply_method = "pending-reboot"
   }
 }
 
