@@ -161,7 +161,9 @@ resource "aws_db_instance" "bd" {
   identifier                   = "${var.prefijo}-bd"
   engine                       = "postgres"
   engine_version               = "18.6"
-  instance_class               = "db.t4g.micro"
+  # db.t4g.micro (1 GB) se quedó sin memoria durante una importación con 10 usuarios buscando: swap de
+  # 107 a 185 MB y p95 de ~10 s (RNF-05 no pasa; medido el 2026-10-19). small es la siguiente clase del lab.
+  instance_class               = "db.t4g.small"
   allocated_storage            = 20
   storage_type                 = "gp2"
   db_name                      = "matp"
