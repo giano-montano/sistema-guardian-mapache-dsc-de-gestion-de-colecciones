@@ -1,7 +1,7 @@
 # Transición de la AWS académica a la gratuita
 
 Esta guía dice qué hay que cambiar para que el código construido y probado en la AWS académica corra en la arquitectura gratuita. Sirve en dos casos:
-- **Llevar el sistema a producción en el museo** con el código del prototipo.
+- **Llevar el sistema al museo,** para el piloto o para producción (D-26, [`evaluacion-viabilidad.md`](evaluacion-viabilidad.md)), con el código del prototipo.
 - **Abrir una rama para probar la gratuita** con el código del producto. La sección 7 dice cómo.
 
 El diseño lógico es el mismo en las dos (D-18) y el código es uno solo (D-24). Por eso la transición **no reabre decisiones**: cambia la entrada, la configuración, dos adaptadores y la infraestructura. Si algo de la transición obliga a cambiar la lógica de negocio, se reabre D-24 con el arquitecto.

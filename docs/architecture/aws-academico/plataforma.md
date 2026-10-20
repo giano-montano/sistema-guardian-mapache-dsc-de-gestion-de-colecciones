@@ -1,6 +1,6 @@
 # Arquitectura AWS académica: plataforma, restricciones y evidencia
 
-Es la arquitectura paralela para el **prototipo del curso**, que corre en una cuenta de **AWS Academy Learner Lab**. Existe para cumplir el fin académico del curso y no tiene que vivir para siempre. El destino de producción sigue siendo la arquitectura gratuita ([`../gratuita/informe-laboratorio.md`](../gratuita/informe-laboratorio.md)), y por eso las dos comparten un solo código (D-24).
+Es la arquitectura paralela para el **prototipo del curso**, que corre en una cuenta de **AWS Academy Learner Lab**. Existe para cumplir el fin académico del curso y no tiene que vivir para siempre. El destino propuesto para el museo sigue siendo la arquitectura gratuita, candidata a producción y sujeta a un piloto ([`../gratuita/evaluacion-viabilidad.md`](../gratuita/evaluacion-viabilidad.md), D-26), y por eso las dos comparten un solo código (D-24).
 
 Las decisiones están en [`../decisiones.md`](../decisiones.md), de D-18 a D-25. Este documento guarda las restricciones y la evidencia que las justifican. Su modelo C4 está en [`c4/`](c4/), proyecto LikeC4 `aws-academico`.
 

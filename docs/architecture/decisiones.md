@@ -3,14 +3,14 @@
 Registro de las decisiones del diseño del producto, desde el 2026-10-19.
 
 Hay dos arquitecturas con un mismo diseño lógico:
-- la **gratuita**, que es el destino de producción del museo ([`gratuita/`](gratuita/));
+- la **gratuita**, candidata a producción en el museo, sujeta a un piloto (D-26) ([`gratuita/`](gratuita/));
 - la **AWS académica** (`aws-academico`), para el prototipo del curso en el Learner Lab ([`aws-academico/plataforma.md`](aws-academico/plataforma.md)).
 
 Cada decisión dice a cuál aplica. Las que no dependen de la plataforma aplican a **ambas**.
 
 Las decisiones del laboratorio ya están cerradas y no se reabren aquí: D-01 a D-14 (stack, proveedores, región, frontend, respaldo) y P-01 a P-07 (preguntas al arquitecto y a la institución). Están en [`DECISIONS.md` de `lab@3fa1058`](https://github.com/giano-montano/sistema-guardian-mapache-dsc-de-gestion-de-colecciones/blob/3fa1058/DECISIONS.md), y su resumen, en la sección 6 de [`gratuita/informe-laboratorio.md`](gratuita/informe-laboratorio.md). Todas son de la arquitectura gratuita. Si una decisión nueva obliga a reabrir alguna, se anota aquí con la evidencia y la decide el arquitecto.
 
-La numeración sigue la del lab: **la próxima es D-26**.
+La numeración sigue la del lab: **la próxima es D-27**.
 
 ## Índice
 
@@ -27,6 +27,7 @@ La numeración sigue la del lab: **la próxima es D-26**.
 | [D-23](#d-23-infraestructura-como-código-en-aws-terraform-cerrada-2026-10-19) | Infraestructura como código | AWS | Cerrada |
 | [D-24](#d-24-un-solo-código-con-una-entrada-por-plataforma-cerrada-2026-10-19) | Un código para las dos arquitecturas | Ambas | Cerrada |
 | [D-25](#d-25-ia-en-aws-los-mismos-proveedores-externos-cerrada-2026-10-19) | Embeddings y LLM | AWS | Cerrada |
+| [D-26](#d-26-la-gratuita-es-candidata-a-producción-sujeta-a-un-piloto-cerrada-2026-10-20) | Estado de la arquitectura gratuita | Gratuita | Cerrada |
 
 ## Formato
 
@@ -85,7 +86,7 @@ Estados: *propuesta*, *cerrada* (con el visto bueno del arquitecto), *reemplazad
 ### D-18: Arquitectura paralela en AWS para el prototipo (cerrada, 2026-10-19)
 
 - **Aplica a:** AWS.
-- **Contexto:** el curso pide un prototipo desplegado y entrega cuentas de AWS Academy Learner Lab. El prototipo no tiene que vivir para siempre. El destino de producción sigue siendo la arquitectura gratuita, que está diseñada para costo cero. Las restricciones del lab se verificaron el 2026-10-19 ([`aws-academico/plataforma.md`](aws-academico/plataforma.md), sección 2).
+- **Contexto:** el curso pide un prototipo desplegado y entrega cuentas de AWS Academy Learner Lab. El prototipo no tiene que vivir para siempre. El destino propuesto para el museo sigue siendo la arquitectura gratuita, que está diseñada para costo cero (candidata a producción, D-26). Las restricciones del lab se verificaron el 2026-10-19 ([`aws-academico/plataforma.md`](aws-academico/plataforma.md), sección 2).
 - **Decisión:** una segunda arquitectura, solo para el prototipo, en `us-east-1`. Mantiene todo lo lógico (contexto, componentes, flujos, stack) y cambia solo la plataforma: el runtime, la BD, los objetos, el respaldo y la infraestructura. Se llama **AWS académica** (`aws-academico`) porque existe para cumplir el fin académico del curso. Cada arquitectura tiene **su propio modelo C4** (`gratuita/c4` y `aws-academico/c4`); el contexto, los componentes y la importación se repiten a propósito y se cambian juntos. Lo decidió el arquitecto.
 - **Alternativas:**
   - **`us-west-2`:** también se permite, pero `us-east-1` es la misma región que la gratuita (D-06) y la que tiene el par de claves `vockey`.
@@ -99,7 +100,7 @@ Estados: *propuesta*, *cerrada* (con el visto bueno del arquitecto), *reemplazad
 ### D-19: Runtime en AWS: Lambda con Function URL (cerrada, 2026-10-19)
 
 - **Aplica a:** AWS.
-- **Contexto:** la API y la SPA deben compartir el origen, para que la cookie de sesión sea de primera parte (D-13), y el tráfico va por HTTPS (RNF-07). Sin dominio propio, no hay certificado de ACM. El destino de producción es serverless (Vercel), así que el código ya sigue esas reglas (informe, tabla 6.4). Toca RNF-04, RNF-05 y RNF-07.
+- **Contexto:** la API y la SPA deben compartir el origen, para que la cookie de sesión sea de primera parte (D-13), y el tráfico va por HTTPS (RNF-07). Sin dominio propio, no hay certificado de ACM. El destino propuesto es serverless (Vercel), así que el código ya sigue esas reglas (informe, tabla 6.4). Toca RNF-04, RNF-05 y RNF-07.
 - **Decisión:** una función Lambda (Node 22, arm64) con **Function URL** en modo `RESPONSE_STREAM` y `AuthType NONE`, porque la autenticación es de BetterAuth. Sirve la API en `/api/*` y los estáticos de la SPA en `/`, con el rol `LabRole`. **Decidió el arquitecto**, entre esta opción y EC2.
 - **Alternativas:**
   - **EC2 con Caddy y certificado por IP de Let's Encrypt** (6 días; disponible desde el 2026-01-15). Es un servidor como un VPS y deja la BD privada sin NAT. Pero:
@@ -227,3 +228,23 @@ Estados: *propuesta*, *cerrada* (con el visto bueno del arquitecto), *reemplazad
   - el contexto C4 no cambia entre arquitecturas;
   - las claves van en SSM, como el resto de los secretos.
 - **Se reabre si:** el lab habilita Bedrock.
+
+### D-26: La gratuita es candidata a producción, sujeta a un piloto (cerrada, 2026-10-20)
+
+- **Aplica a:** gratuita.
+- **Contexto:** hasta ahora los documentos la llamaban «la de producción». Pero:
+  - depende de cinco proveedores gratuitos sin garantías de servicio;
+  - el museo no tiene personal de TI y nadie tiene asignada la operación después del curso;
+  - varias piezas no se probaron en la nube (Worker, respaldo por Actions, sesión, restauración de fotos);
+  - el museo todavía no conoce ni aceptó sus riesgos.
+
+  Por otro lado, el curso trabaja con la AWS académica (D-18), que caduca con el Learner Lab.
+- **Decisión:** la gratuita es la **candidata a producción**. Se le presenta al museo como una alternativa viable con riesgos, y su adopción depende de un piloto que el museo acepte conociendo sus limitaciones. La evaluación, los riesgos y las condiciones de adopción están en [`gratuita/evaluacion-viabilidad.md`](gratuita/evaluacion-viabilidad.md). La validación (prueba técnica y piloto) queda **solo propuesta**: el equipo no se compromete a ejecutarla durante el curso. **Decidió el arquitecto.**
+- **Alternativas:**
+  - **Seguir llamándola producción:** sugiere una madurez operativa que no está demostrada.
+  - **Tratarla como una prueba de concepto:** se queda corta, porque además hay que evaluar los riesgos para una institución real.
+- **Consecuencias:**
+  - el diseño no cambia: el C4, las decisiones D-01 a D-25 y la guía de transición siguen vigentes;
+  - los documentos dicen «candidata a producción». El informe del lab no se edita porque está congelado, y donde dice «producción» se lee como el destino propuesto;
+  - si se hace la validación, sus resultados van en un documento aparte.
+- **Se reabre si:** el museo acepta y el piloto cumple las condiciones de adopción (pasa a producción), o el museo no acepta (se evalúa otra infraestructura, sin diseñarla antes).

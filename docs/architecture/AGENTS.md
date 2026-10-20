@@ -4,7 +4,7 @@ Esta carpeta guarda la arquitectura del sistema. Hay **dos arquitecturas con el 
 
 | Carpeta | Arquitectura | Para qué |
 |---|---|---|
-| [`gratuita/`](gratuita/) | Gratuita: Vercel, Neon, Backblaze B2, Cloudflare y GitHub | **Producción** en el museo, a costo cero y sin tarjeta. Viene del laboratorio, que está congelado |
+| [`gratuita/`](gratuita/) | Gratuita: Vercel, Neon, Backblaze B2, Cloudflare y GitHub | **Candidata a producción** en el museo, a costo cero y sin tarjeta, sujeta a un piloto (D-26). Viene del laboratorio, que está congelado |
 | [`aws-academico/`](aws-academico/) | AWS académica: Lambda, RDS y S3 en AWS Academy Learner Lab | **Prototipo del curso.** Existe para cumplir el fin académico y no tiene que vivir para siempre |
 
 ```
@@ -16,6 +16,7 @@ docs/architecture/
     informe-laboratorio.md, anexos/   por qué la gratuita es como es (lab congelado; no se editan)
     runbook.md           operación y aprovisionamiento (borrador)
     transicion-desde-aws.md   qué cambia al llevar el código de la AWS académica a la gratuita
+    evaluacion-viabilidad.md  viabilidad, riesgos, costos operativos y condiciones de adopción (D-26)
   aws-academico/
     c4/                  modelo LikeC4 del prototipo en AWS (proyecto "aws-academico")
     plataforma.md        Learner Lab verificado, mapeo, límites, evidencia medida y costos

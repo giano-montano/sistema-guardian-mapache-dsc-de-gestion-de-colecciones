@@ -13,7 +13,7 @@ Es el *Sistema de Gestión y Digitalización de Colecciones Museográficas* del 
 **Fase actual:** arquitectura y diseño. Se trabaja el modelo C4 hasta componentes, el despliegue y, solo si hace falta, algún diagrama de secuencia. Todavía no hay código del producto.
 
 **Hay dos arquitecturas con el mismo diseño lógico** (D-18):
-- la **gratuita**, que es la de producción para el museo y debe vivir para siempre a costo cero;
+- la **gratuita**, candidata a producción para el museo, diseñada para vivir a costo cero. Su adopción depende de un piloto que el museo acepte conociendo sus riesgos (D-26);
 - la **AWS académica** (`aws-academico`), que es el prototipo del curso en AWS Academy Learner Lab. Existe para cumplir el fin académico del curso y no tiene que durar.
 
 Lo lógico es común a las dos: el contexto, los componentes, los flujos y el stack. Solo cambia la plataforma. Cada una tiene su propio modelo C4, y un solo código corre en ambas (D-24).
@@ -34,13 +34,14 @@ docs/architecture/
   AGENTS.md                guía de los dos modelos LikeC4: estructura, vocabulario, convenciones, comandos
   decisiones.md            decisiones del producto (D-15 en adelante), cada una con la
                            arquitectura a la que aplica: ambas, gratuita o AWS académica
-  gratuita/                arquitectura de producción
+  gratuita/                arquitectura candidata a producción (D-26)
     c4/                      modelo LikeC4 "gratuita"
     informe-laboratorio.md   por qué el stack y la infraestructura son los que son (lab congelado)
     anexos/                  A: evidencia medida · B: alternativas descartadas · C: cuotas gratuitas
     runbook.md               operación y aprovisionamiento (borrador; se completa con el museo)
     transicion-desde-aws.md  qué cambiar para llevar el código de la AWS académica a la gratuita,
                              o para probar la gratuita en una rama
+    evaluacion-viabilidad.md viabilidad, riesgos, costos operativos y condiciones de adopción
   aws-academico/           arquitectura del prototipo del curso
     c4/                      modelo LikeC4 "aws-academico"
     plataforma.md            Learner Lab verificado, mapeo, límites, evidencia medida, restricciones
@@ -67,7 +68,7 @@ internals/                 fuera de git: la ERS, el catálogo de requisitos e in
 
 **Lo que cambia por plataforma:**
 
-| Pieza | Gratuita (producción) | AWS académica (prototipo) |
+| Pieza | Gratuita (candidata a producción) | AWS académica (prototipo) |
 |---|---|---|
 | Runtime | **Vercel Hobby**, `iad1`, Fluid compute (D-11). Plan B: Render Free | **Lambda con Function URL** y streaming, que sirve la SPA y la API (D-19) |
 | Base de datos | **Neon Free**, `aws-us-east-1` (D-03) | **RDS for PostgreSQL 18**, `db.t4g.small`, pública con TLS (D-20) |
