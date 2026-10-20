@@ -1,5 +1,6 @@
 // Migraciones en SQL plano (api/migrations/NNNN_nombre.sql), en orden y cada una en su transacción.
-// Una migración aplicada no se edita: los cambios van en una nueva. Las usan la CLI `migrar` y las pruebas.
+// Una migración aplicada no se edita: los cambios van en una nueva. La que falla no queda registrada (se revierte su
+// transacción), así que vuelve a correr primero en el próximo intento. Las usan la CLI `migrar` y las pruebas.
 import { readFileSync, readdirSync } from "node:fs";
 import pg from "pg";
 

@@ -1,6 +1,6 @@
 # CI (D-29, A-07): en cada PR hacia dev o main, y en cada push a dev. Sin credenciales de AWS: todo corre en el runner,
 # con un Postgres 18 con pgvector como contenedor de servicio. Si cambian solo docs o Markdown, no corre.
-# Cómo mejorarlo: docs/desarrollo/pipeline.md.
+# Cómo cambiarlo: DEPLOYMENT.md.
 name: CI
 
 on:

@@ -26,9 +26,9 @@ Para entrar, usa `admin`, `responsable`, `catalogador` o `consulta`, con la cont
 | `web/` | La SPA: React con Vite, React Router, TanStack Query y shadcn/ui |
 | `esquemas/` | Los esquemas de zod que comparten la API y la SPA |
 | `infra/aws-academico/` | Terraform y los scripts del despliegue en AWS Academy Learner Lab |
-| `docs/desarrollo/` | **Guías para desarrollar**: local, componentes, despliegue, pipeline y reglas de implementación |
+| `docs/desarrollo/` | **Guías para desarrollar**: [local](docs/desarrollo/local.md), [componentes](docs/desarrollo/componentes.md) y [reglas de implementación](docs/desarrollo/guia-implementacion.md) |
 | `docs/architecture/` | La arquitectura: decisiones, los dos modelos C4 y la evidencia |
 
 ## Para colaborar
 
-Lee [`CONTRIBUTING.md`](CONTRIBUTING.md): ahí están las ramas, los PR, las herramientas de calidad y las reglas que no se negocian.
+Lee [`CONTRIBUTING.md`](CONTRIBUTING.md): ahí están las ramas, los PR, las herramientas de calidad y las reglas que no se negocian. El CI/CD y el despliegue están en [`DEPLOYMENT.md`](DEPLOYMENT.md).

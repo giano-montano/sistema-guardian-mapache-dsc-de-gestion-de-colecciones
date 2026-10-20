@@ -1,6 +1,6 @@
 # Cómo colaborar
 
-Guía para quienes escriben código en este repo, personas o agentes. Las guías de detalle están en [`docs/desarrollo/`](docs/desarrollo/).
+Guía para quienes escriben código en este repo, personas o agentes. Las guías de detalle están en [`docs/desarrollo/`](docs/desarrollo/), y el CI/CD y el despliegue en [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## Ramas y PR
 
@@ -13,12 +13,12 @@ feature/<tema> ──PR──▶ dev ──PR de release──▶ main ──▶
 2. Haz commits chicos con mensajes que digan qué cambia y por qué.
 3. Antes de subir, corre `pnpm verificar`: lint, formato, tipos y pruebas.
 4. Abre un PR hacia `dev`. El CI corre solo. Si queda en rojo, se arregla antes del merge.
-5. Otra persona del equipo revisa el PR y hace el merge.
+5. Con el CI en verde, haces el merge. Si quieres otra mirada, pide una revisión en el PR.
 
 **Acuerdos del equipo.** GitHub no puede forzarlos en este repo (privado y en el plan Free), así que dependen de nosotros (A-07):
 - **Ningún merge con el CI en rojo.**
 - **A `main` solo hace merge el arquitecto.** Ese merge despliega (A-08). Si necesitas que algo llegue al prototipo, avisa por el grupo.
-- Los push directos a `dev` quedan para arreglos mínimos (un typo, un documento). El CI también corre después de esos push.
+- **Por ahora, una misma persona puede abrir su PR y hacerle merge, o hacer push directo a `dev`.** El CI corre también después de cada push: si queda en rojo, quien subió el cambio lo arregla primero. Este acuerdo se revisa con el equipo.
 
 ## Herramientas de calidad (D-29)
 
@@ -40,7 +40,7 @@ feature/<tema> ──PR──▶ dev ──PR de release──▶ main ──▶
 
 - **Idioma:** el dominio, los comentarios y los mensajes al usuario van en español, como las tablas del ER: `pieza`, `crearPieza`, «La pieza no existe». El código técnico genérico puede ir en inglés si es lo natural: `pool`, `handler`.
 - **Componentes:** cada componente de la API es una carpeta de `api/src/` (D-16). Copia la forma del ejemplo, `piezas/` (ver [`docs/desarrollo/componentes.md`](docs/desarrollo/componentes.md)).
-- **Migraciones:** son SQL plano y numerado en `api/migrations/`. **Una migración ya mergeada no se edita:** el cambio va en una nueva.
+- **Migraciones:** son SQL plano y numerado en `api/migrations/`. **Una migración ya mergeada no se edita:** el cambio va en una nueva. La excepción es una que falló al desplegar (`DEPLOYMENT.md`).
 - **Dependencias nuevas:** se agregan con `pnpm --filter <paquete> add <dep>`, y el PR explica por qué hace falta. pnpm solo instala versiones con al menos 7 días de publicadas y no corre scripts de instalación, salvo los de la lista de `pnpm-workspace.yaml`.
 
 ## Reglas que no se negocian
