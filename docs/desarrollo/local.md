@@ -74,3 +74,5 @@ La API no necesita configuración en local. Si quieres cambiar algo (otra BD, ot
 | La SPA muestra «Error interno» | Mira la terminal de `pnpm dev`: la API escribe el error ahí |
 | `ERR_PNPM_...` al instalar | Borra `node_modules` y vuelve a correr `pnpm install`. Si una dependencia nueva necesita un script de instalación, va en `onlyBuiltDependencies` de `pnpm-workspace.yaml` |
 | Los scripts `.sh` fallan con `$'\r': command not found` | El archivo se guardó con CRLF. El repo los fuerza a LF (`.gitattributes`): vuelve a hacer checkout del archivo |
+| `pnpm verificar` dice `Code style issues found in N files` en casi todo el repo | Tu clon es anterior a `eol=lf` en `.gitattributes` y salió con CRLF. Con todo commiteado, corre `git rm -rq --cached . && git reset --hard` |
+| En Windows: `Filename too long` al clonar, o `spawn ... esbuild.exe ENOENT` o `#module-evaluator` al correr algo | La ruta del repo es muy larga: Windows no pasa de 260 caracteres y `node_modules` anida mucho. Clona en una ruta corta (por ejemplo, `C:\dev\`) y vuelve a correr `pnpm install` |

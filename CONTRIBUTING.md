@@ -11,7 +11,7 @@ feature/<tema> ──PR──▶ dev ──PR de release──▶ main ──▶
 
 1. Crea tu rama desde `dev` actualizada, con el nombre `feature/<componente>-<tema>`: `git switch dev && git pull && git switch -c feature/importacion-mapeo`.
 2. Haz commits chicos, **en español**, que digan qué cambia y por qué: «Agrega la baja de adjuntos con motivo».
-3. Antes de subir, corre `pnpm verificar` (lint, formato, tipos y pruebas) y `/code-review` sobre el diff (en Codex, `/review`). La revisión con IA solo se salta por una razón: una entrega encima, o porque ya revisaste el código a mano.
+3. Antes de subir, corre `pnpm verificar` (lint, formato, tipos y pruebas; necesita `pnpm db:up`) y `/code-review` sobre el diff (en Codex, `/review`). La revisión con IA solo se salta por una razón: una entrega encima, o porque ya revisaste el código a mano.
 4. Abre un PR hacia `dev`, con el formato de [`AGENTS.md`](AGENTS.md). El CI corre solo. Si queda en rojo, se arregla antes del merge.
 5. Con el CI en verde, haces el merge tú (`gh pr checks --watch`, y después `gh pr merge --merge --delete-branch`). Si el PR solo cambia `docs/` o Markdown, el CI no corre y se mergea sin esperar. Si quieres otra mirada, pide una revisión en el PR.
 

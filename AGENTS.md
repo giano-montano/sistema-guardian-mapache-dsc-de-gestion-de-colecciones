@@ -106,6 +106,6 @@ Es el sistema de gestión de colecciones del Museo de Artes y Tradiciones Popula
 - **Git Bash convierte los argumentos que empiezan con `/`** en rutas de Windows: usa `MSYS_NO_PATHCONV=1`. Node no lee rutas `/c/...`: usa `pwd -W`.
 - **Una ruta nueva de BetterAuth** (por ejemplo, cambiar la propia contraseña) se agrega a propósito a `RUTAS_AUTH`, en `api/src/http/app.ts`, con su auditoría. Si no, responde 404.
 - **Al escribir un archivo con caracteres combinantes** (como `̀` en `normalizar.ts`), revisa que el escape no se haya convertido en el carácter literal.
-- **Los avisos «LF will be replaced by CRLF» son inofensivos.**
+- **Los avisos de git sobre LF y CRLF son inofensivos:** el repo guarda todo con LF (`.gitattributes`).
 
 **Si un agente comete el mismo error dos veces,** se agrega aquí una línea que lo corrija, en un PR.

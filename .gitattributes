@@ -1,5 +1,6 @@
 # Auto detect text files and perform LF normalization
-* text=auto
+# eol=lf: Prettier exige LF, y Git para Windows sacaría CRLF.
+* text=auto eol=lf
 
 # Los scripts de bash fallan con CRLF, también en Windows.
 *.sh text eol=lf
