@@ -1,4 +1,4 @@
-# Sistema de Gestión y Digitalización de Colecciones Museográficas
+# Sistema Guardián Mapache DSC de Gestión de Colecciones
 
 Sistema del Museo de Artes y Tradiciones Populares «Luis Repetto Málaga». Lo hace el Grupo 11 (1INF47, PUCP, 2026-2).
 
