@@ -1,7 +1,13 @@
 // Rutas de la SPA (D-15: todo el enrutamiento es del cliente). Cada pantalla vive en src/paginas/.
-// PROTOTIPO DE ARQUITECTURA: solo las pantallas de los componentes de ejemplo (sesión, piezas, consulta y usuarios).
+// Hay pantallas de sesión, piezas, consulta, usuarios y configuración; las demás llegan con su componente.
 import { Navigate, Route, Routes } from "react-router";
 import { Marco } from "@/componentes/Marco";
+import { Campos } from "@/paginas/configuracion/Campos";
+import { Configuracion } from "@/paginas/configuracion/Configuracion";
+import { Institucion } from "@/paginas/configuracion/Institucion";
+import { Regimenes } from "@/paginas/configuracion/Regimenes";
+import { ReglasImportacion } from "@/paginas/configuracion/ReglasImportacion";
+import { TiposIdentificador } from "@/paginas/configuracion/TiposIdentificador";
 import { FichaPieza } from "@/paginas/FichaPieza";
 import { IniciarSesion } from "@/paginas/IniciarSesion";
 import { NuevaPieza } from "@/paginas/NuevaPieza";
@@ -18,6 +24,14 @@ export function App() {
         <Route path="/piezas/nueva" element={<NuevaPieza />} />
         <Route path="/piezas/:id" element={<FichaPieza />} />
         <Route path="/usuarios" element={<Usuarios />} />
+        <Route path="/configuracion" element={<Configuracion />}>
+          <Route index element={<Navigate to="campos" replace />} />
+          <Route path="campos" element={<Campos />} />
+          <Route path="identificadores" element={<TiposIdentificador />} />
+          <Route path="tenencia" element={<Regimenes />} />
+          <Route path="importacion" element={<ReglasImportacion />} />
+          <Route path="institucion" element={<Institucion />} />
+        </Route>
         <Route path="*" element={<p className="text-muted-foreground">Esta página no existe.</p>} />
       </Route>
     </Routes>

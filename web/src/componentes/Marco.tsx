@@ -36,6 +36,11 @@ export function Marco() {
                 Usuarios
               </NavLink>
             )}
+            {puede("configuracion:ver") && (
+              <NavLink to="/configuracion" className={enlace}>
+                Configuración
+              </NavLink>
+            )}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
             <span className="text-muted-foreground">
