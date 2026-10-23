@@ -26,6 +26,8 @@ function diferencias<T extends Record<string, unknown>>(actual: T, nuevo: Partia
   return { anterior, nuevo: despues, cambio: Object.keys(despues).length > 0 };
 }
 
+// Los ids de los arreglos se leen con `::int`: db.ts convierte bigint a number, pero no bigint[], que llegaría como
+// texto y haría que `diferencias` viera un cambio que no existe.
 const ordenados = (ids: number[]) => [...new Set(ids)].sort((a, b) => a - b);
 
 // ---------------------------------------------------------------- catálogo de campos (RF-54)
@@ -204,7 +206,7 @@ export async function cambiarTipoIdentificador(
     regimenIds: number[];
   }>(
     `select nombre, unico, correlativo, inmutable, formato, formato_etiqueta as "formatoEtiqueta",
-            array(select regimen_id from tipo_identificador_regimen where tipo_id = t.id order by regimen_id) as "regimenIds"
+            array(select regimen_id::int from tipo_identificador_regimen where tipo_id = t.id order by regimen_id) as "regimenIds"
        from tipo_identificador t where id = $1 for update`,
     [id],
   );
@@ -335,7 +337,7 @@ export async function crearRegimen(tx: Tx, datos: z.infer<typeof RegimenTenencia
 export async function cambiarRegimen(tx: Tx, id: number, datos: z.infer<typeof RegimenTenenciaDatos>, autorId: string) {
   const { rows } = await tx.query<{ nombre: string; descripcion: string | null; tipoIdentificadorIds: number[] }>(
     `select nombre, descripcion,
-            array(select tipo_id from tipo_identificador_regimen where regimen_id = r.id order by tipo_id) as "tipoIdentificadorIds"
+            array(select tipo_id::int from tipo_identificador_regimen where regimen_id = r.id order by tipo_id) as "tipoIdentificadorIds"
        from regimen_tenencia r where id = $1 for update`,
     [id],
   );

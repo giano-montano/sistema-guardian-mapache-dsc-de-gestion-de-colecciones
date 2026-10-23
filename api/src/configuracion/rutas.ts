@@ -73,7 +73,7 @@ export const rutasConfiguracion = new OpenAPIHono<Entorno>()
       const { rows } = await pool.query<z.infer<typeof TipoIdentificadorConfig>>(
         `select t.id, t.nombre, t.unico, t.correlativo, t.inmutable, t.formato, t.formato_etiqueta as "formatoEtiqueta",
                 t.activo,
-                array(select regimen_id from tipo_identificador_regimen where tipo_id = t.id order by regimen_id) as "regimenIds"
+                array(select regimen_id::int from tipo_identificador_regimen where tipo_id = t.id order by regimen_id) as "regimenIds"
            from tipo_identificador t order by t.orden, t.id`,
       );
       return c.json(rows, 200);
@@ -141,7 +141,7 @@ export const rutasConfiguracion = new OpenAPIHono<Entorno>()
     async (c) => {
       const { rows } = await pool.query<z.infer<typeof RegimenTenencia>>(
         `select r.id, r.nombre, r.descripcion, r.activo,
-                array(select tipo_id from tipo_identificador_regimen where regimen_id = r.id order by tipo_id) as "tipoIdentificadorIds"
+                array(select tipo_id::int from tipo_identificador_regimen where regimen_id = r.id order by tipo_id) as "tipoIdentificadorIds"
            from regimen_tenencia r order by r.orden, r.id`,
       );
       return c.json(rows, 200);

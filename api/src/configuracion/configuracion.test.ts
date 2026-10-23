@@ -206,6 +206,13 @@ describe("configuracion: tipos de identificador (RF-55)", () => {
     });
   });
 
+  it("guardar las mismas reglas no escribe auditoría", async () => {
+    const original = datos({ regimenIds: [comodato, propiedad] });
+    const id = await idDe(await admin.pedir("POST", "/api/configuracion/tipos-identificador", original));
+    expect((await admin.pedir("PUT", `/api/configuracion/tipos-identificador/${id}`, original)).status).toBe(200);
+    expect((await auditoriaDe("tipo_identificador", id)).map((r) => r.operacion)).toEqual(["crear"]);
+  });
+
   it("un tipo desactivado deja de ofrecerse", async () => {
     const id = await idDe(await admin.pedir("POST", "/api/configuracion/tipos-identificador", datos()));
     await admin.pedir("POST", `/api/configuracion/tipos-identificador/${id}/estado`, { activo: false });
