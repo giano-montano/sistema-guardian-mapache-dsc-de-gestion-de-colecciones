@@ -16,15 +16,15 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
-import { Casilla, ErrorDe, useAlGuardar } from "./comun";
+import { Casilla, CLAVES, ErrorDe, useAlGuardar } from "./comun";
 
 type Campo = Awaited<ReturnType<typeof leerCampos>>[number];
 const leerCampos = () => leer(api.configuracion.campos.$get());
 
 export function Campos() {
   const { puede } = useSesion();
-  const campos = useQuery({ queryKey: ["campos"], queryFn: leerCampos });
-  const alGuardar = useAlGuardar("campos");
+  const campos = useQuery({ queryKey: [CLAVES.campos], queryFn: leerCampos });
+  const alGuardar = useAlGuardar(CLAVES.campos);
   const activar = useMutation({
     mutationFn: ({ id, activo }: { id: number; activo: boolean }) =>
       leer(api.configuracion.campos[":id"].estado.$post({ param: { id: String(id) }, json: { activo } })),
@@ -91,7 +91,7 @@ export function Campos() {
 
 function EditarCampo({ campo }: { campo: Campo }) {
   const [abierto, setAbierto] = useState(false);
-  const alGuardar = useAlGuardar("campos");
+  const alGuardar = useAlGuardar(CLAVES.campos);
   const form = useForm<z.input<typeof CampoCambios>, unknown, z.output<typeof CampoCambios>>({
     resolver: zodResolver(CampoCambios),
     values: { etiqueta: campo.etiqueta, grupo: campo.grupo, orden: campo.orden, obligatorio: campo.obligatorio },
@@ -149,7 +149,7 @@ function EditarCampo({ campo }: { campo: Campo }) {
 }
 
 function NuevoCampo() {
-  const alGuardar = useAlGuardar("campos");
+  const alGuardar = useAlGuardar(CLAVES.campos);
   const form = useForm<z.input<typeof CampoNuevo>, unknown, z.output<typeof CampoNuevo>>({
     resolver: zodResolver(CampoNuevo),
     defaultValues: { etiqueta: "", tipo: "texto", grupo: "", obligatorio: false },

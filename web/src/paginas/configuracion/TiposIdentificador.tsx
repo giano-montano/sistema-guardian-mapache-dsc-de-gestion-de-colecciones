@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { TipoIdentificadorDatos } from "@matp/esquemas";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
@@ -30,18 +30,17 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
-import { Casilla, ErrorDe, useAlGuardar } from "./comun";
+import { Casilla, CLAVES, ErrorDe, useAlGuardar, useRegimenes, useTiposConReglas } from "./comun";
 
 type Datos = z.output<typeof TipoIdentificadorDatos>;
-type Tipo = Awaited<ReturnType<typeof leerTipos>>[number];
-const leerTipos = () => leer(api.configuracion["tipos-identificador"].reglas.$get());
-const leerRegimenes = () => leer(api.configuracion.regimenes.$get());
+type Tipo = NonNullable<ReturnType<typeof useTiposConReglas>["data"]>[number];
+const AFECTADAS = [CLAVES.tiposConReglas, CLAVES.tipos, CLAVES.regimenes];
 
 export function TiposIdentificador() {
   const { puede } = useSesion();
-  const tipos = useQuery({ queryKey: ["tipos-identificador-reglas"], queryFn: leerTipos });
-  const regimenes = useQuery({ queryKey: ["regimenes"], queryFn: leerRegimenes });
-  const alGuardar = useAlGuardar("tipos-identificador-reglas", "tipos-identificador", "regimenes");
+  const tipos = useTiposConReglas();
+  const regimenes = useRegimenes();
+  const alGuardar = useAlGuardar(...AFECTADAS);
   const activar = useMutation({
     mutationFn: ({ id, activo }: { id: number; activo: boolean }) =>
       leer(
@@ -112,8 +111,8 @@ export function TiposIdentificador() {
 /** Crea un tipo nuevo o, con `tipo`, cambia sus reglas. */
 function FormularioTipo({ tipo }: { tipo?: Tipo }) {
   const [abierto, setAbierto] = useState(false);
-  const regimenes = useQuery({ queryKey: ["regimenes"], queryFn: leerRegimenes });
-  const alGuardar = useAlGuardar("tipos-identificador-reglas", "tipos-identificador", "regimenes");
+  const regimenes = useRegimenes();
+  const alGuardar = useAlGuardar(...AFECTADAS);
   const form = useForm<z.input<typeof TipoIdentificadorDatos>, unknown, Datos>({
     resolver: zodResolver(TipoIdentificadorDatos),
     values: {
@@ -136,6 +135,7 @@ function FormularioTipo({ tipo }: { tipo?: Tipo }) {
     },
     onSuccess: async () => {
       setAbierto(false);
+      if (!tipo) form.reset();
       await alGuardar(tipo ? "Reglas guardadas" : "Tipo creado");
     },
   });

@@ -20,16 +20,16 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
-import { Casilla, ErrorDe, useAlGuardar } from "./comun";
+import { Casilla, CLAVES, ErrorDe, useAlGuardar } from "./comun";
 
 type Datos = z.output<typeof Reglas>;
 
 export function ReglasImportacion() {
   const reglas = useQuery({
-    queryKey: ["reglas-importacion"],
+    queryKey: [CLAVES.reglasImportacion],
     queryFn: () => leer(api.configuracion["reglas-importacion"].$get()),
   });
-  const campos = useQuery({ queryKey: ["campos"], queryFn: () => leer(api.configuracion.campos.$get()) });
+  const campos = useQuery({ queryKey: [CLAVES.campos], queryFn: () => leer(api.configuracion.campos.$get()) });
   if (reglas.error) return <ErrorDe error={reglas.error} />;
   if (!reglas.data || !campos.data) return <p className="text-muted-foreground">Cargando…</p>;
   return <FormularioReglas reglas={reglas.data} campos={campos.data.filter((c) => c.activo)} />;
@@ -37,7 +37,7 @@ export function ReglasImportacion() {
 
 function FormularioReglas({ reglas, campos }: { reglas: Datos; campos: { clave: string; etiqueta: string }[] }) {
   const { puede } = useSesion();
-  const alGuardar = useAlGuardar("reglas-importacion");
+  const alGuardar = useAlGuardar(CLAVES.reglasImportacion);
   const form = useForm<z.input<typeof Reglas>, unknown, Datos>({ resolver: zodResolver(Reglas), values: reglas });
   const criterios = useFieldArray({ control: form.control, name: "criteriosDuplicado" });
   const guardar = useMutation({
@@ -86,11 +86,8 @@ function FormularioReglas({ reglas, campos }: { reglas: Datos; campos: { clave: 
                       <NativeSelect
                         aria-label="Comparación"
                         {...form.register(`criteriosDuplicado.${i}.comparacion`, {
-                          onChange: (e: { target: { value: string } }) =>
-                            form.setValue(
-                              `criteriosDuplicado.${i}.umbral`,
-                              e.target.value === "similitud" ? 0.85 : null,
-                            ),
+                          // El umbral lo decide el museo (P-06): al cambiar de comparación, queda vacío.
+                          onChange: () => form.setValue(`criteriosDuplicado.${i}.umbral`, null),
                         })}
                       >
                         <NativeSelectOption value="exacta">Coincidencia exacta</NativeSelectOption>

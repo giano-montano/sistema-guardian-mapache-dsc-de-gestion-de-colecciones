@@ -145,7 +145,11 @@ export const CriterioDuplicado = z
     campos: z.array(z.string().min(1)).min(1, "Elige al menos un campo"),
     comparacion: z.enum(["exacta", "similitud"]),
     /** Similitud mínima, de 0,5 a 1. Solo para la comparación por similitud. */
-    umbral: z.number().min(0.5, "El umbral va de 0,5 a 1").max(1, "El umbral va de 0,5 a 1").nullable(),
+    umbral: z
+      .number("Escribe el umbral, de 0,5 a 1")
+      .min(0.5, "El umbral va de 0,5 a 1")
+      .max(1, "El umbral va de 0,5 a 1")
+      .nullable(),
   })
   .refine((c) => (c.comparacion === "similitud") === (c.umbral !== null), {
     message: "La comparación por similitud necesita un umbral, y la exacta no lo lleva",
@@ -167,6 +171,9 @@ export const Institucion = z.object({
   propietarioLegal: nombre("Escribe el propietario legal de las piezas"),
   direccion: z.string().trim().max(500),
   telefono: z.string().trim().max(50),
-  correo: z.union([z.literal(""), z.email("Escribe un correo válido").max(200)]),
+  correo: z
+    .string()
+    .trim()
+    .pipe(z.union([z.literal(""), z.email("Escribe un correo válido").max(200)])),
   web: z.string().trim().max(200),
 });

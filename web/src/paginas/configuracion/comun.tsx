@@ -1,8 +1,28 @@
 // Piezas que comparten las pantallas de configuración.
 import type { InputHTMLAttributes, ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { api, leer } from "@/lib/api";
+
+/** Claves de caché de las consultas de configuración, para invalidarlas después de guardar. */
+export const CLAVES = {
+  campos: "campos",
+  tipos: "tipos-identificador",
+  tiposConReglas: "tipos-identificador-reglas",
+  regimenes: "regimenes",
+  reglasImportacion: "reglas-importacion",
+  institucion: "institucion",
+} as const;
+
+export const useRegimenes = () =>
+  useQuery({ queryKey: [CLAVES.regimenes], queryFn: () => leer(api.configuracion.regimenes.$get()) });
+
+export const useTiposConReglas = () =>
+  useQuery({
+    queryKey: [CLAVES.tiposConReglas],
+    queryFn: () => leer(api.configuracion["tipos-identificador"].reglas.$get()),
+  });
 
 /** Casilla de verificación con su etiqueta, clicable en todo el texto. */
 export function Casilla({ children, ...props }: InputHTMLAttributes<HTMLInputElement> & { children: ReactNode }) {

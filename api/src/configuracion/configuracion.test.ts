@@ -213,6 +213,18 @@ describe("configuracion: tipos de identificador (RF-55)", () => {
     expect((await auditoriaDe("tipo_identificador", id)).map((r) => r.operacion)).toEqual(["crear"]);
   });
 
+  it("sin formato no guarda ni audita una etiqueta de formato", async () => {
+    const id = await idDe(
+      await admin.pedir(
+        "POST",
+        "/api/configuracion/tipos-identificador",
+        datos({ formato: "", formatoEtiqueta: "Libre" }),
+      ),
+    );
+    const [alta] = await auditoriaDe("tipo_identificador", id);
+    expect(alta!.valor_nuevo).toMatchObject({ formato: null, formatoEtiqueta: null });
+  });
+
   it("un tipo desactivado deja de ofrecerse", async () => {
     const id = await idDe(await admin.pedir("POST", "/api/configuracion/tipos-identificador", datos()));
     await admin.pedir("POST", `/api/configuracion/tipos-identificador/${id}/estado`, { activo: false });
@@ -298,6 +310,27 @@ describe("configuracion: reglas de importación (RF-58)", () => {
       operacion: "editar",
       usuario_id: admin.id,
     });
+  });
+
+  it("un campo que usa un criterio de duplicado no se desactiva", async () => {
+    const res = await admin.pedir("POST", "/api/configuracion/campos", {
+      etiqueta: `Criterio ${azar()}`,
+      tipo: "texto",
+      grupo: "G",
+    });
+    const { id, clave } = (await res.json()) as { id: number; clave: string };
+    await admin.pedir("PUT", "/api/configuracion/reglas-importacion", {
+      requiereAprobacion: true,
+      permisoAprobacion: "importacion:aprobar",
+      criteriosDuplicado: [{ campos: [clave], comparacion: "exacta", umbral: null }],
+    });
+    expect((await admin.pedir("POST", `/api/configuracion/campos/${id}/estado`, { activo: false })).status).toBe(409);
+    await admin.pedir("PUT", "/api/configuracion/reglas-importacion", {
+      requiereAprobacion: true,
+      permisoAprobacion: "importacion:aprobar",
+      criteriosDuplicado: [],
+    });
+    expect((await admin.pedir("POST", `/api/configuracion/campos/${id}/estado`, { activo: false })).status).toBe(200);
   });
 
   it("rechaza un campo que no existe y un umbral sin similitud", async () => {

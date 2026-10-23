@@ -122,6 +122,18 @@ export async function activarCampo(tx: Tx, id: number, activo: boolean, autorId:
   if (actual.es_base)
     throw new ErrorDeNegocio(422, `«${actual.etiqueta}» es un campo base: se puede ajustar, pero no desactivar`);
   if (actual.activo === activo) return;
+  if (!activo) {
+    // Un criterio de duplicado activo compararía por un campo que ya no está en la ficha (RF-58).
+    const { rowCount } = await tx.query(
+      `select 1 from criterio_duplicado c join campo_ficha f on f.clave = any(c.campos) where c.activo and f.id = $1`,
+      [id],
+    );
+    if (rowCount)
+      throw new ErrorDeNegocio(
+        409,
+        `«${actual.etiqueta}» se usa en un criterio de duplicado: quítalo de las reglas de importación antes de desactivarlo`,
+      );
+  }
   await tx.query(`update campo_ficha set activo = $2 where id = $1`, [id, activo]);
   await registrarAuditoria(tx, {
     usuarioId: autorId,
@@ -156,36 +168,42 @@ async function fijarRegimenesDeTipo(tx: Tx, tipoId: number, regimenIds: number[]
 
 const nombreRepetido = (nombre: string) => new ErrorDeNegocio(409, `Ya existe el tipo de identificador «${nombre}»`);
 
+/** Las reglas tal como se guardan: sin formato, no hay etiqueta de formato. La auditoría registra esto mismo. */
+function reglasDeTipo(datos: z.infer<typeof TipoIdentificadorDatos>) {
+  return {
+    nombre: datos.nombre,
+    unico: datos.unico,
+    correlativo: datos.correlativo,
+    inmutable: datos.inmutable,
+    formato: datos.formato || null,
+    formatoEtiqueta: datos.formato ? (datos.formatoEtiqueta ?? null) : null,
+    regimenIds: ordenados(datos.regimenIds),
+  };
+}
+
 export async function crearTipoIdentificador(tx: Tx, datos: z.infer<typeof TipoIdentificadorDatos>, autorId: string) {
-  const regimenIds = ordenados(datos.regimenIds);
-  await validarRegimenes(tx, regimenIds);
+  const t = reglasDeTipo(datos);
+  await validarRegimenes(tx, t.regimenIds);
   let id: number;
   try {
     const { rows } = await tx.query<{ id: number }>(
       `insert into tipo_identificador (nombre, unico, correlativo, inmutable, formato, formato_etiqueta, orden)
        values ($1, $2, $3, $4, $5, $6, (select coalesce(max(orden), 0) + 1 from tipo_identificador))
        returning id`,
-      [
-        datos.nombre,
-        datos.unico,
-        datos.correlativo,
-        datos.inmutable,
-        datos.formato || null,
-        datos.formato ? datos.formatoEtiqueta : null,
-      ],
+      [t.nombre, t.unico, t.correlativo, t.inmutable, t.formato, t.formatoEtiqueta],
     );
     id = rows[0]!.id;
   } catch (e) {
-    if (esViolacionDeUnicidad(e)) throw nombreRepetido(datos.nombre);
+    if (esViolacionDeUnicidad(e)) throw nombreRepetido(t.nombre);
     throw e;
   }
-  await fijarRegimenesDeTipo(tx, id, regimenIds);
+  await fijarRegimenesDeTipo(tx, id, t.regimenIds);
   await registrarAuditoria(tx, {
     usuarioId: autorId,
     entidad: "tipo_identificador",
     registroId: id,
     operacion: "crear",
-    nuevo: { ...datos, regimenIds },
+    nuevo: t,
   });
   return id;
 }
@@ -212,14 +230,9 @@ export async function cambiarTipoIdentificador(
   );
   const actual = rows[0];
   if (!actual) throw new ErrorDeNegocio(404, "El tipo de identificador no existe");
-  const regimenIds = ordenados(datos.regimenIds);
-  await validarRegimenes(tx, regimenIds);
-  const d = diferencias(actual, {
-    ...datos,
-    formato: datos.formato || null,
-    formatoEtiqueta: datos.formato ? (datos.formatoEtiqueta ?? null) : null,
-    regimenIds,
-  });
+  const t = reglasDeTipo(datos);
+  await validarRegimenes(tx, t.regimenIds);
+  const d = diferencias(actual, t);
   if (!d.cambio) return;
 
   try {
@@ -227,18 +240,10 @@ export async function cambiarTipoIdentificador(
       `update tipo_identificador
           set nombre = $2, unico = $3, correlativo = $4, inmutable = $5, formato = $6, formato_etiqueta = $7
         where id = $1`,
-      [
-        id,
-        datos.nombre,
-        datos.unico,
-        datos.correlativo,
-        datos.inmutable,
-        datos.formato || null,
-        datos.formato ? datos.formatoEtiqueta : null,
-      ],
+      [id, t.nombre, t.unico, t.correlativo, t.inmutable, t.formato, t.formatoEtiqueta],
     );
   } catch (e) {
-    if (esViolacionDeUnicidad(e)) throw nombreRepetido(datos.nombre);
+    if (esViolacionDeUnicidad(e)) throw nombreRepetido(t.nombre);
     throw e;
   }
   // `identificador.unico` es una copia de la regla del tipo (el índice único no puede mirar otra tabla): se actualiza
@@ -254,7 +259,7 @@ export async function cambiarTipoIdentificador(
         );
       throw e;
     }
-  await fijarRegimenesDeTipo(tx, id, regimenIds);
+  await fijarRegimenesDeTipo(tx, id, t.regimenIds);
   await registrarAuditoria(tx, {
     usuarioId: autorId,
     entidad: "tipo_identificador",

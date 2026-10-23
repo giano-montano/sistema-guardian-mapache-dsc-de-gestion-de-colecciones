@@ -11,7 +11,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
-import { ErrorDe, useAlGuardar } from "./comun";
+import { CLAVES, ErrorDe, useAlGuardar } from "./comun";
 
 type Datos = z.output<typeof EsquemaInstitucion>;
 
@@ -27,7 +27,7 @@ const CAMPOS: [keyof Datos, string][] = [
 
 export function Institucion() {
   const institucion = useQuery({
-    queryKey: ["institucion"],
+    queryKey: [CLAVES.institucion],
     queryFn: () => leer(api.configuracion.institucion.$get()),
   });
   if (institucion.error) return <ErrorDe error={institucion.error} />;
@@ -37,7 +37,7 @@ export function Institucion() {
 
 function FormularioInstitucion({ actual }: { actual: Datos }) {
   const { puede } = useSesion();
-  const alGuardar = useAlGuardar("institucion");
+  const alGuardar = useAlGuardar(CLAVES.institucion);
   const form = useForm<z.input<typeof EsquemaInstitucion>, unknown, Datos>({
     resolver: zodResolver(EsquemaInstitucion),
     values: actual,

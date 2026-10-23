@@ -1,6 +1,6 @@
 // Componente `configuracion` (RF-54, RF-55, RF-56, RF-58, RF-59). Montadas en /api/configuracion.
-// Las lecturas del catálogo (campos, tipos de identificador, regímenes, institución) las necesita cualquier usuario con
-// sesión, porque arman la ficha y la interfaz. Cambiarlas exige el permiso de configuración.
+// Las lecturas del catálogo (campos, tipos de identificador, regímenes, institución) piden solo `consulta:ver`, que tiene
+// todo rol que trabaja con piezas: arman la ficha y la interfaz. Cambiarlas exige el permiso de configuración.
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import {
   Activacion,
@@ -64,9 +64,10 @@ export const rutasConfiguracion = new OpenAPIHono<Entorno>()
       path: "/tipos-identificador/reglas",
       tags: ["configuracion"],
       summary: "Todos los tipos de identificador, con sus reglas y los regímenes en que aplican (RF-55)",
+      middleware: [requierePermiso("consulta", "ver")] as const,
       responses: {
         200: { description: "Tipos", ...json(z.array(TipoIdentificadorConfig)) },
-        ...respuestasDeError(401),
+        ...respuestasDeError(401, 403),
       },
     }),
     async (c) => {
@@ -136,7 +137,11 @@ export const rutasConfiguracion = new OpenAPIHono<Entorno>()
       path: "/regimenes",
       tags: ["configuracion"],
       summary: "Regímenes de tenencia, con los tipos de identificador que admiten (RF-56)",
-      responses: { 200: { description: "Regímenes", ...json(z.array(RegimenTenencia)) }, ...respuestasDeError(401) },
+      middleware: [requierePermiso("consulta", "ver")] as const,
+      responses: {
+        200: { description: "Regímenes", ...json(z.array(RegimenTenencia)) },
+        ...respuestasDeError(401, 403),
+      },
     }),
     async (c) => {
       const { rows } = await pool.query<z.infer<typeof RegimenTenencia>>(
@@ -204,7 +209,8 @@ export const rutasConfiguracion = new OpenAPIHono<Entorno>()
       path: "/campos",
       tags: ["configuracion"],
       summary: "Catálogo de campos de la ficha, en el orden del formulario (RF-54)",
-      responses: { 200: { description: "Campos", ...json(z.array(CampoFicha)) }, ...respuestasDeError(401) },
+      middleware: [requierePermiso("consulta", "ver")] as const,
+      responses: { 200: { description: "Campos", ...json(z.array(CampoFicha)) }, ...respuestasDeError(401, 403) },
     }),
     async (c) => {
       const { rows } = await pool.query<z.infer<typeof CampoFicha>>(
@@ -302,7 +308,8 @@ export const rutasConfiguracion = new OpenAPIHono<Entorno>()
       path: "/institucion",
       tags: ["configuracion"],
       summary: "Datos de la institución que aparecen en la interfaz y los reportes (RF-59)",
-      responses: { 200: { description: "Institución", ...json(Institucion) }, ...respuestasDeError(401) },
+      middleware: [requierePermiso("consulta", "ver")] as const,
+      responses: { 200: { description: "Institución", ...json(Institucion) }, ...respuestasDeError(401, 403) },
     }),
     async (c) => c.json(await leerInstitucion(pool), 200),
   )
