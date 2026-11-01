@@ -1,7 +1,8 @@
 // Ficha de una pieza (RF-44) y su edición (RF-01, RF-08, RF-09, RF-12, RF-25), según los permisos. Marca la información
 // incompleta (RF-27) y muestra los historiales de estado y de ubicación (RF-23, RF-26). Las acciones con su propio
 // flujo (identificadores, estado, curación, baja) están en `ficha/Acciones.tsx`.
-// PROTOTIPO DE ARQUITECTURA: faltan fotos, documentos y datos de origen (llegan con `adjuntos` e `importacion`).
+// Las fotos y los documentos están en `ficha/Adjuntos.tsx` (RF-10, RF-11).
+// PROTOTIPO DE ARQUITECTURA: faltan los datos de origen (llegan con `importacion`).
 import { ETIQUETAS_REVISION, type FichaPieza as Ficha } from "@matp/esquemas";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -24,6 +25,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
 import { CambiarEstado, Curacion, DarDeBaja, Identificadores, Restaurar } from "./ficha/Acciones";
+import { Documentos, Fotos } from "./ficha/Adjuntos";
 
 export type DatosDeFicha = z.infer<typeof Ficha>;
 
@@ -43,35 +45,39 @@ export function FichaPieza() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <CardTitle className="text-xl">{p.denominacion}</CardTitle>
-            <div className="flex flex-wrap gap-1">
-              {p.bajaEn && <Badge variant="destructive">Dada de baja</Badge>}
-              {p.faltantes.length > 0 && <Badge variant="outline">Incompleta</Badge>}
-              {p.revision && <Badge variant="secondary">Curación: {ETIQUETAS_REVISION[p.revision]}</Badge>}
+      <div className="space-y-4">
+        <Card>
+          <CardHeader>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <CardTitle className="text-xl">{p.denominacion}</CardTitle>
+              <div className="flex flex-wrap gap-1">
+                {p.bajaEn && <Badge variant="destructive">Dada de baja</Badge>}
+                {p.faltantes.length > 0 && <Badge variant="outline">Incompleta</Badge>}
+                {p.revision && <Badge variant="secondary">Curación: {ETIQUETAS_REVISION[p.revision]}</Badge>}
+              </div>
             </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {p.bajaEn && (
-            <Alert>
-              <AlertDescription>
-                Dada de baja el {fecha(p.bajaEn)}. Motivo: {p.bajaMotivo}
-              </AlertDescription>
-            </Alert>
-          )}
-          {p.faltantes.length > 0 && (
-            <Alert>
-              <AlertDescription>
-                Información incompleta. Faltan: {p.faltantes.map((f) => f.etiqueta).join(", ")}.
-              </AlertDescription>
-            </Alert>
-          )}
-          {editable ? <EditarFicha ficha={p} campos={campos.data} /> : <VerFicha ficha={p} campos={campos.data} />}
-        </CardContent>
-      </Card>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {p.bajaEn && (
+              <Alert>
+                <AlertDescription>
+                  Dada de baja el {fecha(p.bajaEn)}. Motivo: {p.bajaMotivo}
+                </AlertDescription>
+              </Alert>
+            )}
+            {p.faltantes.length > 0 && (
+              <Alert>
+                <AlertDescription>
+                  Información incompleta. Faltan: {p.faltantes.map((f) => f.etiqueta).join(", ")}.
+                </AlertDescription>
+              </Alert>
+            )}
+            {editable ? <EditarFicha ficha={p} campos={campos.data} /> : <VerFicha ficha={p} campos={campos.data} />}
+          </CardContent>
+        </Card>
+        <Fotos piezaId={p.id} editable={editable} />
+        <Documentos piezaId={p.id} editable={editable} />
+      </div>
 
       <div className="space-y-4">
         <Card>

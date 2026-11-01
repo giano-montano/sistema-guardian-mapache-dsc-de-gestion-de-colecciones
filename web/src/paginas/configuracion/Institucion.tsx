@@ -1,7 +1,7 @@
-// Datos de la institución (RF-59): aparecen en la interfaz, los reportes y los PDF.
-// El logo llega con el componente `adjuntos`, porque es un archivo del bucket.
+// Datos de la institución (RF-59): aparecen en la interfaz, los reportes y los PDF. El logo es un archivo del bucket:
+// lo sube el navegador directo con una URL prefirmada (A-03) y la API de `adjuntos` lo registra.
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Institucion as EsquemaInstitucion } from "@matp/esquemas";
+import { Institucion as EsquemaInstitucion, TIPOS_LOGO } from "@matp/esquemas";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
@@ -11,6 +11,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
+import { subirAlBucket } from "@/lib/subir";
 import { CLAVES, ErrorDe, useAlGuardar } from "@/componentes/comunes";
 
 type Datos = z.output<typeof EsquemaInstitucion>;
@@ -32,7 +33,72 @@ export function Institucion() {
   });
   if (institucion.error) return <ErrorDe error={institucion.error} />;
   if (!institucion.data) return <p className="text-muted-foreground">Cargando…</p>;
-  return <FormularioInstitucion actual={institucion.data} />;
+  return (
+    <div className="space-y-4">
+      <LogoInstitucion />
+      <FormularioInstitucion actual={institucion.data} />
+    </div>
+  );
+}
+
+const CLAVE_LOGO = "logo-institucion";
+
+function LogoInstitucion() {
+  const { puede } = useSesion();
+  const alGuardar = useAlGuardar(CLAVE_LOGO);
+  const logo = useQuery({
+    queryKey: [CLAVE_LOGO],
+    queryFn: () => leer(api.adjuntos.institucion.logo.$get()),
+    staleTime: 60_000, // la URL vence en minutos; se pide de nuevo al volver a la pantalla
+  });
+  const subir = useMutation({
+    mutationFn: async (archivo: File) => {
+      const firmada = await leer(
+        api.adjuntos.institucion.logo.subida.$post({
+          json: { tipoContenido: archivo.type as (typeof TIPOS_LOGO)[number], bytes: archivo.size },
+        }),
+      );
+      await subirAlBucket(firmada, archivo);
+      await leer(api.adjuntos.institucion.logo.$put({ json: { clave: firmada.clave } }));
+    },
+    onSuccess: () => alGuardar("Logo actualizado"),
+  });
+
+  return (
+    <Card className="max-w-2xl">
+      <CardContent className="flex flex-wrap items-center gap-4">
+        <div className="flex size-24 items-center justify-center rounded-md border bg-muted/40">
+          {logo.data?.url ? (
+            <img src={logo.data.url} alt="Logo de la institución" className="max-h-20 max-w-20 object-contain" />
+          ) : (
+            <span className="text-xs text-muted-foreground">Sin logo</span>
+          )}
+        </div>
+        <div className="space-y-2">
+          <p className="text-sm font-medium">Logo</p>
+          <p className="text-xs text-muted-foreground">PNG, JPEG o WebP. Aparece en la interfaz y en los reportes.</p>
+          <ErrorDe error={logo.error ?? subir.error} />
+          {puede("configuracion:editar") && (
+            <Button variant="outline" size="sm" asChild disabled={subir.isPending}>
+              <label className="cursor-pointer">
+                {subir.isPending ? "Subiendo…" : logo.data?.url ? "Cambiar el logo" : "Subir el logo"}
+                <input
+                  type="file"
+                  accept={TIPOS_LOGO.join(",")}
+                  className="sr-only"
+                  onChange={(e) => {
+                    const archivo = e.target.files?.[0];
+                    e.target.value = "";
+                    if (archivo) subir.mutate(archivo);
+                  }}
+                />
+              </label>
+            </Button>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
 }
 
 function FormularioInstitucion({ actual }: { actual: Datos }) {
