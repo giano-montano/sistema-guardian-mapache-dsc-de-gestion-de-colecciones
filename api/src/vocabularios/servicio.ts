@@ -10,7 +10,7 @@ import type {
 } from "@matp/esquemas";
 import type { z } from "zod";
 import { diferencias, registrarAuditoria, registrarAuditoriaEnLote } from "../auditoria/registrar";
-import { esViolacionDeUnicidad, type Tx } from "../compartido/db";
+import { esViolacionDeReferencia, esViolacionDeUnicidad, type Tx } from "../compartido/db";
 import { claveTecnica } from "../compartido/normalizar";
 import { ErrorDeNegocio } from "../http/errores";
 
@@ -280,7 +280,14 @@ export async function eliminarTermino(tx: Tx, id: number, autorId: string) {
   if (actual.especificos)
     throw new ErrorDeNegocio(409, `«${actual.etiqueta}» tiene términos específicos: muévelos o elimínalos antes`);
   await tx.query(`delete from sinonimo where termino_id = $1`, [id]);
-  await tx.query(`delete from termino where id = $1`, [id]);
+  try {
+    await tx.query(`delete from termino where id = $1`, [id]);
+  } catch (e) {
+    // Alguien le asignó una pieza o un específico entre la verificación y el borrado.
+    if (esViolacionDeReferencia(e))
+      throw new ErrorDeNegocio(409, `«${actual.etiqueta}» acaba de empezar a usarse: ya no se puede eliminar`);
+    throw e;
+  }
   const { enUso: _, especificos: __, ...anterior } = actual;
   await registrarAuditoria(tx, {
     usuarioId: autorId,
@@ -387,21 +394,28 @@ export const activarValor = (tx: Tx, id: number, activo: boolean, autorId: strin
  * Asigna un término a todas las piezas que tienen esos valores sin normalizar en el campo. El valor original se
  * conserva en asignacion_termino (RN-09). Audita una entrada por pieza, para poder reconstruir cada ficha (RNF-11).
  */
-export async function normalizar(tx: Tx, datos: z.infer<typeof Normalizacion>, autorId: string) {
-  const { rows: campos } = await tx.query<{ etiqueta: string; tipo: string; tesauro_id: number | null }>(
-    `select etiqueta, tipo, tesauro_id from campo_ficha where id = $1`,
-    [datos.campoId],
+/** El campo que se normaliza: tiene que existir, estar activo y tener un tesauro (RF-21). */
+export async function campoConTesauro(bd: Pick<Tx, "query">, campoId: number) {
+  const { rows } = await bd.query<{ etiqueta: string; tipo: string; tesauro_id: number | null; activo: boolean }>(
+    `select etiqueta, tipo, tesauro_id, activo from campo_ficha where id = $1`,
+    [campoId],
   );
-  const campo = campos[0];
+  const campo = rows[0];
   if (!campo) throw new ErrorDeNegocio(404, "El campo no existe");
   if (campo.tipo !== "termino" || campo.tesauro_id === null)
     throw new ErrorDeNegocio(422, `«${campo.etiqueta}» no es un campo con tesauro`);
+  if (!campo.activo) throw new ErrorDeNegocio(422, `«${campo.etiqueta}» está inactivo`);
+  return { etiqueta: campo.etiqueta, tesauroId: campo.tesauro_id };
+}
+
+export async function normalizar(tx: Tx, datos: z.infer<typeof Normalizacion>, autorId: string) {
+  const campo = await campoConTesauro(tx, datos.campoId);
   const { rows: terminos } = await tx.query<{ etiqueta: string; tesauro_id: number; activo: boolean }>(
     `select etiqueta, tesauro_id, activo from termino where id = $1`,
     [datos.terminoId],
   );
   const termino = terminos[0];
-  if (!termino || termino.tesauro_id !== campo.tesauro_id)
+  if (!termino || termino.tesauro_id !== campo.tesauroId)
     throw new ErrorDeNegocio(422, `El término no es del tesauro del campo «${campo.etiqueta}»`);
   if (!termino.activo) throw new ErrorDeNegocio(422, `«${termino.etiqueta}» está inactivo: elige un término activo`);
 

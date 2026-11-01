@@ -264,13 +264,13 @@ function SelectorVocabulario(props: {
         <FieldLabel htmlFor="campo-tesauro">Tesauro</FieldLabel>
         <NativeSelect id="campo-tesauro" {...props.tesauro}>
           <NativeSelectOption value="">Elige un tesauro…</NativeSelectOption>
-          {tesauros.data
-            ?.filter((t) => t.activo)
-            .map((t) => (
-              <NativeSelectOption key={t.id} value={t.id}>
-                {t.nombre}
-              </NativeSelectOption>
-            ))}
+          {/* Los inactivos aparecen para que se vea el actual de un campo; la API no deja elegir uno nuevo inactivo. */}
+          {tesauros.data?.map((t) => (
+            <NativeSelectOption key={t.id} value={t.id}>
+              {t.nombre}
+              {!t.activo && " (inactivo)"}
+            </NativeSelectOption>
+          ))}
         </NativeSelect>
         <FieldError errors={[props.errorTesauro]} />
       </Field>

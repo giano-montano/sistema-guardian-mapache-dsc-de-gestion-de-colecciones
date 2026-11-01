@@ -72,6 +72,11 @@ function ValoresDeCampo({ campoId, tesauroId }: { campoId: number; tesauroId: nu
   });
   const alternar = (valor: string, marcado: boolean) =>
     setElegidos((actuales) => (marcado ? [...actuales, valor] : actuales.filter((v) => v !== valor)));
+  // La selección es de la página que se ve: al cambiar de página se vacía, para no asignar valores ocultos.
+  const irA = (p: number) => {
+    setPagina(p);
+    setElegidos([]);
+  };
   const totalPaginas = valores.data ? Math.max(1, Math.ceil(valores.data.total / TAMANO)) : 1;
 
   return (
@@ -128,13 +133,13 @@ function ValoresDeCampo({ campoId, tesauroId }: { campoId: number; tesauroId: nu
         )}
         {valores.data && totalPaginas > 1 && (
           <div className="flex items-center justify-end gap-2 text-sm text-muted-foreground">
-            <Button variant="outline" size="sm" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>
+            <Button variant="outline" size="sm" disabled={pagina <= 1} onClick={() => irA(pagina - 1)}>
               Anterior
             </Button>
             <span>
               Página {pagina} de {totalPaginas}
             </span>
-            <Button variant="outline" size="sm" disabled={pagina >= totalPaginas} onClick={() => setPagina(pagina + 1)}>
+            <Button variant="outline" size="sm" disabled={pagina >= totalPaginas} onClick={() => irA(pagina + 1)}>
               Siguiente
             </Button>
           </div>

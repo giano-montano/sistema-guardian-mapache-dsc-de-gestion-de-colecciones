@@ -31,6 +31,7 @@ import {
   activarTesauro,
   activarValor,
   agregarValor,
+  campoConTesauro,
   cambiarTermino,
   cambiarTesauro,
   cambiarValor,
@@ -44,6 +45,11 @@ import {
 const ok = { 200: { description: "Guardado", ...json(Ok) } };
 const creado = { 201: { description: "Creado", ...json(IdCreado) } };
 const leer = requierePermiso("consulta", "ver");
+
+async function tesauroExiste(id: number) {
+  const { rowCount } = await pool.query(`select 1 from tesauro where id = $1`, [id]);
+  if (!rowCount) throw new ErrorDeNegocio(404, "El tesauro no existe");
+}
 
 export const rutasVocabularios = new OpenAPIHono<Entorno>()
   // ---------------------------------------------------------------- tesauros (RF-15)
@@ -124,11 +130,15 @@ export const rutasVocabularios = new OpenAPIHono<Entorno>()
       summary: "Un nivel de la jerarquía: los términos de primer nivel o los específicos de uno (RF-16)",
       middleware: [leer] as const,
       request: { params: IdEnRuta, query: FiltroTerminos },
-      responses: { 200: { description: "Términos", ...json(z.array(Termino)) }, ...respuestasDeError(400, 401, 403) },
+      responses: {
+        200: { description: "Términos", ...json(z.array(Termino)) },
+        ...respuestasDeError(400, 401, 403, 404),
+      },
     }),
     async (c) => {
       const { id } = c.req.valid("param");
       const { padreId } = c.req.valid("query");
+      await tesauroExiste(id);
       const { rows } = await pool.query<z.infer<typeof Termino>>(
         `select t.id, t.etiqueta, t.padre_id as "padreId", t.nota_alcance as "notaAlcance",
                 t.codigo_origen as "codigoOrigen", t.activo,
@@ -153,12 +163,13 @@ export const rutasVocabularios = new OpenAPIHono<Entorno>()
       request: { params: IdEnRuta, query: BusquedaTermino },
       responses: {
         200: { description: "Términos", ...json(z.array(TerminoEncontrado)) },
-        ...respuestasDeError(400, 401, 403),
+        ...respuestasDeError(400, 401, 403, 404),
       },
     }),
     async (c) => {
       const { id } = c.req.valid("param");
       const { q, soloActivos } = c.req.valid("query");
+      await tesauroExiste(id);
       // strpos y no like: lo que escribe el usuario no se interpreta como comodín. Primero los que empiezan como la
       // búsqueda; luego los que la contienen; al final los encontrados por un sinónimo.
       const { rows } = await pool.query<z.infer<typeof TerminoEncontrado>>(
@@ -364,22 +375,18 @@ export const rutasVocabularios = new OpenAPIHono<Entorno>()
     }),
     async (c) => {
       const f = c.req.valid("query");
-      const { rows: campos } = await pool.query<{ etiqueta: string; tipo: string; tesauro_id: number | null }>(
-        `select etiqueta, tipo, tesauro_id from campo_ficha where id = $1`,
-        [f.campoId],
-      );
-      const campo = campos[0];
-      if (!campo) throw new ErrorDeNegocio(404, "El campo no existe");
-      if (campo.tipo !== "termino" || campo.tesauro_id === null)
-        throw new ErrorDeNegocio(422, `«${campo.etiqueta}» no es un campo con tesauro`);
-      // Sugerencia: un término activo cuyo nombre o sinónimo es igual al valor, sin tildes ni mayúsculas.
+      const campo = await campoConTesauro(pool, f.campoId);
+      // Sugerencia: un término activo cuyo nombre o sinónimo es igual al valor, sin tildes ni mayúsculas. Se calcula
+      // solo para la página: en la consulta exterior, después del limit, y no para todos los valores pendientes.
       const { rows } = await pool.query<z.infer<typeof ListadoValoresHistoricos>["items"][number] & { total: number }>(
-        `with pendientes as (
-           select valor_original as valor, count(distinct pieza_id)::int as piezas
+        `with pagina as (
+           select valor_original as valor, count(distinct pieza_id)::int as piezas, count(*) over ()::int as total
              from asignacion_termino where campo_id = $1 and termino_id is null
             group by valor_original
+            order by piezas desc, valor_original
+            limit $3 offset $4
          )
-         select p.valor, p.piezas, count(*) over ()::int as total,
+         select p.valor, p.piezas, p.total,
                 (select json_build_object('id', t.id, 'etiqueta', t.etiqueta)
                    from termino t
                   where t.tesauro_id = $2 and t.activo
@@ -387,10 +394,9 @@ export const rutasVocabularios = new OpenAPIHono<Entorno>()
                          or exists (select 1 from sinonimo s where s.termino_id = t.id
                                        and lower(public.matp_unaccent(s.etiqueta)) = lower(public.matp_unaccent(btrim(p.valor)))))
                   limit 1) as sugerido
-           from pendientes p
-          order by p.piezas desc, p.valor
-          limit $3 offset $4`,
-        [f.campoId, campo.tesauro_id, f.tamano, (f.pagina - 1) * f.tamano],
+           from pagina p
+          order by p.piezas desc, p.valor`,
+        [f.campoId, campo.tesauroId, f.tamano, (f.pagina - 1) * f.tamano],
       );
       return c.json({ total: rows[0]?.total ?? 0, items: rows.map(({ total: _, ...r }) => r) }, 200);
     },

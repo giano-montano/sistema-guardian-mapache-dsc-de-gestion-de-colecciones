@@ -103,7 +103,12 @@ export async function cambiarCampo(tx: Tx, id: number, cambios: z.infer<typeof C
       throw new ErrorDeNegocio(422, `«${actual.etiqueta}» no es un campo de diccionario que se pueda cambiar`);
     if (cambios.diccionarioId === null) throw new ErrorDeNegocio(422, "Elige el diccionario del campo");
   }
-  await validarVocabulario(tx, cambios.tesauroId, cambios.diccionarioId);
+  // Solo lo que cambia: un campo cuyo tesauro se desactivó después se sigue pudiendo ajustar.
+  await validarVocabulario(
+    tx,
+    cambios.tesauroId !== actual.tesauroId ? cambios.tesauroId : undefined,
+    cambios.diccionarioId !== actual.diccionarioId ? cambios.diccionarioId : undefined,
+  );
   if (cambios.etiqueta !== undefined) {
     const { rowCount } = await tx.query(
       `select 1 from campo_ficha where id <> $1 and lower(public.matp_unaccent(etiqueta)) = lower(public.matp_unaccent($2))`,

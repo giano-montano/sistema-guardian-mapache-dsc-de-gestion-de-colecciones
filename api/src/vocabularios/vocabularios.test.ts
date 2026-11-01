@@ -111,6 +111,22 @@ describe("vocabularios: tesauros (RF-15)", () => {
     expect(res.status).toBe(422);
     expect((await auditoriaDe("tesauro", id)).map((r) => r.operacion)).toEqual(["crear", "desactivar"]);
   });
+
+  it("un campo cuyo tesauro se desactivó después se sigue pudiendo ajustar", async () => {
+    const id = await nuevoTesauro();
+    const campoId = await campoDeTesauro(id);
+    await admin.pedir("POST", `/api/vocabularios/tesauros/${id}/estado`, { activo: false });
+    const res = await admin.pedir("PATCH", `/api/configuracion/campos/${campoId}`, {
+      tesauroId: id,
+      obligatorio: true,
+    });
+    expect(res.status).toBe(200);
+  });
+
+  it("los términos de un tesauro que no existe dan 404", async () => {
+    expect((await consulta.pedir("GET", "/api/vocabularios/tesauros/999999999/terminos")).status).toBe(404);
+    expect((await consulta.pedir("GET", "/api/vocabularios/tesauros/999999999/buscar?q=a")).status).toBe(404);
+  });
 });
 
 describe("vocabularios: términos jerárquicos (RF-16)", () => {
@@ -400,5 +416,28 @@ describe("vocabularios: normalización de valores históricos (RF-21)", () => {
     await piezaConValor(campoId, "oro", termino);
     const res = await admin.pedir("PATCH", `/api/configuracion/campos/${campoId}`, { tesauroId: otro });
     expect(res.status).toBe(409);
+  });
+
+  it("no normaliza los valores de un campo inactivo", async () => {
+    const tesauro = await nuevoTesauro();
+    const campoId = await campoDeTesauro(tesauro);
+    const termino = await nuevoTermino(tesauro, "Cobre");
+    await piezaConValor(campoId, "cobre");
+    await admin.pedir("POST", `/api/configuracion/campos/${campoId}/estado`, { activo: false });
+    expect((await catalogador.pedir("GET", `/api/vocabularios/normalizacion?campoId=${campoId}`)).status).toBe(422);
+    const res = await catalogador.pedir("POST", "/api/vocabularios/normalizacion", {
+      campoId,
+      terminoId: termino,
+      valores: ["cobre"],
+    });
+    expect(res.status).toBe(422);
+  });
+
+  it("pagina los valores pendientes y cuenta el total", async () => {
+    const tesauro = await nuevoTesauro();
+    const campoId = await campoDeTesauro(tesauro);
+    for (const valor of ["a", "b", "c"]) await piezaConValor(campoId, valor);
+    const res = await catalogador.pedir("GET", `/api/vocabularios/normalizacion?campoId=${campoId}&tamano=2&pagina=2`);
+    expect(await res.json()).toEqual({ total: 3, items: [{ valor: "c", piezas: 1, sugerido: null }] });
   });
 });
