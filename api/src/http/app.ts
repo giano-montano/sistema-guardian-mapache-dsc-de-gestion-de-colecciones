@@ -9,6 +9,7 @@ import { config } from "../config";
 import { rutasConfiguracion } from "../configuracion/rutas";
 import { rutasConsulta } from "../consulta/rutas";
 import { rutasPiezas } from "../piezas/rutas";
+import { rutasVocabularios } from "../vocabularios/rutas";
 import { manejarError } from "./errores";
 import { requiereSesion } from "./sesion";
 import type { Entorno } from "./tipos";
@@ -53,6 +54,7 @@ export const app = base
   .route("/api/acceso", rutasAcceso)
   .route("/api/configuracion", rutasConfiguracion)
   .route("/api/piezas", rutasPiezas)
-  .route("/api/consulta", rutasConsulta);
+  .route("/api/consulta", rutasConsulta)
+  .route("/api/vocabularios", rutasVocabularios);
 
 export type AppType = typeof app;

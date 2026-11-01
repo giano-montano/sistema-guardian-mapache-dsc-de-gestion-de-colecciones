@@ -10,21 +10,10 @@ import type {
   TipoIdentificadorDatos,
 } from "@matp/esquemas";
 import type { z } from "zod";
-import { registrarAuditoria } from "../auditoria/registrar";
+import { diferencias, registrarAuditoria } from "../auditoria/registrar";
 import { esViolacionDeUnicidad, type Tx } from "../compartido/db";
+import { claveTecnica } from "../compartido/normalizar";
 import { ErrorDeNegocio } from "../http/errores";
-
-/** Lo que cambió entre dos objetos, para auditar solo eso. Vacío si nada cambió. */
-function diferencias<T extends Record<string, unknown>>(actual: T, nuevo: Partial<T>) {
-  const anterior: Record<string, unknown> = {};
-  const despues: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(nuevo)) {
-    if (v === undefined || JSON.stringify(v) === JSON.stringify(actual[k])) continue;
-    anterior[k] = actual[k];
-    despues[k] = v;
-  }
-  return { anterior, nuevo: despues, cambio: Object.keys(despues).length > 0 };
-}
 
 // Los ids de los arreglos se leen con `::int`: db.ts convierte bigint a number, pero no bigint[], que llegaría como
 // texto y haría que `diferencias` viera un cambio que no existe.
@@ -32,31 +21,20 @@ const ordenados = (ids: number[]) => [...new Set(ids)].sort((a, b) => a - b);
 
 // ---------------------------------------------------------------- catálogo de campos (RF-54)
 
-/** Clave técnica estable a partir de la etiqueta: «Taller / comunidad» → «taller_comunidad». */
-export function claveDeEtiqueta(etiqueta: string) {
-  const base = etiqueta
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "")
-    .slice(0, 40);
-  return /^[a-z]/.test(base) ? base : `campo_${base}`.replace(/_+$/, "");
-}
-
 export async function crearCampo(tx: Tx, datos: z.infer<typeof CampoNuevo>, autorId: string) {
-  const clave = claveDeEtiqueta(datos.etiqueta);
+  const clave = claveTecnica(datos.etiqueta);
   const { rows: repetidos } = await tx.query(
     `select 1 from campo_ficha where clave = $1 or lower(public.matp_unaccent(etiqueta)) = lower(public.matp_unaccent($2))`,
     [clave, datos.etiqueta],
   );
   if (repetidos.length) throw new ErrorDeNegocio(409, `Ya existe un campo «${datos.etiqueta}»`);
+  await validarVocabulario(tx, datos.tesauroId, datos.diccionarioId);
   try {
     const { rows } = await tx.query<{ id: number }>(
-      `insert into campo_ficha (clave, etiqueta, tipo, grupo, obligatorio, orden)
-       values ($1, $2, $3, $4, $5, (select coalesce(max(orden), 0) + 10 from campo_ficha))
+      `insert into campo_ficha (clave, etiqueta, tipo, grupo, obligatorio, tesauro_id, diccionario_id, orden)
+       values ($1, $2, $3, $4, $5, $6, $7, (select coalesce(max(orden), 0) + 10 from campo_ficha))
        returning id`,
-      [clave, datos.etiqueta, datos.tipo, datos.grupo, datos.obligatorio],
+      [clave, datos.etiqueta, datos.tipo, datos.grupo, datos.obligatorio, datos.tesauroId, datos.diccionarioId],
     );
     const id = rows[0]!.id;
     await registrarAuditoria(tx, {
@@ -73,19 +51,59 @@ export async function crearCampo(tx: Tx, datos: z.infer<typeof CampoNuevo>, auto
   }
 }
 
+/** El tesauro (activo) o el diccionario de un campo tienen que existir. */
+async function validarVocabulario(
+  tx: Tx,
+  tesauroId: number | null | undefined,
+  diccionarioId: number | null | undefined,
+) {
+  if (tesauroId) {
+    const { rowCount } = await tx.query(`select 1 from tesauro where id = $1 and activo`, [tesauroId]);
+    if (!rowCount) throw new ErrorDeNegocio(422, "El tesauro no existe o está inactivo");
+  }
+  if (diccionarioId) {
+    const { rowCount } = await tx.query(`select 1 from diccionario where id = $1`, [diccionarioId]);
+    if (!rowCount) throw new ErrorDeNegocio(422, "El diccionario no existe");
+  }
+}
+
 export async function cambiarCampo(tx: Tx, id: number, cambios: z.infer<typeof CampoCambios>, autorId: string) {
   const { rows } = await tx.query<{
     clave: string;
     etiqueta: string;
+    tipo: string;
     grupo: string;
     orden: number;
     obligatorio: boolean;
-  }>(`select clave, etiqueta, grupo, orden, obligatorio from campo_ficha where id = $1 for update`, [id]);
+    tesauroId: number | null;
+    diccionarioId: number | null;
+  }>(
+    `select clave, etiqueta, tipo, grupo, orden, obligatorio, tesauro_id as "tesauroId", diccionario_id as "diccionarioId"
+       from campo_ficha where id = $1 for update`,
+    [id],
+  );
   const actual = rows[0];
   if (!actual) throw new ErrorDeNegocio(404, "El campo no existe");
   // La denominación identifica la pieza en las búsquedas y los reportes: no puede quedar opcional.
   if (actual.clave === "denominacion" && cambios.obligatorio === false)
     throw new ErrorDeNegocio(422, "La denominación identifica la pieza: tiene que seguir siendo obligatoria");
+  if (cambios.tesauroId !== undefined && cambios.tesauroId !== actual.tesauroId) {
+    if (actual.tipo !== "termino") throw new ErrorDeNegocio(422, `«${actual.etiqueta}» no es un campo de tesauro`);
+    if (cambios.tesauroId === null) throw new ErrorDeNegocio(422, "Elige el tesauro del campo");
+    // Los términos ya asignados son del tesauro anterior: cambiarlo dejaría fichas con términos de otro tesauro.
+    const { rowCount } = await tx.query(
+      `select 1 from asignacion_termino where campo_id = $1 and termino_id is not null limit 1`,
+      [id],
+    );
+    if (rowCount)
+      throw new ErrorDeNegocio(409, `«${actual.etiqueta}» ya tiene términos asignados: no se puede cambiar su tesauro`);
+  }
+  if (cambios.diccionarioId !== undefined && cambios.diccionarioId !== actual.diccionarioId) {
+    if (actual.tipo !== "diccionario")
+      throw new ErrorDeNegocio(422, `«${actual.etiqueta}» no es un campo de diccionario que se pueda cambiar`);
+    if (cambios.diccionarioId === null) throw new ErrorDeNegocio(422, "Elige el diccionario del campo");
+  }
+  await validarVocabulario(tx, cambios.tesauroId, cambios.diccionarioId);
   if (cambios.etiqueta !== undefined) {
     const { rowCount } = await tx.query(
       `select 1 from campo_ficha where id <> $1 and lower(public.matp_unaccent(etiqueta)) = lower(public.matp_unaccent($2))`,
@@ -97,9 +115,18 @@ export async function cambiarCampo(tx: Tx, id: number, cambios: z.infer<typeof C
   if (!d.cambio) return;
   await tx.query(
     `update campo_ficha set etiqueta = coalesce($2, etiqueta), grupo = coalesce($3, grupo),
-            orden = coalesce($4, orden), obligatorio = coalesce($5, obligatorio)
+            orden = coalesce($4, orden), obligatorio = coalesce($5, obligatorio),
+            tesauro_id = coalesce($6, tesauro_id), diccionario_id = coalesce($7, diccionario_id)
       where id = $1`,
-    [id, d.nuevo.etiqueta ?? null, d.nuevo.grupo ?? null, d.nuevo.orden ?? null, d.nuevo.obligatorio ?? null],
+    [
+      id,
+      d.nuevo.etiqueta ?? null,
+      d.nuevo.grupo ?? null,
+      d.nuevo.orden ?? null,
+      d.nuevo.obligatorio ?? null,
+      d.nuevo.tesauroId ?? null,
+      d.nuevo.diccionarioId ?? null,
+    ],
   );
   await registrarAuditoria(tx, {
     usuarioId: autorId,

@@ -20,7 +20,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
-import { Casilla, CLAVES, ErrorDe, useAlGuardar } from "./comun";
+import { Casilla, CLAVES, ErrorDe, useAlGuardar } from "@/componentes/comunes";
 
 type Datos = z.output<typeof Reglas>;
 

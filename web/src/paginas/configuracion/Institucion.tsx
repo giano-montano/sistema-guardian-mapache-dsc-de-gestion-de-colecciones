@@ -11,7 +11,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
-import { CLAVES, ErrorDe, useAlGuardar } from "./comun";
+import { CLAVES, ErrorDe, useAlGuardar } from "@/componentes/comunes";
 
 type Datos = z.output<typeof EsquemaInstitucion>;
 

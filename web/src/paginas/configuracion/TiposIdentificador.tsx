@@ -30,7 +30,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
-import { Casilla, CLAVES, ErrorDe, useAlGuardar, useRegimenes, useTiposConReglas } from "./comun";
+import { Casilla, CLAVES, ErrorDe, useAlGuardar, useRegimenes, useTiposConReglas } from "@/componentes/comunes";
 
 type Datos = z.output<typeof TipoIdentificadorDatos>;
 type Tipo = NonNullable<ReturnType<typeof useTiposConReglas>["data"]>[number];

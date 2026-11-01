@@ -15,7 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
-import { Casilla, CLAVES, ErrorDe, useAlGuardar, useRegimenes, useTiposConReglas } from "./comun";
+import { Casilla, CLAVES, ErrorDe, useAlGuardar, useRegimenes, useTiposConReglas } from "@/componentes/comunes";
 
 type Datos = z.output<typeof RegimenTenenciaDatos>;
 type Regimen = NonNullable<ReturnType<typeof useRegimenes>["data"]>[number];

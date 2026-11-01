@@ -4,3 +4,4 @@ export * from "./comun";
 export * from "./acceso";
 export * from "./configuracion";
 export * from "./piezas";
+export * from "./vocabularios";

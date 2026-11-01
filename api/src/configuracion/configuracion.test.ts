@@ -3,7 +3,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { auditoriaDe, azar, sesionDe } from "../../test/ayudas";
 import { pool } from "../compartido/db";
-import { claveDeEtiqueta } from "./servicio";
+import { claveTecnica } from "../compartido/normalizar";
 
 type Sesion = Awaited<ReturnType<typeof sesionDe>>;
 let admin: Sesion;
@@ -39,7 +39,7 @@ describe("configuracion: campos de la ficha (RF-54)", () => {
     });
     expect(res.status).toBe(201);
     const { id, clave } = (await res.json()) as { id: number; clave: string };
-    expect(clave).toBe(claveDeEtiqueta(etiqueta));
+    expect(clave).toBe(claveTecnica(etiqueta));
     expect(await auditoriaDe("campo_ficha", id)).toMatchObject([{ operacion: "crear", usuario_id: admin.id }]);
 
     const { rows } = await pool.query<{ id: number }>(`select id from campo_ficha where clave = 'epoca'`);
@@ -103,9 +103,18 @@ describe("configuracion: campos de la ficha (RF-54)", () => {
     expect(res.status).toBe(403);
   });
 
-  it("los tipos con vocabulario todavía no se aceptan en un campo nuevo", async () => {
+  it("un campo de término exige su tesauro, y uno de diccionario, un diccionario que exista", async () => {
     const res = await admin.pedir("POST", "/api/configuracion/campos", { etiqueta: "X", tipo: "termino", grupo: "G" });
     expect(res.status).toBe(400);
+    const cuerpo = (await res.json()) as { detalles: { campo: string }[] };
+    expect(cuerpo.detalles.map((d) => d.campo)).toContain("tesauroId");
+    const sinDiccionario = await admin.pedir("POST", "/api/configuracion/campos", {
+      etiqueta: `Lista ${azar()}`,
+      tipo: "diccionario",
+      grupo: "G",
+      diccionarioId: 999999,
+    });
+    expect(sinDiccionario.status).toBe(422);
   });
 });
 
