@@ -1,9 +1,10 @@
-// Piezas que comparten las pantallas de configuración y de vocabularios.
+// Piezas que comparten las pantallas de piezas, configuración y vocabularios.
 import type { InputHTMLAttributes, ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { api, leer } from "@/lib/api";
+import { api, ErrorDeApi, leer } from "@/lib/api";
 
 /** Claves de caché de las consultas de configuración y vocabularios, para invalidarlas después de guardar. */
 export const CLAVES = {
@@ -17,6 +18,11 @@ export const CLAVES = {
   terminos: "terminos",
   diccionarios: "diccionarios",
   normalizacion: "normalizacion",
+  colecciones: "colecciones",
+  ubicaciones: "ubicaciones",
+  /** La ficha de una pieza (con su id) y los listados de piezas. */
+  pieza: "pieza",
+  piezas: "piezas",
 } as const;
 
 export const useCampos = () =>
@@ -27,6 +33,12 @@ export const useTesauros = () =>
 
 export const useDiccionarios = () =>
   useQuery({ queryKey: [CLAVES.diccionarios], queryFn: () => leer(api.vocabularios.diccionarios.$get()) });
+
+export const useColecciones = () =>
+  useQuery({ queryKey: [CLAVES.colecciones], queryFn: () => leer(api.colecciones.$get()) });
+
+export const useUbicaciones = () =>
+  useQuery({ queryKey: [CLAVES.ubicaciones], queryFn: () => leer(api.ubicaciones.$get()) });
 
 export const useRegimenes = () =>
   useQuery({ queryKey: [CLAVES.regimenes], queryFn: () => leer(api.configuracion.regimenes.$get()) });
@@ -64,3 +76,12 @@ export function useAlGuardar(...claves: string[]) {
     toast.success(mensaje);
   };
 }
+
+/** Marca en el formulario los campos que la API rechazó (RF-12): `detalles` trae la ruta del campo y el mensaje. */
+export function marcarErrores<T extends FieldValues>(error: Error, setError: UseFormSetError<T>) {
+  if (!(error instanceof ErrorDeApi)) return;
+  for (const d of error.detalles) setError(d.campo as Path<T>, { message: d.mensaje });
+}
+
+export const fecha = (iso: string) =>
+  new Date(iso).toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short" });

@@ -1,35 +1,40 @@
-// Búsqueda de piezas por código o por texto, paginada (RF-41, RF-42). Los filtros viven en la URL, así que una
-// búsqueda se puede compartir o recargar.
+// Búsqueda de piezas por código o por texto, paginada (RF-41, RF-42), con los filtros de trabajo: estado (RF-22), sin
+// código I (RF-06), incompletas (RF-27) y en curación (RF-40). Los filtros viven en la URL, así que una búsqueda se puede
+// compartir o recargar.
 // PROTOTIPO DE ARQUITECTURA: faltan los filtros por atributos y por tesauro (RF-42, RF-43) y la exportación (RF-48).
 import { type FormEvent } from "react";
+import { ETIQUETAS_REVISION, REVISIONES } from "@matp/esquemas";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { CLAVES, useCampos, useDiccionarios } from "@/componentes/comunes";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
 
 const TAMANO = 25;
+/** Filtros de la URL que pasan tal cual a la API. */
+const FILTROS = ["codigo", "texto", "estadoId", "sinTipoId", "incompletas", "revision"] as const;
 
 export function Piezas() {
   const { puede } = useSesion();
   const [params, setParams] = useSearchParams();
-  const codigo = params.get("codigo") ?? "";
-  const texto = params.get("texto") ?? "";
+  const filtros = Object.fromEntries(FILTROS.flatMap((f) => (params.get(f) ? [[f, params.get(f)!]] : [])));
+  const { codigo = "", texto = "" } = filtros;
   const pagina = Number(params.get("pagina") ?? 1);
   const estado = params.get("estado") === "bajas" ? "bajas" : "activas";
 
   const { data, error, isFetching } = useQuery({
-    queryKey: ["piezas", { codigo, texto, pagina, estado }],
+    queryKey: [CLAVES.piezas, { filtros, pagina, estado }],
     queryFn: () =>
       leer(
         api.consulta.piezas.$get({
           query: {
-            ...(codigo && { codigo }),
-            ...(texto && { texto }),
+            ...filtros,
             pagina: String(pagina),
             tamano: String(TAMANO),
             estado,
@@ -43,7 +48,7 @@ export function Piezas() {
     e.preventDefault();
     const datos = new FormData(e.currentTarget);
     const nuevos = new URLSearchParams();
-    for (const clave of ["codigo", "texto"]) {
+    for (const clave of FILTROS) {
       const valor = String(datos.get(clave) ?? "").trim();
       if (valor) nuevos.set(clave, valor);
     }
@@ -77,7 +82,7 @@ export function Piezas() {
         </div>
       </div>
 
-      <form onSubmit={buscar} className="flex flex-wrap gap-2" key={`${codigo}|${texto}`}>
+      <form onSubmit={buscar} className="flex flex-wrap gap-2" key={JSON.stringify(filtros)}>
         <Input name="codigo" defaultValue={codigo} placeholder="Código (I-00123, i 123…)" className="w-56" />
         <Input
           name="texto"
@@ -88,6 +93,7 @@ export function Piezas() {
         <Button type="submit" variant="secondary">
           Buscar
         </Button>
+        <Filtros filtros={filtros} />
       </form>
 
       {error && (
@@ -102,6 +108,7 @@ export function Piezas() {
             <TableRow>
               <TableHead>Denominación</TableHead>
               <TableHead>Identificadores</TableHead>
+              <TableHead>Estado</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -119,11 +126,16 @@ export function Piezas() {
                     </Badge>
                   ))}
                 </TableCell>
+                <TableCell className="space-x-1">
+                  {p.estado && <span>{p.estado}</span>}
+                  {p.incompleta && <Badge variant="outline">Incompleta</Badge>}
+                  {p.revision && <Badge variant="outline">{ETIQUETAS_REVISION[p.revision]}</Badge>}
+                </TableCell>
               </TableRow>
             ))}
             {data?.items.length === 0 && (
               <TableRow>
-                <TableCell colSpan={2} className="text-center text-muted-foreground">
+                <TableCell colSpan={3} className="text-center text-muted-foreground">
                   No hay piezas que coincidan.
                 </TableCell>
               </TableRow>
@@ -149,6 +161,47 @@ export function Piezas() {
             </Button>
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+/** Los filtros de trabajo, como desplegables del mismo formulario de búsqueda. */
+function Filtros({ filtros }: { filtros: Record<string, string> }) {
+  const campos = useCampos();
+  const diccionarios = useDiccionarios();
+  const tipos = useQuery({
+    queryKey: [CLAVES.tipos],
+    queryFn: () => leer(api.configuracion["tipos-identificador"].$get()),
+  });
+  const diccionarioId = campos.data?.find((c) => c.clave === "estado")?.diccionarioId;
+  const estados = diccionarios.data?.find((d) => d.id === diccionarioId)?.valores ?? [];
+  const selector = (nombre: string, etiqueta: string, opciones: [string, string][]) => (
+    <NativeSelect name={nombre} aria-label={etiqueta} defaultValue={filtros[nombre] ?? ""} className="w-48">
+      <NativeSelectOption value="">{etiqueta}</NativeSelectOption>
+      {opciones.map(([valor, texto]) => (
+        <NativeSelectOption key={valor} value={valor}>
+          {texto}
+        </NativeSelectOption>
+      ))}
+    </NativeSelect>
+  );
+  return (
+    <div className="flex w-full flex-wrap gap-2">
+      {selector(
+        "estadoId",
+        "Cualquier estado",
+        estados.map((v) => [String(v.id), v.etiqueta]),
+      )}
+      {selector("sinTipoId", "Con o sin código", tipos.data?.map((t) => [String(t.id), `Sin ${t.nombre}`]) ?? [])}
+      {selector("incompletas", "Completas e incompletas", [
+        ["si", "Solo incompletas"],
+        ["no", "Solo completas"],
+      ])}
+      {selector(
+        "revision",
+        "Con o sin curación",
+        REVISIONES.map((r) => [r, `Curación: ${ETIQUETAS_REVISION[r].toLowerCase()}`]),
       )}
     </div>
   );

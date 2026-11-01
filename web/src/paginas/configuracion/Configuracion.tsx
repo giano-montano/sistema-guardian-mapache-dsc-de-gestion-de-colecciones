@@ -1,4 +1,4 @@
-// Configuración del sistema (RF-54 a RF-56, RF-58, RF-59): una pantalla por tema, con su navegación.
+// Configuración del sistema (RF-24, RF-54 a RF-56, RF-58, RF-59): una pantalla por tema, con su navegación.
 // La visibilidad de campos por rol (RF-57) es de `acceso` y llega con ese componente.
 import { Secciones } from "@/componentes/Secciones";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -8,6 +8,7 @@ const SECCIONES = [
   ["campos", "Campos de la ficha"],
   ["identificadores", "Tipos de identificador"],
   ["tenencia", "Regímenes de tenencia"],
+  ["ubicaciones", "Ubicaciones"],
   ["importacion", "Reglas de importación"],
   ["institucion", "Institución"],
 ] as const;
