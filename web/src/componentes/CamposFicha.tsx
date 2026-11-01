@@ -65,23 +65,28 @@ const aId = (v: string) => (v === "" ? null : Number(v));
 const marca = (c: { obligatorio: boolean; activo: boolean }) =>
   `${c.obligatorio ? " *" : ""}${c.activo ? "" : " (inactivo)"}`;
 
-/** Un desplegable de ids, con «—» para no elegir nada. Muestra el elegido aunque esté inactivo. */
+/**
+ * Un desplegable de ids, con «—» para no elegir nada. Muestra el elegido aunque esté inactivo. Si no es `vaciable`,
+ * la opción vacía solo aparece mientras no hay nada elegido.
+ */
 function SelectorId({
   id,
   valor,
   onCambio,
   opciones,
   sinValor = "—",
+  vaciable = true,
 }: {
   id: string;
   valor: number | null;
   onCambio: (v: number | null) => void;
   opciones: { id: number; nombre: string; activo: boolean }[];
   sinValor?: string;
+  vaciable?: boolean;
 }) {
   return (
     <NativeSelect id={id} value={valor ?? ""} onChange={(e) => onCambio(aId(e.target.value))}>
-      <NativeSelectOption value="">{sinValor}</NativeSelectOption>
+      {(vaciable || valor === null) && <NativeSelectOption value="">{sinValor}</NativeSelectOption>}
       {opciones
         .filter((o) => o.activo || o.id === valor)
         .map((o) => (
@@ -136,7 +141,16 @@ function SelectorTerminos({
   );
 }
 
-export function CamposFicha({ form, campos }: { form: UseFormReturn<DatosFicha>; campos: Campo[] }) {
+/** `registro`: al crear la pieza, sin régimen elegido recibe el de su colección (RF-09); al editar, no. */
+export function CamposFicha({
+  form,
+  campos,
+  registro = false,
+}: {
+  form: UseFormReturn<DatosFicha>;
+  campos: Campo[];
+  registro?: boolean;
+}) {
   const colecciones = useColecciones();
   const regimenes = useRegimenes();
   const ubicaciones = useUbicaciones();
@@ -186,7 +200,7 @@ export function CamposFicha({ form, campos }: { form: UseFormReturn<DatosFicha>;
                 id="regimenId"
                 valor={field.value}
                 onCambio={field.onChange}
-                sinValor="El de la colección, o ninguno"
+                sinValor={registro ? "El de la colección, o ninguno" : "Ninguno"}
                 opciones={regimenes.data ?? []}
               />
             )}
@@ -215,6 +229,8 @@ export function CamposFicha({ form, campos }: { form: UseFormReturn<DatosFicha>;
               valor={field.value}
               onCambio={field.onChange}
               sinValor="Sin ubicación"
+              // Una ubicación registrada se cambia, pero no se quita: el historial no admite «ninguna» (RF-25, RF-26).
+              vaciable={false}
               opciones={ubicaciones.data?.map((u) => ({ id: u.id, nombre: u.ruta, activo: u.activo })) ?? []}
             />
           )}
@@ -255,10 +271,16 @@ export function CamposFicha({ form, campos }: { form: UseFormReturn<DatosFicha>;
                   control={form.control}
                   name={nombre}
                   render={({ field }) => {
-                    if (c.tipo === "termino" && c.tesauroId !== null)
+                    if (c.tipo === "termino" && c.tesauroId === null)
+                      return (
+                        <p className="text-sm text-muted-foreground">
+                          Aún no tiene un tesauro: se asocia en Configuración › Campos de la ficha.
+                        </p>
+                      );
+                    if (c.tipo === "termino")
                       return (
                         <SelectorTerminos
-                          tesauroId={c.tesauroId}
+                          tesauroId={c.tesauroId!}
                           etiqueta={c.etiqueta}
                           valor={Array.isArray(field.value) ? (field.value as TerminoElegido[]) : []}
                           onCambio={field.onChange}

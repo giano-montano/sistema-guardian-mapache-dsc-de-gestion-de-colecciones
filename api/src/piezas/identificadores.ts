@@ -42,26 +42,28 @@ function validarFormato(tipo: Tipo, valor: string) {
 }
 
 /**
- * Siguiente valor de un tipo correlativo: el mayor que existe, con su número final más uno y el mismo ancho
- * («I-00000231» da «I-00000232»). Así respeta el formato del museo sin tener que describirlo aparte.
+ * Siguiente valor de un tipo correlativo: el número final más alto que existe, más uno, escrito como el último código
+ * que cumple el formato del tipo («I-00000231» da «I-00000232»). Así respeta el formato del museo aunque haya códigos
+ * importados escritos de otra forma («i 232»), sin tener que describir el formato aparte.
  */
 async function siguienteCorrelativo(tx: Tx, tipo: Tipo) {
-  const { rows } = await tx.query<{ valor_original: string }>(
-    `select valor_original from identificador
-      where tipo_id = $1 and valor_original ~ '[0-9]+$'
-      order by (substring(valor_normalizado from '([0-9]+)$'))::numeric desc nulls last
-      limit 1`,
+  const { rows } = await tx.query<{ valor_original: string; numero: string }>(
+    `select valor_original, substring(valor_normalizado from '([0-9]+)$') as numero from identificador
+      where tipo_id = $1 and valor_original ~ '[0-9]+$' and valor_normalizado ~ '[0-9]+$'
+      order by substring(valor_normalizado from '([0-9]+)$')::numeric desc
+      limit 50`,
     [tipo.id],
   );
-  const ultimo = rows[0]?.valor_original;
-  if (!ultimo)
+  const cumple = (v: string) => !tipo.formato || new RegExp(tipo.formato).test(v);
+  const modelo = rows.find((r) => cumple(r.valor_original))?.valor_original;
+  if (!rows[0] || !modelo)
     throw new ErrorDeNegocio(
       422,
       `Es el primer «${tipo.nombre}»: escribe el código y los siguientes se asignarán en orden`,
     );
-  const numero = /[0-9]+$/.exec(ultimo)![0];
-  const siguiente = (BigInt(numero) + 1n).toString().padStart(numero.length, "0");
-  return ultimo.slice(0, -numero.length) + siguiente;
+  const digitos = /[0-9]+$/.exec(modelo)![0];
+  const siguiente = (BigInt(rows[0].numero) + 1n).toString().padStart(digitos.length, "0");
+  return modelo.slice(0, -digitos.length) + siguiente;
 }
 
 const traducirRepetido = (e: unknown, valor: string) => {

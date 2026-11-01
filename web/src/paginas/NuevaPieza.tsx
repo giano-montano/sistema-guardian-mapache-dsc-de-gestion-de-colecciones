@@ -50,12 +50,13 @@ export function NuevaPieza() {
         api.piezas.$post({
           json: {
             denominacion: d.denominacion,
-            identificadores: d.identificadores.filter((i) => i.tipoId),
+            identificadores: d.identificadores,
             coleccionId: d.coleccionId,
             // Sin régimen elegido, la API usa el de la colección (RF-09).
             ...(d.regimenId !== null && { regimenId: d.regimenId }),
             condicionesUso: d.condicionesUso,
-            estadoId: d.estadoId,
+            // Un select registrado sin elegir puede llegar como 0: es «sin estado».
+            estadoId: d.estadoId || null,
             ubicacionId: d.ubicacionId,
             valores: valoresParaApi(d.valores),
           },
@@ -92,18 +93,21 @@ export function NuevaPieza() {
               </FieldDescription>
               {identificadores.fields.map((campo, i) => (
                 <div key={campo.id} className="flex flex-wrap items-start gap-2">
-                  <NativeSelect
-                    aria-label="Tipo de identificador"
-                    className="w-56"
-                    {...form.register(`identificadores.${i}.tipoId`, { valueAsNumber: true })}
-                  >
-                    <NativeSelectOption value={0}>Tipo…</NativeSelectOption>
-                    {tipos.data?.map((t) => (
-                      <NativeSelectOption key={t.id} value={t.id}>
-                        {t.nombre}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
+                  {/* Sin tipo, la API rechaza la fila y el error se marca aquí: nunca se descarta un código escrito. */}
+                  <Field className="w-56" data-invalid={Boolean(errores.identificadores?.[i]?.tipoId)}>
+                    <NativeSelect
+                      aria-label="Tipo de identificador"
+                      {...form.register(`identificadores.${i}.tipoId`, { valueAsNumber: true })}
+                    >
+                      <NativeSelectOption value={0}>Tipo…</NativeSelectOption>
+                      {tipos.data?.map((t) => (
+                        <NativeSelectOption key={t.id} value={t.id}>
+                          {t.nombre}
+                        </NativeSelectOption>
+                      ))}
+                    </NativeSelect>
+                    <FieldError errors={[errores.identificadores?.[i]?.tipoId]} />
+                  </Field>
                   <Field className="flex-1" data-invalid={Boolean(errores.identificadores?.[i]?.valor)}>
                     <Input aria-label="Código" placeholder="I-00123" {...form.register(`identificadores.${i}.valor`)} />
                     <FieldError errors={[errores.identificadores?.[i]?.valor]} />
@@ -141,7 +145,7 @@ export function NuevaPieza() {
               <FieldError errors={[errores.estadoId]} />
             </Field>
 
-            <CamposFicha form={form} campos={campos.data} />
+            <CamposFicha form={form} campos={campos.data} registro />
 
             <div className="flex gap-2">
               <Button type="submit" disabled={crear.isPending}>

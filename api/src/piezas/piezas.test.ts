@@ -347,6 +347,15 @@ describe("piezas: identificadores (RF-03 a RF-05)", () => {
     const otra = await crear();
     const siguiente = await catalogador.pedir("POST", `/api/piezas/${otra}/identificadores`, { tipoId });
     expect(await siguiente.json()).toMatchObject({ valor: "R-0010" });
+
+    // Un código importado con otra escritura cuenta para el número, pero el siguiente sigue el formato del tipo.
+    await pool.query(
+      `insert into identificador (pieza_id, tipo_id, valor_original, valor_normalizado, unico, fuente)
+       values ($1, $2, 'r 11', 'R11', true, 'lote')`,
+      [await crear(), tipoId],
+    );
+    const tras = await catalogador.pedir("POST", `/api/piezas/${await crear()}/identificadores`, { tipoId });
+    expect(await tras.json()).toMatchObject({ valor: "R-0012" });
   });
 });
 
