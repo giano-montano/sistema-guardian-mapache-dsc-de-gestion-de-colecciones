@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --filter @matp/api --filter @matp/web dev",
-    "db:up": "docker compose up -d --wait db",
+    "db:up": "docker compose up -d --wait db medios",
     "db:down": "docker compose down",
     "migrar": "pnpm --filter @matp/api migrar",
     "sembrar": "pnpm --filter @matp/api sembrar",
