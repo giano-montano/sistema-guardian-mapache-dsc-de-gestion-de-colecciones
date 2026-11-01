@@ -18,7 +18,8 @@ export interface EntradaAuditoria {
     | "cambiar_rol"
     | "eliminar"
     | "normalizar"
-    | "corregir";
+    | "corregir"
+    | "importar";
   anterior?: Record<string, unknown>;
   nuevo?: Record<string, unknown>;
   motivo?: string;

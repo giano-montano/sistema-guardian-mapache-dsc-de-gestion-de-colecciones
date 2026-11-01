@@ -1,10 +1,11 @@
-// Empaqueta la entrada de Lambda en un solo archivo con esbuild (D-29): dist/lambda/index.mjs.
+// Empaqueta la entrada de Lambda con esbuild (D-29): dist/lambda/index.mjs, más el hilo que lee hojas de cálculo.
 // Así el paquete no necesita node_modules (ni los enlaces de pnpm) y el zip queda chico.
 // infra/aws-academico/empaquetar.mjs le agrega la SPA y el CA de RDS.
 import { build } from "esbuild";
 
 const resultado = await build({
-  entryPoints: { index: "src/lambda.ts" },
+  // leer-hoja corre en un worker_thread (compartido/hoja.ts): va como archivo aparte, al lado de index.mjs.
+  entryPoints: { index: "src/lambda.ts", "leer-hoja": "src/compartido/leer-hoja.mjs" },
   outdir: "dist/lambda",
   outExtension: { ".js": ".mjs" },
   bundle: true,

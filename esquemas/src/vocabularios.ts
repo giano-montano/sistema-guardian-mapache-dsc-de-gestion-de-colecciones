@@ -126,3 +126,42 @@ export const Normalizacion = z.object({
   terminoId: z.number().int().positive("Elige el término"),
   valores: z.array(z.string().min(1)).min(1, "Elige al menos un valor").max(500),
 });
+
+// ---------------------------------------------------------------- importación de tesauros (RF-17)
+
+/** Las columnas de la plantilla, por clave interna y como se escriben en la primera fila del archivo. */
+export const COLUMNAS_TESAURO = {
+  termino: "término",
+  generico: "término genérico",
+  sinonimos: "sinónimos",
+  nota: "nota de alcance",
+  codigo: "código de origen",
+  codigoGenerico: "código del genérico",
+} as const;
+/** Los sinónimos de una celda se separan con «|»: el «;» separa las columnas del CSV que guarda Excel en español. */
+export const SEPARADOR_SINONIMOS = "|";
+
+export const TIPOS_HOJA = [
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-excel",
+  "text/csv",
+] as const;
+
+export const SubidaHoja = z.object({
+  tipoContenido: z.enum(TIPOS_HOJA, "Sube un Excel (.xlsx, .xls) o un CSV"),
+  bytes: z.number().int().positive("El archivo está vacío"),
+});
+
+export const ImportacionTesauro = z.object({
+  /** La clave que devolvió la subida (`imports/tesauros/...`). */
+  clave: z.string().min(1).max(300),
+  nombreArchivo: z.string().trim().min(1).max(255),
+});
+
+export const ResultadoImportacion = z.object({
+  /** Términos nuevos. */
+  creados: z.number(),
+  /** Filas cuyo término ya existía en el tesauro: no se tocaron. */
+  omitidos: z.number(),
+  sinonimos: z.number(),
+});

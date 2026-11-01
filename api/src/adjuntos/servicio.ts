@@ -17,7 +17,7 @@ import { config } from "../config";
 import { esViolacionDeUnicidad, type Tx } from "../compartido/db";
 import { ErrorDeNegocio } from "../http/errores";
 import { bloquearActiva, marcarModificada } from "../piezas/bloqueo";
-import { firmador } from "./medios";
+import { firmador } from "../compartido/medios";
 
 type Clase = "foto" | "documento";
 
