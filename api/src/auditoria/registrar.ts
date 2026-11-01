@@ -9,7 +9,16 @@ export interface EntradaAuditoria {
   entidad: string;
   registroId: string | number;
   operacion:
-    "crear" | "editar" | "baja" | "restaurar" | "activar" | "desactivar" | "cambiar_rol" | "eliminar" | "normalizar";
+    | "crear"
+    | "editar"
+    | "baja"
+    | "restaurar"
+    | "activar"
+    | "desactivar"
+    | "cambiar_rol"
+    | "eliminar"
+    | "normalizar"
+    | "corregir";
   anterior?: Record<string, unknown>;
   nuevo?: Record<string, unknown>;
   motivo?: string;

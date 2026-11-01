@@ -9,6 +9,7 @@ import { config } from "../config";
 import { rutasConfiguracion } from "../configuracion/rutas";
 import { rutasConsulta } from "../consulta/rutas";
 import { rutasPiezas } from "../piezas/rutas";
+import { rutasColecciones, rutasUbicaciones } from "../piezas/rutas-catalogos";
 import { rutasVocabularios } from "../vocabularios/rutas";
 import { manejarError } from "./errores";
 import { requiereSesion } from "./sesion";
@@ -54,6 +55,8 @@ export const app = base
   .route("/api/acceso", rutasAcceso)
   .route("/api/configuracion", rutasConfiguracion)
   .route("/api/piezas", rutasPiezas)
+  .route("/api/colecciones", rutasColecciones)
+  .route("/api/ubicaciones", rutasUbicaciones)
   .route("/api/consulta", rutasConsulta)
   .route("/api/vocabularios", rutasVocabularios);
 

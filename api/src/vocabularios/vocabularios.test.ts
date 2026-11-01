@@ -118,7 +118,7 @@ describe("vocabularios: tesauros (RF-15)", () => {
     await admin.pedir("POST", `/api/vocabularios/tesauros/${id}/estado`, { activo: false });
     const res = await admin.pedir("PATCH", `/api/configuracion/campos/${campoId}`, {
       tesauroId: id,
-      obligatorio: true,
+      orden: 999,
     });
     expect(res.status).toBe(200);
   });

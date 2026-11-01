@@ -10,6 +10,7 @@ import type {
 } from "@matp/esquemas";
 import type { z } from "zod";
 import { diferencias, registrarAuditoria, registrarAuditoriaEnLote } from "../auditoria/registrar";
+import { cerrariaCiclo } from "../compartido/arbol";
 import { esViolacionDeReferencia, esViolacionDeUnicidad, type Tx } from "../compartido/db";
 import { claveTecnica } from "../compartido/normalizar";
 import { ErrorDeNegocio } from "../http/errores";
@@ -121,24 +122,14 @@ const comoGuardado = (d: z.infer<typeof TerminoDatos>): TerminoGuardado => ({
 
 /**
  * El genérico tiene que ser del mismo tesauro y no puede ser el término ni uno de sus específicos: la jerarquía no
- * admite ciclos (RF-16). La CTE recorre los ancestros del genérico propuesto buscando al término.
+ * admite ciclos (RF-16).
  */
 async function validarPadre(tx: Tx, tesauroId: number, padreId: number | null, terminoId?: number) {
   if (padreId === null) return;
   const { rows } = await tx.query<{ tesauro_id: number }>(`select tesauro_id from termino where id = $1`, [padreId]);
   if (!rows[0] || rows[0].tesauro_id !== tesauroId)
     throw new ErrorDeNegocio(422, "El término genérico tiene que ser del mismo tesauro");
-  if (terminoId === undefined) return;
-  const { rowCount } = await tx.query(
-    `with recursive ancestros(id, padre_id) as (
-       select id, padre_id from termino where id = $1
-       union
-       select t.id, t.padre_id from termino t join ancestros a on t.id = a.padre_id
-     )
-     select 1 from ancestros where id = $2`,
-    [padreId, terminoId],
-  );
-  if (rowCount)
+  if (terminoId !== undefined && (await cerrariaCiclo(tx, "termino", terminoId, padreId)))
     throw new ErrorDeNegocio(
       422,
       "Relación circular: el genérico elegido es el mismo término o uno de sus específicos. Elige otro",
