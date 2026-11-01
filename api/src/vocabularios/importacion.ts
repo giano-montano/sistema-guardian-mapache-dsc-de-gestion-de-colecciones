@@ -179,7 +179,9 @@ export async function importarTesauro(
   if (errores.length)
     throw new ErrorDeNegocio(
       422,
-      `El archivo tiene ${errores.length} ${errores.length === 1 ? "error" : "errores"}: no se cargó nada. Corrígelos y vuelve a importarlo`,
+      errores.length === 1
+        ? "El archivo tiene 1 error: no se cargó nada. Corrígelo y vuelve a importarlo"
+        : `El archivo tiene ${errores.length} errores: no se cargó nada. Corrígelos y vuelve a importarlo`,
       errores.sort((a, b) => Number(a.campo.slice(5)) - Number(b.campo.slice(5))).slice(0, MAX_ERRORES),
     );
   if (!nuevos.size) return { creados: 0, omitidos, sinonimos: 0 };
