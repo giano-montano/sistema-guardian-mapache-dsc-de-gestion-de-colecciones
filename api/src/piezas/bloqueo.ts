@@ -11,7 +11,6 @@ export interface PiezaBloqueada {
   estadoId: number | null;
   ubicacionId: number | null;
   revision: "pendiente" | "en_revision" | "validado" | null;
-  modificadoEn: Date;
   bajaEn: Date | null;
   bajaMotivo: string | null;
 }
@@ -27,7 +26,7 @@ export async function bloquear(tx: Tx, id: number) {
   const { rows } = await tx.query<PiezaBloqueada>(
     `select denominacion, valores, coleccion_id::int as "coleccionId", regimen_id::int as "regimenId",
             condiciones_uso as "condicionesUso", estado_id::int as "estadoId", ubicacion_id::int as "ubicacionId",
-            revision, modificado_en as "modificadoEn", baja_en as "bajaEn", baja_motivo as "bajaMotivo"
+            revision, baja_en as "bajaEn", baja_motivo as "bajaMotivo"
        from pieza where id = $1 for update`,
     [id],
   );

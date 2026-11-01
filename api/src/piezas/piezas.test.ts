@@ -6,7 +6,6 @@ import { pool } from "../compartido/db";
 
 type Sesion = Awaited<ReturnType<typeof sesionDe>>;
 type Ficha = {
-  modificadoEn: string;
   valores: Record<string, unknown>;
   terminos: { campoId: number; terminoId: number | null; etiqueta: string | null }[];
   identificadores: { id: number; tipo: string; valorOriginal: string }[];
@@ -63,11 +62,8 @@ async function crear(datos: Record<string, unknown> = {}) {
 
 const ficha = async (id: number) => (await (await consulta.pedir("GET", `/api/consulta/piezas/${id}`)).json()) as Ficha;
 
-/** Edita con la versión vigente de la ficha, como lo hace el formulario. */
-async function editar(id: number, cambios: Record<string, unknown>, quien: Sesion = catalogador) {
-  const version = (await ficha(id)).modificadoEn;
-  return quien.pedir("PATCH", `/api/piezas/${id}`, { version, ...cambios });
-}
+const editar = (id: number, cambios: Record<string, unknown>, quien: Sesion = catalogador) =>
+  quien.pedir("PATCH", `/api/piezas/${id}`, cambios);
 
 async function nuevoCampo(datos: Record<string, unknown>) {
   const res = await admin.pedir("POST", "/api/configuracion/campos", { grupo: "Catalogación", ...datos });
@@ -228,17 +224,6 @@ describe("piezas: campos de la ficha (RF-01, RF-12)", () => {
     }
   });
 
-  it("si otra persona guardó la ficha mientras se editaba, da 409 y no pisa sus cambios", async () => {
-    const id = await crear({ denominacion: "Original" });
-    const version = (await ficha(id)).modificadoEn;
-    expect((await editar(id, { denominacion: "Primera edición" })).status).toBe(200);
-    const res = await catalogador.pedir("PATCH", `/api/piezas/${id}`, { version, denominacion: "Segunda edición" });
-    expect(res.status).toBe(409);
-    expect((await ficha(id)).valores).toEqual({});
-    const { rows } = await pool.query(`select denominacion from pieza where id = $1`, [id]);
-    expect(rows[0].denominacion).toBe("Primera edición");
-  });
-
   it("guarda y audita solo lo que cambió, y si nada cambió no audita", async () => {
     const id = await crear({ denominacion: "Mate burilado" });
     expect((await editar(id, { denominacion: "Mate burilado de Cochas" })).status).toBe(200);
@@ -252,7 +237,7 @@ describe("piezas: campos de la ficha (RF-01, RF-12)", () => {
   });
 
   it("una pieza que no existe da 404", async () => {
-    const res = await catalogador.pedir("PATCH", "/api/piezas/999999999", { version: "2020-01-01", denominacion: "X" });
+    const res = await catalogador.pedir("PATCH", "/api/piezas/999999999", { denominacion: "X" });
     expect(res.status).toBe(404);
   });
 });
@@ -497,9 +482,8 @@ describe("piezas: baja y restauración (RF-13)", () => {
 
   it("una pieza dada de baja no se edita, no sale en la consulta y se puede restaurar", async () => {
     const id = await crear();
-    const version = (await ficha(id)).modificadoEn;
     await responsable.pedir("POST", `/api/piezas/${id}/baja`, { motivo: "Error de registro" });
-    expect((await catalogador.pedir("PATCH", `/api/piezas/${id}`, { version, denominacion: "X" })).status).toBe(409);
+    expect((await editar(id, { denominacion: "X" })).status).toBe(409);
     expect((await catalogador.pedir("GET", `/api/consulta/piezas/${id}`)).status).toBe(404);
 
     expect((await responsable.pedir("POST", `/api/piezas/${id}/restaurar`)).status).toBe(200);

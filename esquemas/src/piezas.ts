@@ -37,8 +37,6 @@ export const PiezaNueva = z.object({
 
 export const PiezaCambios = z
   .object({
-    /** `modificadoEn` de la ficha que se editó: si otra persona guardó antes, la API responde 409. */
-    version: z.string().min(1),
     denominacion: z.string().trim().min(1, "La denominación es obligatoria").max(500).optional(),
     coleccionId: id.nullable().optional(),
     regimenId: id.nullable().optional(),
@@ -47,7 +45,7 @@ export const PiezaCambios = z
     ubicacionId: id.optional(),
     valores: ValoresFicha.optional(),
   })
-  .refine(({ version: _, ...c }) => Object.values(c).some((v) => v !== undefined), "No hay cambios");
+  .refine((c) => Object.values(c).some((v) => v !== undefined), "No hay cambios");
 
 export const Baja = z.object({ motivo: z.string().trim().min(3, "Escribe el motivo").max(1000) });
 

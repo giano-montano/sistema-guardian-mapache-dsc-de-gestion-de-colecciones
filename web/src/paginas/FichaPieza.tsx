@@ -131,7 +131,6 @@ function EditarFicha({ ficha, campos }: { ficha: DatosDeFicha; campos: Campo[] }
         api.piezas[":id"].$patch({
           param: { id: String(ficha.id) },
           json: {
-            version: ficha.modificadoEn,
             denominacion: d.denominacion,
             coleccionId: d.coleccionId,
             regimenId: d.regimenId,

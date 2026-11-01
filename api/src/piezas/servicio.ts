@@ -173,13 +173,8 @@ export async function crearPieza(tx: Tx, datos: z.infer<typeof PiezaNueva>, auto
 }
 
 export async function cambiarPieza(tx: Tx, id: number, cambios: z.infer<typeof PiezaCambios>, autorId: string) {
+  // Sin control de concurrencia: gana el último que guarda y la auditoría conserva los dos cambios (guía, §4).
   const actual = await bloquearActiva(tx, id);
-  // Bloqueo optimista: si otra persona guardó la ficha mientras se editaba, no se pisan sus cambios.
-  if (actual.modificadoEn.getTime() !== Date.parse(cambios.version))
-    throw new ErrorDeNegocio(
-      409,
-      "Otra persona modificó esta ficha mientras la editabas. Recárgala: tus cambios no se guardaron",
-    );
 
   const campos = await leerCampos(tx);
   const detalles: Detalle[] = [];
