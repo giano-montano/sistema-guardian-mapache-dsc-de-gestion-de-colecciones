@@ -63,22 +63,40 @@ export async function importarTesauro(
       `El archivo tiene más de ${MAX_FILAS.toLocaleString("es-PE")} filas: impórtalo por partes`,
     );
   const celda = (fila: string[], c: Columna) => (col[c] === undefined ? "" : (fila[col[c]] ?? "").trim());
+  const sinonimosDe = (fila: string[]) =>
+    celda(fila, "sinonimos")
+      .split(SEPARADOR_SINONIMOS)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+  // Las claves para comparar nombres las calcula la BD con la misma función de sus índices únicos (matp_unaccent): así lo
+  // que aquí se ve distinto no choca al insertar (en JS, «ø» o «ß» no se pliegan igual).
+  const textos = new Set(
+    datos.flatMap((fila) => [celda(fila, "termino"), celda(fila, "generico"), ...sinonimosDe(fila)]),
+  );
+  const { rows: claves } = await tx.query<{ texto: string; clave: string }>(
+    `select t as texto, lower(public.matp_unaccent(t)) as clave from unnest($1::text[]) as t`,
+    [[...textos].filter(Boolean)],
+  );
+  const claveDe = new Map(claves.map((r) => [r.texto, r.clave]));
+  const comparar = (texto: string) => claveDe.get(texto) ?? paraComparar(texto);
 
   // Lo que ya tiene el tesauro: términos por nombre y por código, y sinónimos.
-  const { rows: existentes } = await tx.query<{ id: number; etiqueta: string; codigo_origen: string | null }>(
-    `select id::int, etiqueta, codigo_origen from termino where tesauro_id = $1`,
+  const { rows: existentes } = await tx.query<{ id: number; clave: string; codigo_origen: string | null }>(
+    `select id::int, lower(public.matp_unaccent(etiqueta)) as clave, codigo_origen from termino where tesauro_id = $1`,
     [tesauroId],
   );
-  const { rows: sinonimosExistentes } = await tx.query<{ etiqueta: string; termino: string }>(
-    `select s.etiqueta, t.etiqueta as termino from sinonimo s join termino t on t.id = s.termino_id where s.tesauro_id = $1`,
+  const { rows: sinonimosExistentes } = await tx.query<{ clave: string; termino: string }>(
+    `select lower(public.matp_unaccent(s.etiqueta)) as clave, t.etiqueta as termino
+       from sinonimo s join termino t on t.id = s.termino_id where s.tesauro_id = $1`,
     [tesauroId],
   );
-  const existentePorNombre = new Map(existentes.map((t) => [paraComparar(t.etiqueta), t.id]));
+  const existentePorNombre = new Map(existentes.map((t) => [t.clave, t.id]));
   const existentePorCodigo = new Map(existentes.filter((t) => t.codigo_origen).map((t) => [t.codigo_origen!, t.id]));
-  const sinonimoDe = new Map(sinonimosExistentes.map((s) => [paraComparar(s.etiqueta), s.termino]));
+  const sinonimoDe = new Map(sinonimosExistentes.map((s) => [s.clave, s.termino]));
 
-  const errores: { campo: string; mensaje: string }[] = [];
-  const error = (fila: number, mensaje: string) => errores.push({ campo: `fila ${fila}`, mensaje });
+  const errores: { fila: number; mensaje: string }[] = [];
+  const error = (fila: number, mensaje: string) => errores.push({ fila, mensaje });
   const nuevos = new Map<string, Nuevo>();
   const nuevoPorCodigo = new Map<string, string>();
   const sinonimosNuevos = new Map<string, number>();
@@ -93,8 +111,11 @@ export async function importarTesauro(
       error(numero, `Falta el término`);
       continue;
     }
-    const clave = paraComparar(etiqueta);
+    const clave = comparar(etiqueta);
     if (existentePorNombre.has(clave)) {
+      // El término existente puede no tener código (se creó a mano): el del archivo sirve para ubicarlo como genérico.
+      const codigo = celda(fila, "codigo");
+      if (codigo && !existentePorCodigo.has(codigo)) existentePorCodigo.set(codigo, existentePorNombre.get(clave)!);
       omitidos++;
       continue;
     }
@@ -111,10 +132,7 @@ export async function importarTesauro(
       etiqueta,
       nota: celda(fila, "nota") || null,
       codigo: celda(fila, "codigo") || null,
-      sinonimos: celda(fila, "sinonimos")
-        .split(SEPARADOR_SINONIMOS)
-        .map((s) => s.trim())
-        .filter(Boolean),
+      sinonimos: sinonimosDe(fila),
       generico: { codigo: celda(fila, "codigoGenerico") || null, nombre: celda(fila, "generico") || null },
     };
     if (etiqueta.length > LIMITE.etiqueta) error(numero, `El término pasa de ${LIMITE.etiqueta} caracteres`);
@@ -132,11 +150,12 @@ export async function importarTesauro(
   }
 
   // 2. Los sinónimos, contra todos los términos y sinónimos (los del tesauro y los del archivo).
-  for (const nuevo of nuevos.values())
+  for (const [claveTermino, nuevo] of nuevos)
     for (const sinonimo of nuevo.sinonimos) {
-      const clave = paraComparar(sinonimo);
+      const clave = comparar(sinonimo);
       if (sinonimo.length > LIMITE.etiqueta)
         error(nuevo.fila, `El sinónimo «${sinonimo}» pasa de ${LIMITE.etiqueta} caracteres`);
+      else if (clave === claveTermino) error(nuevo.fila, `El sinónimo «${sinonimo}» repite el término`);
       else if (existentePorNombre.has(clave) || nuevos.has(clave))
         error(nuevo.fila, `El sinónimo «${sinonimo}» es un término preferido del tesauro`);
       else if (sinonimoDe.has(clave)) error(nuevo.fila, `«${sinonimo}» ya es sinónimo de «${sinonimoDe.get(clave)}»`);
@@ -153,7 +172,7 @@ export async function importarTesauro(
       else if (existentePorCodigo.has(codigo)) nuevo.padre = { existente: existentePorCodigo.get(codigo)! };
       else error(nuevo.fila, `No hay ningún término con el código «${codigo}» como genérico`);
     } else if (nombre) {
-      const claveGenerico = paraComparar(nombre);
+      const claveGenerico = comparar(nombre);
       if (nuevos.has(claveGenerico)) nuevo.padre = { nuevo: claveGenerico };
       else if (existentePorNombre.has(claveGenerico))
         nuevo.padre = { existente: existentePorNombre.get(claveGenerico)! };
@@ -182,7 +201,10 @@ export async function importarTesauro(
       errores.length === 1
         ? "El archivo tiene 1 error: no se cargó nada. Corrígelo y vuelve a importarlo"
         : `El archivo tiene ${errores.length} errores: no se cargó nada. Corrígelos y vuelve a importarlo`,
-      errores.sort((a, b) => Number(a.campo.slice(5)) - Number(b.campo.slice(5))).slice(0, MAX_ERRORES),
+      errores
+        .sort((a, b) => a.fila - b.fila)
+        .slice(0, MAX_ERRORES)
+        .map((e) => ({ campo: `fila ${e.fila}`, mensaje: e.mensaje })),
     );
   if (!nuevos.size) return { creados: 0, omitidos, sinonimos: 0 };
 

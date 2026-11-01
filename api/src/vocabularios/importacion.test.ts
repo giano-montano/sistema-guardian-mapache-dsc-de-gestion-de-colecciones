@@ -139,6 +139,28 @@ describe("vocabularios: importación de tesauros (RF-17)", () => {
     expect((await terminosDe(tesauroId)).map((t) => t.etiqueta)).toEqual(["Madera"]);
   });
 
+  it("compara como la BD, ubica por código a un término existente que no lo tenía, y no admite un sinónimo igual al término", async () => {
+    const tesauroId = await nuevoTesauro();
+    await importar(tesauroId, [["término"], ["Cerámica"]]); // creada sin código
+    const { detalles } = await erroresDe(tesauroId, [
+      CABECERA,
+      ["Søndre", "", "", "", "", ""],
+      ["Sondre", "", "", "", "", ""], // 3: igual a la anterior para matp_unaccent (ø → o)
+      ["Gres", "", "gres", "", "", ""], // 4: el sinónimo repite el término
+    ]);
+    expect(detalles.map((d) => [d.campo, d.mensaje])).toEqual([
+      ["fila 3", expect.stringContaining("repetido") as string],
+      ["fila 4", expect.stringContaining("repite el término") as string],
+    ]);
+    const resultado = await importar(tesauroId, [
+      CABECERA,
+      ["Cerámica", "", "", "", "300010669", ""],
+      ["Loza", "", "", "", "300010670", "300010669"],
+    ]);
+    expect(resultado).toEqual({ creados: 1, omitidos: 1, sinonimos: 0 });
+    expect((await terminosDe(tesauroId)).find((t) => t.etiqueta === "Loza")?.padre).toBe("Cerámica");
+  });
+
   it("pide la columna «término» en la primera fila", async () => {
     const tesauroId = await nuevoTesauro();
     const { mensaje } = await erroresDe(tesauroId, [

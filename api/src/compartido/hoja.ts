@@ -29,5 +29,10 @@ export function leerHoja(bytes: Uint8Array): Promise<string[][]> {
       terminar();
       rechazar(e);
     });
+    // Si el hilo muere sin responder (por ejemplo, sin memoria), se avisa de inmediato, no al vencer el plazo.
+    hilo.once("exit", (codigo) => {
+      terminar();
+      rechazar(new ErrorDeNegocio(422, `No se pudo leer el archivo: la lectura se detuvo (código ${codigo})`));
+    });
   });
 }
