@@ -13,42 +13,47 @@ export const mediosConfigurados = () => {
   return Boolean(config.medios.bucket && accessKeyId && secretAccessKey);
 };
 
-function cliente() {
-  if (!mediosConfigurados())
-    throw new ErrorDeNegocio(503, "El almacenamiento de fotos y documentos no está configurado");
-  // Un cliente por firma, sin estado de módulo: en la Lambda las credenciales temporales pueden rotar.
-  return new AwsClient({ ...config.medios.credenciales(), service: "s3", region: config.medios.region });
-}
-
 function urlDeObjeto(clave: string) {
   const base = (config.medios.endpoint || `https://s3.${config.medios.region}.amazonaws.com`).replace(/\/+$/, "");
   return new URL(`${base}/${config.medios.bucket}/${clave.split("/").map(encodeURIComponent).join("/")}`);
 }
 
-async function firmar(metodo: "GET" | "PUT", url: URL, vigencia: number, cabeceras: Record<string, string> = {}) {
-  url.searchParams.set("X-Amz-Expires", String(vigencia));
-  // allHeaders: las cabeceras quedan firmadas, y el bucket rechaza (403) un PUT con otro tipo u otro tamaño.
-  const firmado = await cliente().sign(new Request(url, { method: metodo, headers: cabeceras }), {
-    aws: { signQuery: true, allHeaders: true },
-  });
-  return firmado.url;
-}
+/**
+ * Un firmador para la duración de un request: un solo cliente, que guarda la clave SigV4 derivada para todas las URL
+ * que firma (una ficha con muchas fotos firma muchas). No se guarda entre requests: en la Lambda, las credenciales
+ * temporales pueden rotar, y la guía (§1) no admite estado de módulo.
+ */
+export function firmador() {
+  if (!mediosConfigurados())
+    throw new ErrorDeNegocio(503, "El almacenamiento de fotos y documentos no está configurado");
+  const cliente = new AwsClient({ ...config.medios.credenciales(), service: "s3", region: config.medios.region });
 
-/** URL de subida de un objeto, con el tipo y el tamaño exacto firmados. El navegador debe mandar `cabeceras` iguales. */
-export async function urlDeSubida(clave: string, tipoContenido: string, bytes: number) {
-  const cabeceras = { "content-type": tipoContenido, "content-length": String(bytes) };
-  const url = await firmar("PUT", urlDeObjeto(clave), config.medios.vigenciaSubida, cabeceras);
-  // content-length lo pone el navegador; si se lo pasáramos, el fetch lo rechazaría.
-  return { clave, url, cabeceras: { "content-type": tipoContenido } };
-}
+  async function firmar(metodo: "GET" | "PUT", url: URL, vigencia: number, cabeceras: Record<string, string> = {}) {
+    url.searchParams.set("X-Amz-Expires", String(vigencia));
+    // allHeaders: las cabeceras quedan firmadas, y el bucket rechaza (403) un PUT con otro tipo u otro tamaño.
+    const firmado = await cliente.sign(new Request(url, { method: metodo, headers: cabeceras }), {
+      aws: { signQuery: true, allHeaders: true },
+    });
+    return firmado.url;
+  }
 
-/** URL de lectura de corta vida. Con `descargarComo`, el bucket responde con ese nombre de archivo para descargarlo. */
-export async function urlDeLectura(clave: string, descargarComo?: string) {
-  const url = urlDeObjeto(clave);
-  if (descargarComo)
-    url.searchParams.set(
-      "response-content-disposition",
-      `attachment; filename*=UTF-8''${encodeURIComponent(descargarComo)}`,
-    );
-  return firmar("GET", url, config.medios.vigenciaLectura);
+  return {
+    /** URL de subida, con el tipo y el tamaño exacto firmados. El navegador debe mandar `cabeceras` iguales. */
+    async subida(clave: string, tipoContenido: string, bytes: number) {
+      const cabeceras = { "content-type": tipoContenido, "content-length": String(bytes) };
+      const url = await firmar("PUT", urlDeObjeto(clave), config.medios.vigenciaSubida, cabeceras);
+      // content-length lo pone el navegador; si se lo pasáramos, el fetch lo rechazaría.
+      return { clave, url, cabeceras: { "content-type": tipoContenido } };
+    },
+    /** URL de lectura de corta vida. Con `descargarComo`, el bucket responde con ese nombre para descargarlo. */
+    async lectura(clave: string, descargarComo?: string) {
+      const url = urlDeObjeto(clave);
+      if (descargarComo)
+        url.searchParams.set(
+          "response-content-disposition",
+          `attachment; filename*=UTF-8''${encodeURIComponent(descargarComo)}`,
+        );
+      return firmar("GET", url, config.medios.vigenciaLectura);
+    },
+  };
 }

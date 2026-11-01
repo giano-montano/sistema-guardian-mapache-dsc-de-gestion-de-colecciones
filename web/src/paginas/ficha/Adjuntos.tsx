@@ -3,7 +3,7 @@
 import { type FormEvent, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Retiro, TIPOS_ADJUNTO } from "@matp/esquemas";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
@@ -83,6 +83,7 @@ export function Fotos({ piezaId, editable }: { piezaId: number; editable: boolea
   const adjuntos = useAdjuntos(piezaId);
   const vistas = useValores("tipo_vista");
   const alGuardar = useAlGuardar(CLAVE);
+  const cliente = useQueryClient();
   const [progreso, setProgreso] = useState<string | null>(null);
   const param = { id: String(piezaId) };
   const fotos = adjuntos.data?.fotos ?? [];
@@ -91,7 +92,13 @@ export function Fotos({ piezaId, editable }: { piezaId: number; editable: boolea
     mutationFn: async (archivos: File[]) => {
       for (const [i, archivo] of archivos.entries()) {
         setProgreso(`Subiendo ${i + 1} de ${archivos.length}…`);
-        await adjuntar(piezaId, "foto", archivo);
+        try {
+          await adjuntar(piezaId, "foto", archivo);
+        } catch (e) {
+          // Las anteriores ya quedaron registradas: se dice cuántas, para que no se suban dos veces.
+          const guardadas = i ? ` Se guardaron ${i} de ${archivos.length} fotos.` : "";
+          throw new Error(`«${archivo.name}»: ${(e as Error).message}.${guardadas}`, { cause: e });
+        }
       }
     },
     onSettled: () => setProgreso(null),
@@ -99,7 +106,7 @@ export function Fotos({ piezaId, editable }: { piezaId: number; editable: boolea
       alGuardar(archivos.length === 1 ? "Foto agregada" : `${archivos.length} fotos agregadas`),
     onError: async (e) => {
       toast.error(e.message);
-      await alGuardar("Se guardaron las fotos que alcanzaron a subirse");
+      await cliente.invalidateQueries({ queryKey: [CLAVE, piezaId] });
     },
   });
   const ordenar = useMutation({

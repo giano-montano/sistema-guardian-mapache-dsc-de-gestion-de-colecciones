@@ -17,7 +17,7 @@ import { config } from "../config";
 import { esViolacionDeUnicidad, type Tx } from "../compartido/db";
 import { ErrorDeNegocio } from "../http/errores";
 import { bloquearActiva, marcarModificada } from "../piezas/bloqueo";
-import { urlDeLectura, urlDeSubida } from "./medios";
+import { firmador } from "./medios";
 
 type Clase = "foto" | "documento";
 
@@ -43,17 +43,26 @@ function validarTamano(bytes: number) {
 
 // ---------------------------------------------------------------- subida y registro (RF-10, RF-11)
 
-/** Firma la subida directa al bucket. No escribe en la BD: un objeto subido y no confirmado se acepta (guía §4). */
-export async function pedirSubida(tx: Tx, piezaId: number, datos: z.infer<typeof SubidaPedida>) {
-  await bloquearActiva(tx, piezaId);
+/**
+ * Firma la subida directa al bucket. No escribe en la BD (por eso no bloquea la pieza): un objeto subido y no
+ * confirmado se acepta (guía §4).
+ */
+export async function pedirSubida(bd: Pick<Tx, "query">, piezaId: number, datos: z.infer<typeof SubidaPedida>) {
+  const { rows } = await bd.query<{ baja: boolean }>(`select baja_en is not null as baja from pieza where id = $1`, [
+    piezaId,
+  ]);
+  if (!rows[0]) throw new ErrorDeNegocio(404, "La pieza no existe");
+  if (rows[0].baja) throw new ErrorDeNegocio(409, "La pieza está dada de baja: restáurala para editarla");
   validarTamano(datos.bytes);
+  if (datos.bytesMiniatura !== undefined && datos.bytesMiniatura > MAX_BYTES_MINIATURA)
+    throw new ErrorDeNegocio(422, "La miniatura es demasiado grande");
+  const firmar = firmador();
   const clave = `p/${piezaId}/${CARPETA[datos.clase]}/${randomUUID()}.${EXTENSION[datos.tipoContenido]}`;
-  const subida = await urlDeSubida(clave, datos.tipoContenido, datos.bytes);
-  let miniatura = null;
-  if (datos.bytesMiniatura !== undefined) {
-    if (datos.bytesMiniatura > MAX_BYTES_MINIATURA) throw new ErrorDeNegocio(422, "La miniatura es demasiado grande");
-    miniatura = await urlDeSubida(clave + SUFIJO_MINIATURA, "image/webp", datos.bytesMiniatura);
-  }
+  const subida = await firmar.subida(clave, datos.tipoContenido, datos.bytes);
+  const miniatura =
+    datos.bytesMiniatura === undefined
+      ? null
+      : await firmar.subida(clave + SUFIJO_MINIATURA, "image/webp", datos.bytesMiniatura);
   return { ...subida, miniatura };
 }
 
@@ -78,8 +87,12 @@ export async function registrarAdjunto(tx: Tx, piezaId: number, datos: z.infer<t
   const m = CLAVE.exec(datos.clave);
   if (!m || Number(m[1]) !== piezaId || m[2] !== CARPETA[datos.clase])
     throw new ErrorDeNegocio(422, "La clave del archivo no corresponde a esta pieza: vuelve a subirlo");
-  if (!(TIPOS_ADJUNTO[datos.clase] as readonly string[]).includes(datos.tipoContenido))
-    throw new ErrorDeNegocio(422, "Ese tipo de archivo no se admite");
+  // El tipo tiene que ser el que se firmó al pedir la subida: la extensión de la clave sale de él.
+  if (
+    !(TIPOS_ADJUNTO[datos.clase] as readonly string[]).includes(datos.tipoContenido) ||
+    EXTENSION[datos.tipoContenido] !== m[3]
+  )
+    throw new ErrorDeNegocio(422, "El tipo del archivo no coincide con el que se subió: vuelve a subirlo");
   if (datos.conMiniatura && datos.clase !== "foto") throw new ErrorDeNegocio(422, "Solo las fotos llevan miniatura");
   validarTamano(datos.bytes);
   await validarTipo(tx, datos.clase, datos.tipoId);
@@ -315,11 +328,12 @@ export async function listarAdjuntos(bd: Pick<Tx, "query">, piezaId: number) {
       order by a.clase, a.orden, a.id`,
     [piezaId],
   );
+  const firmar = rows.length ? firmador() : null;
   const conUrl = await Promise.all(
     rows.map(async ({ clave, claveMiniatura, ...a }) => ({
       ...a,
-      url: await urlDeLectura(clave, a.clase === "documento" ? a.nombreArchivo : undefined),
-      urlMiniatura: claveMiniatura ? await urlDeLectura(claveMiniatura) : null,
+      url: await firmar!.lectura(clave, a.clase === "documento" ? a.nombreArchivo : undefined),
+      urlMiniatura: claveMiniatura ? await firmar!.lectura(claveMiniatura) : null,
     })),
   );
   return {
@@ -335,7 +349,7 @@ const CLAVE_LOGO = /^institucion\/logo\/[0-9a-f-]{36}\.(jpg|png|webp)$/;
 
 export async function pedirSubidaLogo(datos: z.infer<typeof SubidaLogo>) {
   validarTamano(datos.bytes);
-  return urlDeSubida(
+  return firmador().subida(
     `institucion/logo/${randomUUID()}.${EXTENSION[datos.tipoContenido]}`,
     datos.tipoContenido,
     datos.bytes,
@@ -360,5 +374,5 @@ export async function fijarLogo(tx: Tx, { clave }: z.infer<typeof LogoNuevo>, au
 export async function leerLogo(bd: Pick<Tx, "query">) {
   const { rows } = await bd.query<{ logo_clave: string | null }>(`select logo_clave from institucion`);
   const clave = rows[0]?.logo_clave;
-  return { url: clave ? await urlDeLectura(clave) : null };
+  return { url: clave ? await firmador().lectura(clave) : null };
 }

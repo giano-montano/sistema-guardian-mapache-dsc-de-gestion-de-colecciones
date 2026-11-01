@@ -117,6 +117,8 @@ describe("adjuntos: subida directa al bucket (A-03, RNF-12)", () => {
     expect((await registrar(firmada.clave)).status).toBe(422);
     expect((await registrar(`p/${piezaId}/fotos/../../otra.jpg`)).status).toBe(422);
     expect((await registrar(`p/${piezaId}/documentos/${randomUUID()}.jpg`)).status).toBe(422);
+    // La extensión de la clave sale del tipo firmado: se rechaza un tipo distinto (aquí, .png registrado como JPEG).
+    expect((await registrar(`p/${piezaId}/fotos/${randomUUID()}.png`)).status).toBe(422);
   });
 });
 

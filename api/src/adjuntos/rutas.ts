@@ -81,7 +81,7 @@ export const rutasAdjuntos = new OpenAPIHono<Entorno>()
     async (c) => {
       const { id } = c.req.valid("param");
       const datos = c.req.valid("json");
-      return c.json(await transaccion((tx) => pedirSubida(tx, id, datos)), 200);
+      return c.json(await pedirSubida(pool, id, datos), 200);
     },
   )
   .openapi(
