@@ -62,7 +62,7 @@ export const rutasAdjuntos = new OpenAPIHono<Entorno>()
       );
       if (!rows[0] || (rows[0].baja && !c.var.principal.permisos.has("piezas:aprobar")))
         throw new ErrorDeNegocio(404, "La pieza no existe");
-      return c.json(await listarAdjuntos(pool, id), 200);
+      return c.json(await listarAdjuntos(pool, id, c.var.principal.ocultos), 200);
     },
   )
   .openapi(

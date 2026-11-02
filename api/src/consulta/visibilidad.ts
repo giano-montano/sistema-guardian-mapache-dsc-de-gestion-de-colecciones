@@ -1,17 +1,8 @@
-// Componente `consulta`: la visibilidad de campos por rol (RF-57, RNF-08), en un solo punto para la búsqueda y la ficha.
-//
-// PROTOTIPO DE ARQUITECTURA: la visibilidad la configura `acceso`, que todavía no la tiene. Hasta entonces, cada rol
-// ve todos los campos. Cuando llegue, `camposOcultos` la lee y la búsqueda y la ficha ya la aplican: los campos
-// configurables en el SQL, los del sistema con `ocultarEnFicha` y con el rechazo de sus filtros. Faltan las fotos y los
-// documentos (guía §4), que sirve `adjuntos`.
+// Componente `consulta`: la visibilidad de campos por rol (RF-57, RNF-08) en la ficha. Lo que el rol no ve llega en
+// `principal.ocultos` (lo arma `acceso`). Los campos configurables se quitan en el SQL; los del sistema, aquí. La
+// búsqueda rechaza los filtros por campos ocultos (`servicio.ts`, `filtros.ts`).
 import type { FichaPieza } from "@matp/esquemas";
 import type { z } from "zod";
-import type { Principal } from "../http/tipos";
-
-/** Las claves de los campos de la ficha que el rol del usuario no puede ver. */
-export function camposOcultos(_principal: Principal): ReadonlySet<string> {
-  return new Set();
-}
 
 type Ficha = z.infer<typeof FichaPieza>;
 

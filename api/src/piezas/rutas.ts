@@ -1,6 +1,6 @@
 // Componente `piezas`: rutas de escritura. Montadas en /api/piezas. La lectura de la ficha es de `consulta`.
 // Cada ruta declara su permiso en `middleware` y sus esquemas en `request` y `responses` (salen en el OpenAPI).
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
+import { createRoute, OpenAPIHono, type z } from "@hono/zod-openapi";
 import {
   Baja,
   EstadoCambio,
@@ -24,6 +24,23 @@ import { agregarIdentificador, cambiarIdentificador, corregirIdentificador } fro
 import { cambiarEstado, cambiarPieza, cambiarRevision, crearPieza, darDeBaja, restaurar } from "./servicio";
 
 const ok = { 200: { description: "Guardado", ...json(Ok) } };
+
+/**
+ * RF-57: lo que el rol no ve tampoco lo cambia. La ficha no se lo muestra, así que llegaría vacío y borraría el valor
+ * guardado: se descarta en silencio.
+ */
+function sinOcultos(cambios: z.infer<typeof PiezaCambios>, ocultos: ReadonlySet<string>) {
+  if (!ocultos.size) return cambios;
+  const oculto = (clave: string) => ocultos.has(clave);
+  return {
+    ...cambios,
+    coleccionId: oculto("coleccion") ? undefined : cambios.coleccionId,
+    regimenId: oculto("regimen_tenencia") ? undefined : cambios.regimenId,
+    condicionesUso: oculto("regimen_tenencia") ? undefined : cambios.condicionesUso,
+    ubicacionId: oculto("ubicacion") ? undefined : cambios.ubicacionId,
+    valores: cambios.valores && Object.fromEntries(Object.entries(cambios.valores).filter(([clave]) => !oculto(clave))),
+  };
+}
 
 export const rutasPiezas = new OpenAPIHono<Entorno>()
   .openapi(
@@ -57,7 +74,7 @@ export const rutasPiezas = new OpenAPIHono<Entorno>()
     }),
     async (c) => {
       const { id } = c.req.valid("param");
-      const cambios = c.req.valid("json");
+      const cambios = sinOcultos(c.req.valid("json"), c.var.principal.ocultos);
       await transaccion((tx) => cambiarPieza(tx, id, cambios, c.var.principal.usuarioId));
       return c.json({ ok: true as const }, 200);
     },
