@@ -41,7 +41,8 @@ export async function crearLote(tx: Tx, filas: string[][], clave: string, nombre
     const bloque = datos.slice(i, i + BLOQUE_SQL).map((celdas, j) => ({ n: i + j + 2, c: celdas }));
     await tx.query(
       `insert into fila_importacion (lote_id, numero, celdas)
-       select $1, x.n, array(select jsonb_array_elements_text(x.c)) from jsonb_to_recordset($2::jsonb) as x (n int, c jsonb)`,
+       select $1, x.n, array(select c from jsonb_array_elements_text(x.c) with ordinality as e (c, i) order by i)
+         from jsonb_to_recordset($2::jsonb) as x (n int, c jsonb)`,
       [id, JSON.stringify(bloque)],
     );
   }

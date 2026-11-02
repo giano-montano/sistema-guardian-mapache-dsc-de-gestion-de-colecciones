@@ -66,9 +66,14 @@ const COLUMNAS_FILA = `f.numero, f.datos ->> 'denominacion' as denominacion,
 
 type Fila = z.infer<typeof ListadoFilas>["items"][number];
 
+/**
+ * Las filas del lote. Sin lo que el rol no ve (RF-57): los códigos, si oculta los identificadores, y las observaciones
+ * de las columnas que van a un campo oculto (citan el valor de la celda).
+ */
 export async function listarFilas(
   loteId: string,
   f: z.infer<typeof FiltrosFilas>,
+  ocultos: ReadonlySet<string>,
 ): Promise<z.infer<typeof ListadoFilas>> {
   const condiciones = ["f.lote_id = $1"];
   const params: unknown[] = [loteId];
@@ -83,7 +88,34 @@ export async function listarFilas(
     ),
     pool.query<{ n: number }>(`select count(*)::int as n from fila_importacion f where ${donde}`, params),
   ]);
-  return { pagina: f.pagina, tamano: f.tamano, total: conteo.rows[0]!.n, items: rows };
+  if (!ocultos.size) return { pagina: f.pagina, tamano: f.tamano, total: conteo.rows[0]!.n, items: rows };
+  const ocultas = await columnasOcultas(loteId, ocultos);
+  const items = rows.map((r) => ({
+    ...r,
+    identificadores: ocultos.has("identificadores") ? [] : r.identificadores,
+    observaciones: r.observaciones.filter((o) => !ocultas.has(o.campo)),
+  }));
+  return { pagina: f.pagina, tamano: f.tamano, total: conteo.rows[0]!.n, items };
+}
+
+/** Los encabezados del lote que van a algo oculto para el rol y las etiquetas de los campos ocultos. */
+async function columnasOcultas(loteId: string, ocultos: ReadonlySet<string>) {
+  const { rows } = await pool.query<{
+    columnas: { encabezado: string; destino: { campo?: string; identificador?: number } | null }[] | null;
+    etiquetas: string[];
+  }>(
+    `select columnas, array(select etiqueta from campo_ficha where clave = any($2::text[])) as etiquetas
+       from lote_importacion where id = $1`,
+    [loteId, [...ocultos]],
+  );
+  const ocultas = new Set(rows[0]?.etiquetas ?? []);
+  for (const c of rows[0]?.columnas ?? [])
+    if (
+      (c.destino?.campo && ocultos.has(c.destino.campo)) ||
+      (c.destino?.identificador && ocultos.has("identificadores"))
+    )
+      ocultas.add(c.encabezado);
+  return ocultas;
 }
 
 /**

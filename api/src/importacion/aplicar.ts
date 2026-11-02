@@ -170,8 +170,10 @@ export async function aplicarBloques(loteId: string, autorId: string) {
   const inicio = Date.now();
   try {
     while (Date.now() - inicio < PRESUPUESTO_MS) {
-      const quedan = await transaccion((tx) => aplicarBloque(tx, loteId, dueno, lote, autorId));
-      if (!quedan) {
+      const bloque = await transaccion((tx) => aplicarBloque(tx, loteId, dueno, lote, autorId));
+      // Otra llamada tomó el lote (el lease de esta venció): sigue esa; esta solo informa el avance.
+      if (bloque === "sin lease") return avance(loteId, true);
+      if (bloque === "terminado") {
         await transaccion((tx) => terminar(tx, loteId, autorId));
         break;
       }
@@ -195,20 +197,20 @@ interface FilaPorAplicar {
   decision_pieza_id: number | null;
 }
 
-/** Un bloque de filas en una transacción. Devuelve false si ya no quedaban filas. */
+/** Un bloque de filas en una transacción. «terminado» si ya no quedaban filas. */
 async function aplicarBloque(
   tx: Tx,
   loteId: string,
   dueno: string,
   lote: { nombre_archivo: string; procesado_en: Date },
   autorId: string,
-) {
+): Promise<"aplicado" | "terminado" | "sin lease"> {
   // Renueva el lease; si otro lo tomó (porque este venció), se detiene sin escribir nada.
   const { rowCount } = await tx.query(
     `update lote_importacion set lease_hasta = now() + make_interval(secs => $3) where id = $1 and lease_dueno = $2`,
     [loteId, dueno, LEASE_S],
   );
-  if (!rowCount) throw new ErrorDeNegocio(409, "Otra llamada tomó el lote: se sigue desde allí");
+  if (!rowCount) return "sin lease";
   const { rows } = await tx.query<FilaPorAplicar>(
     `select numero, datos, origen, clase, pieza_id::int, decision, decision_pieza_id::int
        from fila_importacion
@@ -216,12 +218,17 @@ async function aplicarBloque(
       order by numero limit $2`,
     [loteId, BLOQUE],
   );
-  if (!rows.length) return false;
+  if (!rows.length) return "terminado";
+  // Los campos con tesauro, una vez por bloque: al actualizar, sus términos se suman a los que ya tiene la pieza.
+  const { rows: campos } = await tx.query<{ id: number; clave: string }>(
+    `select id::int, clave from campo_ficha where tipo = 'termino'`,
+  );
+  const camposTermino = new Map(campos.map((c) => [c.clave, c.id]));
   for (const fila of rows) {
     await tx.query("savepoint fila");
     let resultado: { resultado: string; piezaId: number | null; observacion?: Observacion };
     try {
-      resultado = await aplicarFila(tx, loteId, lote, fila, autorId);
+      resultado = await aplicarFila(tx, loteId, lote, fila, camposTermino, autorId);
       await tx.query("release savepoint fila");
     } catch (e) {
       await tx.query("rollback to savepoint fila");
@@ -246,7 +253,7 @@ async function aplicarBloque(
       ],
     );
   }
-  return true;
+  return "aplicado";
 }
 
 async function aplicarFila(
@@ -254,6 +261,7 @@ async function aplicarFila(
   loteId: string,
   lote: { nombre_archivo: string; procesado_en: Date },
   fila: FilaPorAplicar,
+  camposTermino: Map<string, number>,
   autorId: string,
 ): Promise<{ resultado: string; piezaId: number | null; observacion?: Observacion }> {
   const accion = fila.decision ?? (fila.clase === "nueva" ? "crear" : "actualizar");
@@ -304,13 +312,10 @@ async function aplicarFila(
 
   // Lo que trae la fila se agrega; lo vacío no borra nada. Los términos se suman a los que ya tiene la pieza.
   const actuales = await leerTerminosAsignados(tx, piezaId);
-  const { rows: campos } = await tx.query<{ id: number; clave: string }>(
-    `select id::int, clave from campo_ficha where tipo = 'termino'`,
-  );
   const valores = Object.fromEntries(
     Object.entries(d.valores).map(([clave, v]) => {
-      const campo = campos.find((c) => c.clave === clave);
-      return [clave, campo && Array.isArray(v) ? [...new Set([...(actuales.get(campo.id) ?? []), ...v])] : v];
+      const campoId = camposTermino.get(clave);
+      return [clave, campoId && Array.isArray(v) ? [...new Set([...(actuales.get(campoId) ?? []), ...v])] : v];
     }),
   );
   await cambiarPieza(

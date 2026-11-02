@@ -119,8 +119,10 @@ function Mapeo({ lote }: { lote: LoteLeido }) {
             value={plantillaId ?? ""}
             disabled={!editable}
             onChange={(e) => {
-              setPlantillaId(e.target.value ? Number(e.target.value) : null);
-              setColumnas(null);
+              // Elegir una plantilla reemplaza el mapeo en pantalla, también el del último procesamiento.
+              const id = e.target.value ? Number(e.target.value) : null;
+              setPlantillaId(id);
+              setColumnas(desde(plantillas.data?.find((p) => p.id === id)?.columnas ?? []));
             }}
           >
             <NativeSelectOption value="">Sin plantilla</NativeSelectOption>

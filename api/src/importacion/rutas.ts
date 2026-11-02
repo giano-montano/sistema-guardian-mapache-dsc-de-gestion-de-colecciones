@@ -162,7 +162,7 @@ export const rutasImportacion = new OpenAPIHono<Entorno>()
       request: { params: IdLote, query: FiltrosFilas },
       responses: { 200: { description: "Filas", ...json(ListadoFilas) }, ...respuestasDeError(400, 401, 403) },
     }),
-    async (c) => c.json(await listarFilas(c.req.valid("param").id, c.req.valid("query")), 200),
+    async (c) => c.json(await listarFilas(c.req.valid("param").id, c.req.valid("query"), c.var.principal.ocultos), 200),
   )
   .openapi(
     createRoute({
