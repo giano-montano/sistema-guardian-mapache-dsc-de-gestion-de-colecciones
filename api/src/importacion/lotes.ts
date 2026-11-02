@@ -71,33 +71,38 @@ function porNombreUnico(filas: { id: number; nombre: string; ruta: string }[]) {
   return mapa;
 }
 
+/** Una consulta tras otra: dentro de una transacción todas van por la misma conexión. */
 export async function leerCatalogo(bd: Pick<Tx, "query"> = pool): Promise<Catalogo> {
   const campos = await leerCampos(bd);
   const tesauroIds = [...campos.values()].flatMap((c) => (c.tesauroId ? [c.tesauroId] : []));
-  const [tipos, valores, terminos, colecciones, ubicaciones, regimenes] = await Promise.all([
-    bd.query<{ id: number; nombre: string; formato: string | null; formatoEtiqueta: string | null; activo: boolean }>(
-      `select id::int, nombre, formato, formato_etiqueta as "formatoEtiqueta", activo from tipo_identificador`,
-    ),
-    bd.query<{ diccionario: number; id: number; etiqueta: string }>(
-      `select diccionario_id::int as diccionario, id::int, etiqueta from valor_diccionario where activo`,
-    ),
-    // El preferido y sus sinónimos llevan al término preferido (RF-19). Los inactivos no se asignan (RF-20).
-    bd.query<{ tesauro: number; id: number; etiqueta: string }>(
-      `select t.tesauro_id::int as tesauro, t.id::int, t.etiqueta from termino t
+  const tipos = await bd.query<{
+    id: number;
+    nombre: string;
+    formato: string | null;
+    formatoEtiqueta: string | null;
+    activo: boolean;
+  }>(`select id::int, nombre, formato, formato_etiqueta as "formatoEtiqueta", activo from tipo_identificador`);
+  const valores = await bd.query<{ diccionario: number; id: number; etiqueta: string }>(
+    `select diccionario_id::int as diccionario, id::int, etiqueta from valor_diccionario where activo`,
+  );
+  // El preferido y sus sinónimos llevan al término preferido (RF-19). Los inactivos no se asignan (RF-20).
+  const terminos = await bd.query<{ tesauro: number; id: number; etiqueta: string }>(
+    `select t.tesauro_id::int as tesauro, t.id::int, t.etiqueta from termino t
         where t.activo and t.tesauro_id = any($1::bigint[])
        union all
        select s.tesauro_id::int, s.termino_id::int, s.etiqueta from sinonimo s join termino t on t.id = s.termino_id
         where t.activo and s.tesauro_id = any($1::bigint[])`,
-      [tesauroIds],
-    ),
-    bd.query<{ id: number; nombre: string; ruta: string }>(
-      `select id::int, nombre, public.matp_ruta_coleccion(id) as ruta from coleccion where activo`,
-    ),
-    bd.query<{ id: number; nombre: string; ruta: string }>(
-      `select id::int, nombre, public.matp_ruta_ubicacion(id) as ruta from ubicacion where activo`,
-    ),
-    bd.query<{ id: number; nombre: string }>(`select id::int, nombre from regimen_tenencia where activo`),
-  ]);
+    [tesauroIds],
+  );
+  const colecciones = await bd.query<{ id: number; nombre: string; ruta: string }>(
+    `select id::int, nombre, public.matp_ruta_coleccion(id) as ruta from coleccion where activo`,
+  );
+  const ubicaciones = await bd.query<{ id: number; nombre: string; ruta: string }>(
+    `select id::int, nombre, public.matp_ruta_ubicacion(id) as ruta from ubicacion where activo`,
+  );
+  const regimenes = await bd.query<{ id: number; nombre: string }>(
+    `select id::int, nombre from regimen_tenencia where activo`,
+  );
   const agrupar = (filas: { grupo: number; id: number; etiqueta: string }[]) => {
     const mapa = new Map<number, Map<string, number>>();
     for (const f of filas) {
@@ -167,6 +172,9 @@ export async function procesarLote(tx: Tx, loteId: string, p: z.infer<typeof Pro
       [loteId, JSON.stringify(bloque)],
     );
   }
+  // Sin estadísticas al día (miles de filas recién cargadas), el planificador cree que las tablas están vacías y la
+  // clasificación elige nested loops: medido en el lab, 0,6 s con estadísticas contra más de 30 s sin ellas.
+  await tx.query("analyze fila_importacion, identificador");
   await clasificar(tx, loteId);
   const conteos = await contar(tx, loteId);
   await tx.query(

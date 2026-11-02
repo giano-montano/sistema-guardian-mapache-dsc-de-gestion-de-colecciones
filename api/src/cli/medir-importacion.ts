@@ -63,6 +63,7 @@ async function medir<T>(paso: string, fn: () => Promise<T>) {
   const inicio = performance.now();
   const r = await fn();
   medidas.push([paso, performance.now() - inicio]);
+  console.log(`  ${paso}: ${((performance.now() - inicio) / 1000).toFixed(1)} s`);
   return r;
 }
 

@@ -2,9 +2,10 @@
 // pieza (RF-35), decidir los posibles duplicados (RF-33), aprobar o cancelar (RF-36), seguir el avance y descargar el
 // reporte de errores (RF-38). Si se abre un lote que quedó a medio aplicar, sigue aplicándolo (guía §4).
 import { useEffect, useRef, useState } from "react";
-import { CLASES_FILA, ETIQUETAS_CLASE } from "@matp/esquemas";
+import { CLASES_FILA, ETIQUETAS_CLASE, type FilaLote, type Lote as LoteEsquema } from "@matp/esquemas";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
+import type { z } from "zod";
 import { type Columna, EditorMapeo } from "@/componentes/EditorMapeo";
 import { ErrorDe, fecha, useAlGuardar } from "@/componentes/comunes";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -55,8 +56,7 @@ export function Lote() {
   );
 }
 
-type LoteLeido = Awaited<ReturnType<typeof leerLote>>;
-const leerLote = (id: string) => leer(api.importacion.lotes[":id"].$get({ param: { id } }));
+type LoteLeido = z.infer<typeof LoteEsquema>;
 
 // ---------------------------------------------------------------- mapeo (RF-29)
 
@@ -377,8 +377,7 @@ function Revision({ lote }: { lote: LoteLeido }) {
   );
 }
 
-type FilaLeida = Awaited<ReturnType<typeof leerFilas>>["items"][number];
-const leerFilas = (id: string) => leer(api.importacion.lotes[":id"].filas.$get({ param: { id }, query: {} }));
+type FilaLeida = z.infer<typeof FilaLote>;
 
 /** La decisión sobre un posible duplicado o un conflicto (RF-33): crear, actualizar una candidata o descartar. */
 function Decision({ lote, fila, onDecidida }: { lote: LoteLeido; fila: FilaLeida; onDecidida: () => Promise<void> }) {
