@@ -74,7 +74,13 @@ function rechazarSiHayErrores(detalles: Detalle[]) {
 const sinVacios = (valores: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(valores).filter(([, v]) => v !== null));
 
-export async function crearPieza(tx: Tx, datos: z.infer<typeof PiezaNueva>, autorId: string): Promise<number> {
+/** `ocultos`: lo que el rol de quien registra no ve (RF-57). No se le exige: la pieza queda incompleta (RF-27). */
+export async function crearPieza(
+  tx: Tx,
+  datos: z.infer<typeof PiezaNueva>,
+  autorId: string,
+  ocultos: ReadonlySet<string> = new Set(),
+): Promise<number> {
   const campos = await leerCampos(tx);
   const detalles: Detalle[] = [];
   const { valores, terminos } = await validarValores(tx, campos, datos.valores, SIN_VALORES, detalles);
@@ -98,7 +104,7 @@ export async function crearPieza(tx: Tx, datos: z.infer<typeof PiezaNueva>, auto
     ubicacion: [datos.ubicacionId !== null, "ubicacionId"],
   };
   for (const c of campos.values()) {
-    if (c.clave === "denominacion") continue;
+    if (c.clave === "denominacion" || ocultos.has(c.clave)) continue;
     if (c.tipo === "sistema") {
       const [tiene, campo] = tieneSistema[c.clave] ?? [true, c.clave];
       if (!tiene) exigir(campos, c.clave, campo, detalles);

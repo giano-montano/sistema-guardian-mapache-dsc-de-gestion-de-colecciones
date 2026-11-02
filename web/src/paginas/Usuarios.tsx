@@ -95,7 +95,7 @@ export function Usuarios() {
                     )}
                   </TableCell>
                   <TableCell className="space-x-1 text-right whitespace-nowrap">
-                    {puede("seguridad:editar") && <EditarUsuario usuario={u} />}
+                    {puede("seguridad:editar") && <EditarUsuario usuario={u} propio={u.id === sesion?.usuario.id} />}
                     {puede("seguridad:editar") && u.id !== sesion?.usuario.id && (
                       <Button
                         variant="outline"
@@ -118,7 +118,14 @@ export function Usuarios() {
 }
 
 /** Cambiar el nombre y poner una contraseña nueva (RF-51). La nueva cierra las sesiones abiertas del usuario. */
-function EditarUsuario({ usuario }: { usuario: { id: string; nombre: string; usuario: string } }) {
+/** `propio`: la fila del que edita. Su contraseña se cambia con «Mi contraseña»: restablecerla cerraría su sesión. */
+function EditarUsuario({
+  usuario,
+  propio,
+}: {
+  usuario: { id: string; nombre: string; usuario: string };
+  propio: boolean;
+}) {
   const cliente = useQueryClient();
   const [abierto, setAbierto] = useState(false);
   const [nombre, setNombre] = useState(usuario.nombre);
@@ -169,23 +176,25 @@ function EditarUsuario({ usuario }: { usuario: { id: string; nombre: string; usu
               </Button>
             </div>
           </Field>
-          <form onSubmit={(e) => void form.handleSubmit((d) => restablecer.mutate(d))(e)} noValidate>
-            <Field data-invalid={Boolean(form.formState.errors.contrasena)}>
-              <FieldLabel htmlFor={`contrasena-${usuario.id}`}>Contraseña nueva</FieldLabel>
-              <div className="flex gap-2">
-                <Input
-                  id={`contrasena-${usuario.id}`}
-                  type="password"
-                  autoComplete="new-password"
-                  {...form.register("contrasena")}
-                />
-                <Button type="submit" variant="secondary" disabled={restablecer.isPending}>
-                  Restablecer
-                </Button>
-              </div>
-              <FieldError errors={[form.formState.errors.contrasena]} />
-            </Field>
-          </form>
+          {!propio && (
+            <form onSubmit={(e) => void form.handleSubmit((d) => restablecer.mutate(d))(e)} noValidate>
+              <Field data-invalid={Boolean(form.formState.errors.contrasena)}>
+                <FieldLabel htmlFor={`contrasena-${usuario.id}`}>Contraseña nueva</FieldLabel>
+                <div className="flex gap-2">
+                  <Input
+                    id={`contrasena-${usuario.id}`}
+                    type="password"
+                    autoComplete="new-password"
+                    {...form.register("contrasena")}
+                  />
+                  <Button type="submit" variant="secondary" disabled={restablecer.isPending}>
+                    Restablecer
+                  </Button>
+                </div>
+                <FieldError errors={[form.formState.errors.contrasena]} />
+              </Field>
+            </form>
+          )}
         </FieldGroup>
         <DialogFooter>
           <Button variant="ghost" onClick={() => setAbierto(false)}>

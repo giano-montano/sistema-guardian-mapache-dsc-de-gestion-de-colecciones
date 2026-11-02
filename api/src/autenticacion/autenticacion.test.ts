@@ -97,3 +97,13 @@ describe("autenticacion: cambiar la propia contraseña (RF-50)", () => {
     expect(await iniciarSesion(s.usuario, s.contrasena)).not.toBeNull();
   });
 });
+
+describe("autenticacion: límite de intentos al cambiar la contraseña", () => {
+  it("tras cinco intentos con la actual equivocada, rechaza incluso la correcta", async () => {
+    const s = await sesionDe("consulta");
+    const intento = (actual: string) =>
+      s.pedir("POST", "/api/sesion/contrasena", { actual, nueva: `nueva-${azar()}-xyz` });
+    for (let i = 0; i < 5; i++) expect((await intento("equivocada-123")).status).toBe(400);
+    expect((await intento(s.contrasena)).status).toBe(403);
+  });
+});

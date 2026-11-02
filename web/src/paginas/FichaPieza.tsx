@@ -91,9 +91,9 @@ export function FichaPieza() {
             </p>
           </CardContent>
         </Card>
-        <Identificadores ficha={p} editable={editable} />
-        <CambiarEstado ficha={p} editable={editable} />
-        <HistorialUbicacion ficha={p} />
+        {ve("identificadores") && <Identificadores ficha={p} editable={editable} />}
+        {ve("estado") && <CambiarEstado ficha={p} editable={editable} />}
+        {ve("ubicacion") && <HistorialUbicacion ficha={p} />}
         {p.revision && <Curacion ficha={p} />}
         {puede("piezas:aprobar") && (p.bajaEn ? <Restaurar id={id} /> : <DarDeBaja id={id} />)}
         {puede("piezas:aprobar") && <Historial piezaId={p.id} />}

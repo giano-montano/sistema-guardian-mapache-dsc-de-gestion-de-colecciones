@@ -39,7 +39,7 @@ export const rutasSesion = new OpenAPIHono<Entorno>()
       tags: ["autenticacion"],
       summary: "Cambia la propia contraseña y cierra las demás sesiones (RF-50)",
       request: { body: { required: true, ...json(CambioContrasena) } },
-      responses: { 200: { description: "Cambiada", ...json(Ok) }, ...respuestasDeError(400, 401) },
+      responses: { 200: { description: "Cambiada", ...json(Ok) }, ...respuestasDeError(400, 401, 403) },
     }),
     async (c) => {
       const datos = c.req.valid("json");

@@ -179,3 +179,49 @@ describe("acceso: lo oculto tampoco se cambia (RF-57)", () => {
     expect(ficha).toMatchObject({ denominacion: "Después", valores: { autor }, coleccion: { id: coleccionId } });
   });
 });
+
+describe("acceso: las fotos ocultas tampoco se cambian (RF-57)", () => {
+  it("quien no ve las fotos no las puede retirar ni ordenar", async () => {
+    const rolId = await crearRol(["consulta:ver", "piezas:ver", "piezas:editar"]);
+    await admin.pedir("PUT", `/api/acceso/roles/${rolId}/visibilidad`, { ocultos: ["fotos"] });
+    const { id } = (await (
+      await catalogador.pedir("POST", "/api/piezas", { denominacion: "Con foto", identificadores: [] })
+    ).json()) as { id: number };
+    const { rows } = await pool.query<{ id: number }>(
+      `insert into adjunto (pieza_id, clase, clave, nombre_archivo, tipo_contenido, bytes, subido_por)
+       values ($1, 'foto', $2, 'x.jpg', 'image/jpeg', 10, $3) returning id::int`,
+      [id, `p/${id}/fotos/${azar()}.jpg`, catalogador.id],
+    );
+    const fotoId = rows[0]!.id;
+    const pedirComo = await usuarioConRol(rolId);
+    expect(
+      (await pedirComo("POST", `/api/adjuntos/piezas/${id}/${fotoId}/retiro`, { motivo: "No sirve" })).status,
+    ).toBe(404);
+    expect((await pedirComo("PUT", `/api/adjuntos/piezas/${id}/orden`, { ids: [fotoId] })).status).toBe(404);
+  });
+
+  it("al registrar, no se exige un campo obligatorio que el rol no ve: la pieza queda incompleta", async () => {
+    const campo = await admin.pedir("POST", "/api/configuracion/campos", {
+      grupo: "Catalogación",
+      etiqueta: `Oculto obligatorio ${azar()}`,
+      tipo: "texto",
+      obligatorio: true,
+    });
+    const { id: campoId, clave } = (await campo.json()) as { id: number; clave: string };
+    try {
+      const rolId = await crearRol(["consulta:ver", "piezas:ver", "piezas:crear"]);
+      await admin.pedir("PUT", `/api/acceso/roles/${rolId}/visibilidad`, { ocultos: [clave] });
+      const pedirComo = await usuarioConRol(rolId);
+      const res = await pedirComo("POST", "/api/piezas", { denominacion: "Sin el oculto", identificadores: [] });
+      expect(res.status, await res.clone().text()).toBe(201);
+      const { id } = (await res.json()) as { id: number };
+      const { rowCount } = await pool.query(`select 1 from pieza_faltante where pieza_id = $1 and clave = $2`, [
+        id,
+        clave,
+      ]);
+      expect(rowCount).toBe(1);
+    } finally {
+      await admin.pedir("PATCH", `/api/configuracion/campos/${campoId}`, { obligatorio: false });
+    }
+  });
+});
