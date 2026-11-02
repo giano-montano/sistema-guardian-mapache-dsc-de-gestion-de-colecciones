@@ -7,3 +7,4 @@ export * from "./piezas";
 export * from "./vocabularios";
 export * from "./adjuntos";
 export * from "./auditoria";
+export * from "./importacion";

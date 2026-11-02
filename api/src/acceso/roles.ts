@@ -1,7 +1,7 @@
 // Componente `acceso`: roles con sus permisos por acción (RF-52) y la visibilidad de campos por rol (RF-57).
 // Los roles precargados son un borrador (P-04): se editan como cualquier otro. No se borran: un rol sin usuarios
 // simplemente no se asigna. Nada se precarga en la visibilidad (P-05): por omisión, cada rol ve todo.
-import { OCULTABLES_ADJUNTOS, type RolDatos, type RolDetalle } from "@matp/esquemas";
+import { OCULTABLES_EXTRA, type RolDatos, type RolDetalle } from "@matp/esquemas";
 import type { z } from "zod";
 import { esViolacionDeUnicidad, pool, type Tx } from "../compartido/db";
 import { registrarAuditoria } from "../auditoria/registrar";
@@ -106,7 +106,7 @@ export async function fijarVisibilidad(tx: Tx, id: number, ocultos: string[], au
   const { rows: campos } = await tx.query<{ clave: string }>(`select clave from campo_ficha where clave = any($1)`, [
     pedidos,
   ]);
-  const validas = new Set<string>([...campos.map((c) => c.clave), ...OCULTABLES_ADJUNTOS]);
+  const validas = new Set<string>([...campos.map((c) => c.clave), ...OCULTABLES_EXTRA]);
   const detalles = pedidos.flatMap((clave) =>
     clave === "denominacion"
       ? [{ campo: "ocultos", mensaje: "La denominación no se puede ocultar" }]

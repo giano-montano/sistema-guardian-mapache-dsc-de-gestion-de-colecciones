@@ -48,7 +48,7 @@ export const rutasConsulta = new OpenAPIHono<Entorno>()
       const { rows } = await pool.query<Fila<typeof FichaPieza>>(
         `select p.id, p.denominacion, p.valores - $2::text[] as valores, p.condiciones_uso as "condicionesUso",
                 uc.name as "creadoPor", p.creado_en as "creadoEn", um.name as "modificadoPor", p.modificado_en as "modificadoEn",
-                p.baja_en as "bajaEn", p.baja_motivo as "bajaMotivo", p.revision, uv.name as "validadoPor",
+                p.baja_en as "bajaEn", p.baja_motivo as "bajaMotivo", p.revision, uv.name as "validadoPor", p.datos_origen as origen,
                 p.validado_en as "validadoEn",
                 case when p.coleccion_id is not null
                      then json_build_object('id', p.coleccion_id, 'nombre', public.matp_ruta_coleccion(p.coleccion_id)) end as coleccion,

@@ -15,5 +15,6 @@ export function ocultarEnFicha(ficha: Ficha, ocultos: ReadonlySet<string>): Fich
   if (ocultos.has("regimen_tenencia")) Object.assign(f, { regimen: null, condicionesUso: null });
   if (ocultos.has("estado")) Object.assign(f, { estado: null, historialEstado: [] });
   if (ocultos.has("ubicacion")) Object.assign(f, { ubicacion: null, historialUbicacion: [] });
+  if (ocultos.has("datos_origen")) f.origen = [];
   return f;
 }
