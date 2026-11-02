@@ -4,20 +4,14 @@
 // Solo corre contra un Postgres local: borra el esquema de esa BD.
 import "../compartido/cargar-env";
 import pg from "pg";
-import { aplicarMigraciones } from "../compartido/migraciones";
+import { bdDeMedicion } from "./bd-medicion";
 
 const LIMITE_MS = 3000;
 const REPETICIONES = 5;
 const piezas = Number(process.argv.find((a) => a.startsWith("--piezas="))?.split("=")[1] ?? 20_000);
 if (!Number.isInteger(piezas) || piezas < 100) throw new Error("--piezas tiene que ser un entero de 100 o más");
 
-const base = new URL(process.env.DATABASE_URL ?? "postgresql://matp:matp@localhost:5433/matp");
-if (!["localhost", "127.0.0.1"].includes(base.hostname))
-  throw new Error(`medir-consulta solo corre contra una BD local, no ${base.hostname}`);
-const url = new URL(base);
-url.pathname = "/matp_rendimiento";
-
-await prepararBd();
+const url = new URL(await bdDeMedicion("matp_rendimiento", "medir-consulta"));
 await sembrar();
 
 // La configuración se lee al importar: la BD de medición se fija antes de cargar el servicio.
@@ -77,22 +71,6 @@ try {
   process.exitCode = pasan ? 0 : 1;
 } finally {
   await pool.end();
-}
-
-/** Crea la BD si no existe, la vacía y aplica todas las migraciones. */
-async function prepararBd() {
-  const admin = new URL(base);
-  admin.pathname = "/postgres";
-  const cliente = new pg.Client({ connectionString: admin.toString() });
-  await cliente.connect();
-  const { rowCount } = await cliente.query(`select 1 from pg_database where datname = 'matp_rendimiento'`);
-  if (!rowCount) await cliente.query(`create database matp_rendimiento`);
-  await cliente.end();
-  const bd = new pg.Client({ connectionString: url.toString() });
-  await bd.connect();
-  await bd.query(`drop schema public cascade; create schema public`);
-  await bd.end();
-  await aplicarMigraciones(url.toString(), () => {});
 }
 
 /** Vocabularios, colecciones, ubicaciones y piezas INVENTADOS, en SQL para que la carga tarde segundos. */
