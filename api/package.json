@@ -12,7 +12,8 @@
     "test": "vitest run",
     "migrar": "tsx src/cli/migrar.ts",
     "crear-admin": "tsx src/cli/crear-admin.ts",
-    "sembrar": "tsx src/cli/sembrar.ts"
+    "sembrar": "tsx src/cli/sembrar.ts",
+    "medir-consulta": "tsx src/cli/medir-consulta.ts"
   },
   "dependencies": {
     "@hono/aws-lambda": "^1.0.1",
