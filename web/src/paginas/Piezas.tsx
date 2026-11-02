@@ -262,10 +262,12 @@ function MasFiltros({
   const enUso = campos.length > 0 || Boolean(filtros.coleccionId || filtros.ubicacionId || filtros.regimenId);
   const filtrables = catalogo.data?.filter((c) => c.activo && FILTRABLES.has(c.tipo)) ?? [];
 
+  // Los desplegables se remontan cuando llegan sus opciones: si no, el valor de la URL se pierde al recargar, porque
+  // `defaultValue` solo se aplica en el primer render, cuando todavía no hay opciones.
   const selector = (nombre: string, etiqueta: string, opciones: { id: number; nombre: string }[]) => (
     <label className="space-y-1 text-sm">
       <span className="text-muted-foreground">{etiqueta}</span>
-      <NativeSelect name={nombre} defaultValue={filtros[nombre] ?? ""} className="w-full">
+      <NativeSelect key={opciones.length} name={nombre} defaultValue={filtros[nombre] ?? ""} className="w-full">
         <NativeSelectOption value="">Cualquiera</NativeSelectOption>
         {opciones.map((o) => (
           <NativeSelectOption key={o.id} value={o.id}>
@@ -303,7 +305,13 @@ function MasFiltros({
               ]
             : (diccionarios.data?.find((d) => d.id === c.diccionarioId)?.valores ?? []);
         return (
-          <NativeSelect name={nombre} aria-label={c.etiqueta} defaultValue={valor} className="w-full">
+          <NativeSelect
+            key={opciones.length}
+            name={nombre}
+            aria-label={c.etiqueta}
+            defaultValue={valor}
+            className="w-full"
+          >
             <NativeSelectOption value="">Cualquiera</NativeSelectOption>
             {opciones.map((o) => (
               <NativeSelectOption key={o.id} value={o.id}>
