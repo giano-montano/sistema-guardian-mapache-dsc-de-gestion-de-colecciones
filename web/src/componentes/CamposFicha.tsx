@@ -10,6 +10,7 @@ import { Field, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
+import { useSesion } from "@/lib/sesion";
 import type { z } from "zod";
 
 export type ValorCampo = z.infer<typeof EsquemaValor>;
@@ -144,13 +145,16 @@ function SelectorTerminos({
 /** `registro`: al crear la pieza, sin régimen elegido recibe el de su colección (RF-09); al editar, no. */
 export function CamposFicha({
   form,
-  campos,
+  campos: todos,
   registro = false,
 }: {
   form: UseFormReturn<DatosFicha>;
   campos: Campo[];
   registro?: boolean;
 }) {
+  // Lo que el rol no ve (RF-57) no se muestra: llegaría vacío. La API tampoco deja cambiarlo.
+  const { ve } = useSesion();
+  const campos = todos.filter((c) => ve(c.clave));
   const colecciones = useColecciones();
   const regimenes = useRegimenes();
   const ubicaciones = useUbicaciones();
@@ -173,70 +177,78 @@ export function CamposFicha({
       </Field>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field data-invalid={Boolean(errores.coleccionId)}>
-          <FieldLabel htmlFor="coleccionId">{etiquetaBase("coleccion", "Colección")}</FieldLabel>
-          <Controller
-            control={form.control}
-            name="coleccionId"
-            render={({ field }) => (
-              <SelectorId
-                id="coleccionId"
-                valor={field.value}
-                onCambio={field.onChange}
-                sinValor="Sin colección"
-                opciones={colecciones.data?.map((c) => ({ id: c.id, nombre: c.ruta, activo: c.activo })) ?? []}
-              />
-            )}
-          />
-          <FieldError errors={[errores.coleccionId]} />
-        </Field>
-        <Field data-invalid={Boolean(errores.regimenId)}>
-          <FieldLabel htmlFor="regimenId">{etiquetaBase("regimen_tenencia", "Régimen de tenencia")}</FieldLabel>
-          <Controller
-            control={form.control}
-            name="regimenId"
-            render={({ field }) => (
-              <SelectorId
-                id="regimenId"
-                valor={field.value}
-                onCambio={field.onChange}
-                sinValor={registro ? "El de la colección, o ninguno" : "Ninguno"}
-                opciones={regimenes.data ?? []}
-              />
-            )}
-          />
-          <FieldError errors={[errores.regimenId]} />
-        </Field>
-      </div>
-      <Field data-invalid={Boolean(errores.condicionesUso)}>
-        <FieldLabel htmlFor="condicionesUso">Condiciones de uso del régimen</FieldLabel>
-        <Textarea
-          id="condicionesUso"
-          rows={2}
-          placeholder="Restricciones de fotografía, de publicación…"
-          {...form.register("condicionesUso")}
-        />
-        <FieldError errors={[errores.condicionesUso]} />
-      </Field>
-      <Field data-invalid={Boolean(errores.ubicacionId)}>
-        <FieldLabel htmlFor="ubicacionId">{etiquetaBase("ubicacion", "Ubicación")}</FieldLabel>
-        <Controller
-          control={form.control}
-          name="ubicacionId"
-          render={({ field }) => (
-            <SelectorId
-              id="ubicacionId"
-              valor={field.value}
-              onCambio={field.onChange}
-              sinValor="Sin ubicación"
-              // Una ubicación registrada se cambia, pero no se quita: el historial no admite «ninguna» (RF-25, RF-26).
-              vaciable={false}
-              opciones={ubicaciones.data?.map((u) => ({ id: u.id, nombre: u.ruta, activo: u.activo })) ?? []}
+        {ve("coleccion") && (
+          <Field data-invalid={Boolean(errores.coleccionId)}>
+            <FieldLabel htmlFor="coleccionId">{etiquetaBase("coleccion", "Colección")}</FieldLabel>
+            <Controller
+              control={form.control}
+              name="coleccionId"
+              render={({ field }) => (
+                <SelectorId
+                  id="coleccionId"
+                  valor={field.value}
+                  onCambio={field.onChange}
+                  sinValor="Sin colección"
+                  opciones={colecciones.data?.map((c) => ({ id: c.id, nombre: c.ruta, activo: c.activo })) ?? []}
+                />
+              )}
             />
-          )}
-        />
-        <FieldError errors={[errores.ubicacionId]} />
-      </Field>
+            <FieldError errors={[errores.coleccionId]} />
+          </Field>
+        )}
+        {ve("regimen_tenencia") && (
+          <Field data-invalid={Boolean(errores.regimenId)}>
+            <FieldLabel htmlFor="regimenId">{etiquetaBase("regimen_tenencia", "Régimen de tenencia")}</FieldLabel>
+            <Controller
+              control={form.control}
+              name="regimenId"
+              render={({ field }) => (
+                <SelectorId
+                  id="regimenId"
+                  valor={field.value}
+                  onCambio={field.onChange}
+                  sinValor={registro ? "El de la colección, o ninguno" : "Ninguno"}
+                  opciones={regimenes.data ?? []}
+                />
+              )}
+            />
+            <FieldError errors={[errores.regimenId]} />
+          </Field>
+        )}
+      </div>
+      {ve("regimen_tenencia") && (
+        <Field data-invalid={Boolean(errores.condicionesUso)}>
+          <FieldLabel htmlFor="condicionesUso">Condiciones de uso del régimen</FieldLabel>
+          <Textarea
+            id="condicionesUso"
+            rows={2}
+            placeholder="Restricciones de fotografía, de publicación…"
+            {...form.register("condicionesUso")}
+          />
+          <FieldError errors={[errores.condicionesUso]} />
+        </Field>
+      )}
+      {ve("ubicacion") && (
+        <Field data-invalid={Boolean(errores.ubicacionId)}>
+          <FieldLabel htmlFor="ubicacionId">{etiquetaBase("ubicacion", "Ubicación")}</FieldLabel>
+          <Controller
+            control={form.control}
+            name="ubicacionId"
+            render={({ field }) => (
+              <SelectorId
+                id="ubicacionId"
+                valor={field.value}
+                onCambio={field.onChange}
+                sinValor="Sin ubicación"
+                // Una ubicación registrada se cambia, pero no se quita: el historial no admite «ninguna» (RF-25, RF-26).
+                vaciable={false}
+                opciones={ubicaciones.data?.map((u) => ({ id: u.id, nombre: u.ruta, activo: u.activo })) ?? []}
+              />
+            )}
+          />
+          <FieldError errors={[errores.ubicacionId]} />
+        </Field>
+      )}
 
       {porGrupo(camposEditables(campos, valoresActuales)).map(([grupo, delGrupo]) => (
         <FieldSet key={grupo}>

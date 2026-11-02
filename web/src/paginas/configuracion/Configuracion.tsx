@@ -1,5 +1,5 @@
 // Configuración del sistema (RF-24, RF-54 a RF-56, RF-58, RF-59): una pantalla por tema, con su navegación.
-// La visibilidad de campos por rol (RF-57) es de `acceso` y llega con ese componente.
+// La visibilidad de campos por rol (RF-57) es de `acceso`: se configura en Seguridad › Roles.
 import { Secciones } from "@/componentes/Secciones";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useSesion } from "@/lib/sesion";

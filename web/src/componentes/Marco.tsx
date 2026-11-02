@@ -1,6 +1,7 @@
 // Marco de las pantallas con sesión: cabecera, navegación según permisos y la pantalla actual.
 import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
+import { CambiarContrasena } from "@/componentes/CambiarContrasena";
 import { Button } from "@/components/ui/button";
 import { api, leer } from "@/lib/api";
 import { useCerrarSesion, useSesion } from "@/lib/sesion";
@@ -48,8 +49,8 @@ export function Marco() {
               </NavLink>
             )}
             {puede("seguridad:ver") && (
-              <NavLink to="/usuarios" className={enlace}>
-                Usuarios
+              <NavLink to="/seguridad" className={enlace}>
+                Seguridad
               </NavLink>
             )}
             {(puede("configuracion:ver") || puede("piezas:editar")) && (
@@ -68,6 +69,7 @@ export function Marco() {
               {sesion.usuario.nombre}
               {sesion.rol && ` · ${sesion.rol}`}
             </span>
+            <CambiarContrasena />
             <Button variant="outline" size="sm" onClick={() => void cerrarSesion()}>
               Cerrar sesión
             </Button>

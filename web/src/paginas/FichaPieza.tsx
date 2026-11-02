@@ -26,12 +26,13 @@ import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
 import { CambiarEstado, Curacion, DarDeBaja, Identificadores, Restaurar } from "./ficha/Acciones";
 import { Documentos, Fotos } from "./ficha/Adjuntos";
+import { Historial } from "./ficha/Historial";
 
 export type DatosDeFicha = z.infer<typeof Ficha>;
 
 export function FichaPieza() {
   const id = useParams().id!;
-  const { puede } = useSesion();
+  const { puede, ve } = useSesion();
   const campos = useCampos();
   const ficha = useQuery({
     queryKey: [CLAVES.pieza, id],
@@ -75,8 +76,8 @@ export function FichaPieza() {
             {editable ? <EditarFicha ficha={p} campos={campos.data} /> : <VerFicha ficha={p} campos={campos.data} />}
           </CardContent>
         </Card>
-        <Fotos piezaId={p.id} editable={editable} />
-        <Documentos piezaId={p.id} editable={editable} />
+        {ve("fotos") && <Fotos piezaId={p.id} editable={editable} />}
+        {ve("documentos") && <Documentos piezaId={p.id} editable={editable} />}
       </div>
 
       <div className="space-y-4">
@@ -95,6 +96,7 @@ export function FichaPieza() {
         <HistorialUbicacion ficha={p} />
         {p.revision && <Curacion ficha={p} />}
         {puede("piezas:aprobar") && (p.bajaEn ? <Restaurar id={id} /> : <DarDeBaja id={id} />)}
+        {puede("piezas:aprobar") && <Historial piezaId={p.id} />}
         <Button variant="ghost" asChild>
           <Link to="/piezas">← Volver a la búsqueda</Link>
         </Button>
@@ -186,20 +188,28 @@ function VerFicha({ ficha, campos }: { ficha: DatosDeFicha; campos: Campo[] }) {
       return diccionarios.data?.flatMap((d) => d.valores).find((x) => x.id === v)?.etiqueta ?? "…";
     return String(v);
   };
-  const generales: [string, string | null][] = [
-    ["Colección", ficha.coleccion?.nombre ?? null],
-    ["Régimen de tenencia", ficha.regimen?.nombre ?? null],
-    ["Condiciones de uso", ficha.condicionesUso],
-  ];
+  const { ve } = useSesion();
+  const generales = (
+    [
+      ["coleccion", "Colección", ficha.coleccion?.nombre ?? null],
+      ["regimen_tenencia", "Régimen de tenencia", ficha.regimen?.nombre ?? null],
+      ["regimen_tenencia", "Condiciones de uso", ficha.condicionesUso],
+    ] as const
+  ).filter(([clave]) => ve(clave));
 
   return (
     <div className="space-y-4">
       <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[12rem_1fr]">
-        {generales.map(([etiqueta, valor]) => (
+        {generales.map(([, etiqueta, valor]) => (
           <Fila key={etiqueta} etiqueta={etiqueta} valor={valor} />
         ))}
       </dl>
-      {porGrupo(camposEditables(campos, valores)).map(([grupo, delGrupo]) => (
+      {porGrupo(
+        camposEditables(
+          campos.filter((c) => ve(c.clave)),
+          valores,
+        ),
+      ).map(([grupo, delGrupo]) => (
         <section key={grupo}>
           <h3 className="mb-2 text-sm font-semibold">{grupo}</h3>
           <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[12rem_1fr]">
