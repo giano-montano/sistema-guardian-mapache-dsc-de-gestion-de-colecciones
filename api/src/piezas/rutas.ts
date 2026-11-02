@@ -58,7 +58,9 @@ export const rutasPiezas = new OpenAPIHono<Entorno>()
     }),
     async (c) => {
       const datos = c.req.valid("json");
-      const id = await transaccion((tx) => crearPieza(tx, datos, c.var.principal.usuarioId, c.var.principal.ocultos));
+      const id = await transaccion((tx) =>
+        crearPieza(tx, datos, c.var.principal.usuarioId, { ocultos: c.var.principal.ocultos }),
+      );
       return c.json({ id }, 201);
     },
   )

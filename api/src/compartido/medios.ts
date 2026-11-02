@@ -46,6 +46,16 @@ export function firmador() {
       // content-length lo pone el navegador; si se lo pasáramos, el fetch lo rechazaría.
       return { clave, url, cabeceras: { "content-type": tipoContenido } };
     },
+    /** Guarda un objeto que arma la API (el reporte de errores de una importación). Nunca sobrescribe uno ajeno. */
+    async guardar(clave: string, tipoContenido: string, bytes: Uint8Array<ArrayBuffer>) {
+      const res = await cliente.fetch(urlDeObjeto(clave).toString(), {
+        method: "PUT",
+        headers: { "content-type": tipoContenido },
+        body: bytes,
+      });
+      if (!res.ok)
+        throw new ErrorDeNegocio(503, `El almacenamiento respondió HTTP ${res.status} al guardar el archivo`);
+    },
     /** Lee un objeto del bucket (una hoja que se va a importar), con un tope de tamaño. */
     async descarga(clave: string, maxBytes: number) {
       const res = await cliente.fetch(urlDeObjeto(clave).toString());

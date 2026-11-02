@@ -48,7 +48,7 @@ export async function leerTerminosAsignados(tx: Pick<Tx, "query">, piezaId: numb
   return new Map(rows.map((r) => [r.campo_id, r.ids]));
 }
 
-const LIMITE_TEXTO = { texto: 1000, medida: 200, texto_largo: 20_000 } as const;
+export const LIMITE_TEXTO = { texto: 1000, medida: 200, texto_largo: 20_000 } as const;
 const FECHA = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 function esFecha(valor: string) {

@@ -14,10 +14,14 @@ try {
   /** @type {Uint8Array} */
   const bytes = workerData.bytes;
   // El CSV se decodifica como UTF-8 aquí: SheetJS, sin sus tablas de páginas de código, lo leería como Latin-1.
+  // Las fechas se leen en UTC y salen como AAAA-MM-DD: el texto con el formato de la celda («2/27/98») es ambiguo.
   const libro = esExcel(bytes)
-    ? XLSX.read(bytes, { type: "array", dense: true })
+    ? XLSX.read(bytes, { type: "array", dense: true, cellDates: true, UTC: true })
     : XLSX.read(new TextDecoder("utf-8").decode(bytes), { type: "string", dense: true });
   const hoja = libro.Sheets[libro.SheetNames[0]];
+  for (const fila of hoja?.["!data"] ?? [])
+    for (const celda of fila ?? [])
+      if (celda?.t === "d" && celda.v instanceof Date) celda.w = celda.v.toISOString().slice(0, 10);
   const filas = hoja ? XLSX.utils.sheet_to_json(hoja, { header: 1, raw: false, defval: "", blankrows: false }) : [];
   parentPort.postMessage({ filas: filas.map((fila) => fila.map((celda) => String(celda))) });
 } catch (e) {
