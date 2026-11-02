@@ -57,6 +57,7 @@ La API no necesita configuración en local. Si quieres cambiar algo (otra BD, ot
 | `pnpm build` | Compila la SPA (`web/dist`) y el paquete de la Lambda (`api/dist/lambda`) |
 | `pnpm migrar` | Aplica las migraciones pendientes |
 | `pnpm sembrar` | Carga los datos sintéticos (solo si la BD no tiene usuarios) |
+| `pnpm --filter @matp/api medir-consulta` | Mide la búsqueda contra RNF-04 con 20 000 piezas sintéticas, en una BD aparte (`matp_rendimiento`) que rehace en cada corrida. Los resultados van en `rendimiento.md` |
 | `pnpm db:up` / `pnpm db:down` | Enciende o apaga el Postgres y el MinIO de Docker (los datos se conservan). MinIO hace de bucket de medios: la SPA sube y lee las fotos directo en él, con URL prefirmadas, como en AWS (A-03) |
 
 **Empezar con la BD vacía:** `pnpm db:down`, `docker volume rm matp_pgdata`, `pnpm db:up`, `pnpm migrar` y `pnpm sembrar`.
@@ -72,6 +73,7 @@ La API no necesita configuración en local. Si quieres cambiar algo (otra BD, ot
 | `No hay Postgres en localhost:5433` al correr las pruebas | Docker no está corriendo, o falta `pnpm db:up` |
 | «El almacenamiento de fotos y documentos no está configurado» o la foto no sube | El MinIO no está corriendo: `pnpm db:up` lo levanta junto con Postgres |
 | `port is already allocated` al hacer `pnpm db:up` | Otro Postgres usa el 5433. Apágalo o cambia el puerto en `docker-compose.yml` y en `api/.env` (`DATABASE_URL` y `DATABASE_URL_TEST`) |
+| `password authentication failed for user "matp"` aunque Docker está corriendo | Otro Postgres escucha en `[::1]:5433` y `localhost` llega a él. El de Docker escucha solo en `127.0.0.1`: usa `127.0.0.1` en lugar de `localhost` en `DATABASE_URL` y `DATABASE_URL_TEST` |
 | «Demasiados intentos» al iniciar sesión | El rate limit de BetterAuth: en local, todos los intentos cuentan como una sola IP. Espera 10 segundos |
 | La SPA muestra «Error interno» | Mira la terminal de `pnpm dev`: la API escribe el error ahí |
 | `ERR_PNPM_...` al instalar | Borra `node_modules` y vuelve a correr `pnpm install`. Si una dependencia nueva necesita un script de instalación, va en `onlyBuiltDependencies` de `pnpm-workspace.yaml` |
