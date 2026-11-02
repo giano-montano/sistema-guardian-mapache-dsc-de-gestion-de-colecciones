@@ -10,7 +10,7 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { FichaPieza, FiltrosPiezas, IdEnRuta, ListadoPiezas } from "@matp/esquemas";
 import { pool } from "../compartido/db";
 import { buscarPiezas } from "./servicio";
-import { camposOcultos } from "./visibilidad";
+import { camposOcultos, ocultarEnFicha } from "./visibilidad";
 import { ErrorDeNegocio } from "../http/errores";
 import { json, respuestasDeError } from "../http/openapi";
 import { requierePermiso } from "../http/sesion";
@@ -44,6 +44,7 @@ export const rutasConsulta = new OpenAPIHono<Entorno>()
     }),
     async (c) => {
       const { id } = c.req.valid("param");
+      const ocultos = camposOcultos(c.var.principal);
       const { rows } = await pool.query<Fila<typeof FichaPieza>>(
         `select p.id, p.denominacion, p.valores - $2::text[] as valores, p.condiciones_uso as "condicionesUso",
                 uc.name as "creadoPor", p.creado_en as "creadoEn", um.name as "modificadoPor", p.modificado_en as "modificadoEn",
@@ -84,12 +85,12 @@ export const rutasConsulta = new OpenAPIHono<Entorno>()
            join "user" um on um.id = p.modificado_por
            left join "user" uv on uv.id = p.validado_por
           where p.id = $1`,
-        [id, [...camposOcultos(c.var.principal)]],
+        [id, [...ocultos]],
       );
       const ficha = rows[0];
       // Una pieza dada de baja solo la ve quien puede restaurarla; para los demás, no existe.
       if (!ficha || (ficha.bajaEn && !c.var.principal.permisos.has("piezas:aprobar")))
         throw new ErrorDeNegocio(404, "La pieza no existe");
-      return c.json(ficha, 200);
+      return c.json(ocultarEnFicha(ficha, ocultos), 200);
     },
   );

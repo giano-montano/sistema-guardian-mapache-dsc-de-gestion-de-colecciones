@@ -3,7 +3,7 @@
 **El requisito:** una búsqueda responde en menos de 3 s con 20 000 piezas (ERS v3, D-27), y los listados se paginan. El catálogo de requisitos todavía dice 5 s con 10 000 piezas: se mide contra lo más estricto.
 
 **Cómo se mide:** `pnpm --filter @matp/api medir-consulta`, con Docker encendido (`pnpm db:up`).
-- El script rehace la BD `matp_rendimiento` y carga 20 000 piezas **sintéticas**: código I, colección, ubicación, autor, descripción, estado de conservación y un término de un tesauro de dos niveles.
+- El script rehace la BD `matp_rendimiento` y carga 20 000 piezas **sintéticas**: código I, colección, ubicación, autor, descripción, estado de conservación y un término de un tesauro de dos niveles. El autor y la técnica son obligatorios, y al 10 % le falta el autor.
 - Corre cada búsqueda 5 veces con el mismo código que la ruta (`consulta/servicio.ts`). Mide la consulta a la BD sin el HTTP.
 - Termina con error si alguna pasa de 3 s.
 
@@ -15,17 +15,18 @@ Otra cantidad: `--piezas=N`.
 
 | Búsqueda | Resultados | Mediana (ms) | Máximo (ms) |
 |---|---:|---:|---:|
-| Sin filtros, primera página | 20 000 | 24 | 37 |
-| Sin filtros, última página | 20 000 | 25 | 31 |
-| Código exacto en otro formato (RF-41) | 1 | 6 | 8 |
-| Texto en denominación o descripción | 2 857 | 17 | 23 |
-| Término genérico con sus específicos (RF-42) | 2 000 | 25 | 29 |
-| Colección con subcolecciones | 2 000 | 15 | 18 |
-| Ubicación con sus dependientes | 4 000 | 19 | 21 |
-| Autor contiene (texto sin índice) | 440 | 69 | 76 |
-| Combinados: colección, ubicación, término y autor (RF-43) | 440 | 73 | 83 |
-| Incompletas | 0 | 85 | 122 |
+| Sin filtros, primera página | 20 000 | 22 | 33 |
+| Sin filtros, última página | 20 000 | 17 | 19 |
+| Código exacto en otro formato (RF-41) | 1 | 4 | 6 |
+| Texto en denominación o descripción | 2 857 | 13 | 18 |
+| Término genérico con sus específicos (RF-42) | 2 000 | 20 | 22 |
+| Colección con subcolecciones | 2 000 | 10 | 13 |
+| Ubicación con sus dependientes | 4 000 | 13 | 14 |
+| Autor contiene (texto sin índice) | 400 | 57 | 61 |
+| Combinados: colección, ubicación, término y autor (RF-43) | 0 | 73 | 79 |
+| Incompletas, con autor y técnica obligatorios | 2 000 | 1 001 | 1 323 |
 
 **Lo que dejó la medición:**
 - **La página se arma antes que sus columnas.** Con las columnas calculadas en la misma consulta, la última página tardaba 1,5 s: las subconsultas de cada fila corrían también para las filas que salta el `offset`.
+- **«Incompletas» es la más lenta:** evalúa la vista `pieza_faltante` para cada pieza. Cumple, pero es la primera que pasaría de 3 s si crecen los campos obligatorios (P-01) o en una BD más lenta. Si hace falta, el arreglo es guardar la marca de incompleta en `pieza`.
 - **Los filtros por texto de un campo no tienen índice** (recorren `pieza.valores`). Con 20 000 piezas tardan menos de 0,1 s, así que no hace falta uno.

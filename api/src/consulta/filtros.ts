@@ -18,11 +18,31 @@ export async function filtrarPorCampos(filtros: string[], ocultos: ReadonlySet<s
     const i = f.indexOf(":");
     return { clave: f.slice(0, i), valor: f.slice(i + 1).trim() };
   });
-  const { rows } = await pool.query<{ id: number; clave: string; etiqueta: string; tipo: string; activo: boolean }>(
-    `select id::int, clave, etiqueta, tipo, activo from campo_ficha where clave = any($1::text[])`,
+  const { rows } = await pool.query<{
+    id: number;
+    clave: string;
+    etiqueta: string;
+    tipo: string;
+    activo: boolean;
+    tesauroId: number | null;
+  }>(
+    `select id::int, clave, etiqueta, tipo, activo, tesauro_id::int as "tesauroId"
+       from campo_ficha where clave = any($1::text[])`,
     [pares.map((p) => p.clave)],
   );
   const campos = new Map(rows.map((c) => [c.clave, c]));
+  // Los términos pedidos, con su tesauro: uno de otro tesauro (o inexistente) es un error, no una búsqueda vacía.
+  const ids = pares.flatMap((p) => (/^[1-9][0-9]*$/.test(p.valor) ? [p.valor] : []));
+  const tesauroDe = new Map(
+    ids.length
+      ? (
+          await pool.query<{ id: number; tesauroId: number }>(
+            `select id::int, tesauro_id::int as "tesauroId" from termino where id = any($1::bigint[])`,
+            [ids],
+          )
+        ).rows.map((t) => [String(t.id), t.tesauroId])
+      : [],
+  );
 
   const detalles: { campo: string; mensaje: string }[] = [];
   const error = (mensaje: string) => detalles.push({ campo: "campo", mensaje });
@@ -40,7 +60,8 @@ export async function filtrarPorCampos(filtros: string[], ocultos: ReadonlySet<s
     const entero = /^[1-9][0-9]*$/.test(valor) ? valor : null;
     switch (campo.tipo) {
       case "termino":
-        if (!entero) error(`Elige un término del tesauro para «${campo.etiqueta}»`);
+        if (!entero || tesauroDe.get(entero) !== campo.tesauroId)
+          error(`Elige un término del tesauro para «${campo.etiqueta}»`);
         else
           agregar(
             `exists (select 1 from asignacion_termino a

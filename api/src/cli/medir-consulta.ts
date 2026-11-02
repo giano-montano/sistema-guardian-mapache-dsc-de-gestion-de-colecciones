@@ -9,6 +9,7 @@ import { aplicarMigraciones } from "../compartido/migraciones";
 const LIMITE_MS = 3000;
 const REPETICIONES = 5;
 const piezas = Number(process.argv.find((a) => a.startsWith("--piezas="))?.split("=")[1] ?? 20_000);
+if (!Number.isInteger(piezas) || piezas < 100) throw new Error("--piezas tiene que ser un entero de 100 o más");
 
 const base = new URL(process.env.DATABASE_URL ?? "postgresql://matp:matp@localhost:5433/matp");
 if (!["localhost", "127.0.0.1"].includes(base.hostname))
@@ -44,7 +45,7 @@ try {
       "Combinados: colección, ubicación, término y autor (RF-43)",
       { coleccionId: coleccion, ubicacionId: ubicacion, campo: [`tecnica:${tecnica}`, "autor:autor 4"] },
     ],
-    ["Incompletas", { incompletas: "si" }],
+    ["Incompletas, con autor y técnica obligatorios", { incompletas: "si" }],
   ];
   const principal = {
     usuarioId: "medicion",
@@ -140,6 +141,10 @@ async function sembrar() {
                     insert into asignacion_termino (pieza_id, campo_id, termino_id, valor_original, asignado_por, asignado_en)
                     select p.id, cf.id, h.a[1 + p.id % 200], 'Sintético', 'medicion', now()
                       from pieza p, campo_ficha cf, h where cf.clave = 'tecnica'`);
+    // Campos obligatorios inventados (P-01), para que «incompletas» recorra la vista con datos: al 10 % le falta el
+    // autor; la técnica la tienen todas, pero obliga a mirar asignacion_termino por cada pieza.
+    await bd.query(`update campo_ficha set obligatorio = true where clave in ('autor', 'tecnica')`);
+    await bd.query(`update pieza set valores = valores - 'autor' where id % 10 = 0`);
     await bd.query("commit");
     await bd.query("analyze");
   } finally {

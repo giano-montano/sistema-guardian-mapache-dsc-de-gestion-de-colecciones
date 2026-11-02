@@ -163,3 +163,32 @@ describe("consulta: filtros por atributos (RF-42, RF-43)", () => {
     }
   });
 });
+
+describe("consulta: casos de borde de la búsqueda", () => {
+  it("un término de otro tesauro es un error, no una búsqueda vacía", async () => {
+    const otro = await alta("/api/vocabularios/tesauros", { nombre: `Otro ${azar()}`, fuente: "propio" });
+    const ajeno = await alta(`/api/vocabularios/tesauros/${otro}/terminos`, {
+      etiqueta: "Ajeno",
+      padreId: null,
+      sinonimos: [],
+    });
+    const tesauroId = await alta("/api/vocabularios/tesauros", { nombre: `Propio ${azar()}`, fuente: "propio" });
+    const { clave } = (await (
+      await admin.pedir("POST", "/api/configuracion/campos", {
+        grupo: "Catalogación",
+        etiqueta: `Material ${azar()}`,
+        tipo: "termino",
+        tesauroId,
+      })
+    ).json()) as { clave: string };
+    for (const id of [ajeno, 999_999_999])
+      expect((await consulta.pedir("GET", `/api/consulta/piezas?${campo(clave, id)}`)).status).toBe(400);
+  });
+
+  it("una página pasada del final trae el total de todas formas", async () => {
+    const coleccionId = await alta("/api/colecciones", { nombre: `Pocas ${azar()}` });
+    await crear("Única", `I-${azar()}`, { coleccionId });
+    const res = await consulta.pedir("GET", `/api/consulta/piezas?coleccionId=${coleccionId}&pagina=5`);
+    expect((await res.json()) as Listado).toMatchObject({ total: 1, items: [] });
+  });
+});
