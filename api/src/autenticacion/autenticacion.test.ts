@@ -69,3 +69,31 @@ describe("autenticacion", () => {
     expect({ toBeCreated, toBeAdded }).toEqual({ toBeCreated: [], toBeAdded: [] });
   });
 });
+
+describe("autenticacion: cambiar la propia contraseña (RF-50)", () => {
+  it("con la actual correcta la cambia, cierra las demás sesiones y lo audita", async () => {
+    const s = await sesionDe("consulta");
+    const otraCookie = await iniciarSesion(s.usuario, s.contrasena);
+    const nueva = `mi-clave-nueva-${azar()}`;
+    const res = await s.pedir("POST", "/api/sesion/contrasena", { actual: s.contrasena, nueva });
+    expect(res.status).toBe(200);
+    expect((await s.pedir("GET", "/api/sesion")).status).toBe(200);
+    expect((await pedir("GET", "/api/sesion", undefined, otraCookie!)).status).toBe(401);
+    expect(await iniciarSesion(s.usuario, nueva)).not.toBeNull();
+    const { rows } = await pool.query(
+      `select operacion, usuario_id from auditoria where entidad = 'usuario' and registro_id = $1 order by id desc limit 1`,
+      [s.id],
+    );
+    expect(rows[0]).toEqual({ operacion: "cambiar_contrasena", usuario_id: s.id });
+  });
+
+  it("con la actual equivocada no cambia nada", async () => {
+    const s = await sesionDe("consulta");
+    const res = await s.pedir("POST", "/api/sesion/contrasena", {
+      actual: "no-es-la-mia-123",
+      nueva: `otra-${azar()}-xyz`,
+    });
+    expect(res.status).toBe(400);
+    expect(await iniciarSesion(s.usuario, s.contrasena)).not.toBeNull();
+  });
+});
