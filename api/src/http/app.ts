@@ -6,6 +6,7 @@ import { rutasAcceso } from "../acceso/rutas";
 import { rutasAdjuntos } from "../adjuntos/rutas";
 import { rutasAuditoria } from "../auditoria/rutas";
 import { rutasImportacion } from "../importacion/rutas";
+import { rutasIa } from "../ia/rutas";
 import { rutasReportes } from "../reportes/rutas";
 import { auth } from "../autenticacion/auth";
 import { rutasSesion } from "../autenticacion/rutas";
@@ -66,6 +67,7 @@ export const app = base
   .route("/api/vocabularios", rutasVocabularios)
   .route("/api/auditoria", rutasAuditoria)
   .route("/api/importacion", rutasImportacion)
-  .route("/api/reportes", rutasReportes);
+  .route("/api/reportes", rutasReportes)
+  .route("/api/ia", rutasIa);
 
 export type AppType = typeof app;

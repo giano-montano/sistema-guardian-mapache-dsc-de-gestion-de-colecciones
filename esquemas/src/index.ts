@@ -9,3 +9,4 @@ export * from "./adjuntos";
 export * from "./auditoria";
 export * from "./importacion";
 export * from "./reportes";
+export * from "./ia";
