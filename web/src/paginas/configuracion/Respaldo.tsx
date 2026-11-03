@@ -20,9 +20,9 @@ export function Respaldo() {
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         <p className="text-muted-foreground">
-          Todas las piezas, también las dadas de baja, con sus identificadores y todos los campos de la ficha. Sirve
-          como respaldo y para llevar los datos a otro sistema. El CSV se abre en Excel en español y no tiene límite de
-          tamaño.
+          Todas las piezas (también las dadas de baja, si tu rol puede verlas) con sus identificadores y todos los
+          campos de la ficha que tu rol ve. Sirve como respaldo y para llevar los datos a otro sistema. El CSV se abre
+          en Excel en español y no tiene límite de tamaño.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button asChild>

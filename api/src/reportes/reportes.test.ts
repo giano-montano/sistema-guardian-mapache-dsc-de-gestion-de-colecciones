@@ -145,6 +145,16 @@ describe("archivos (RF-48, RF-49)", () => {
     expect((await catalogador.pedir("GET", "/api/reportes/catalogo?formato=csv")).status).toBe(403);
   });
 
+  it("un valor que Excel tomaría como fórmula sale como texto en el CSV", async () => {
+    await alta(
+      "/api/piezas",
+      { denominacion: `=HYPERLINK("x") ${marca}`, identificadores: [], coleccionId: hija },
+      catalogador,
+    );
+    const texto = await (await admin.pedir("GET", "/api/reportes/catalogo?formato=csv")).text();
+    expect(texto).toContain(`"'=HYPERLINK(""x"") ${marca}"`);
+  });
+
   it("un campo oculto para el rol no sale en ninguna exportación (RF-57)", async () => {
     const rol = await alta("/api/acceso/roles", {
       nombre: `Exporta sin autor ${azar()}`,
@@ -159,6 +169,8 @@ describe("archivos (RF-48, RF-49)", () => {
     const csv = await (await pedir("GET", "/api/reportes/catalogo?formato=csv", undefined, cookie)).text();
     expect(csv).not.toContain("Tejedora sintética");
     expect(csv.split("\r\n")[0]).not.toMatch(/Autor|Estado de la pieza/);
+    // Sin piezas:aprobar, tampoco salen las bajas (RF-13).
+    expect(csv.split("\r\n")[0]).not.toContain("Dada de baja");
     expect((await pedir("GET", `/api/reportes/estados?coleccionId=${padre}`, undefined, cookie)).status).toBe(403);
     const inventario = await pedir(
       "GET",

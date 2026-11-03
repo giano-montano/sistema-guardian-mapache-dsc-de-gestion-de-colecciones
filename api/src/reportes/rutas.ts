@@ -24,6 +24,7 @@ import {
   agrupado,
   alcance,
   columnasCompletas,
+  completitud,
   incompletas,
   incompletasDelAlcance,
   inventario,
@@ -96,7 +97,7 @@ async function documento(
       ],
     };
   }
-  const resumen = await incompletas(a, 1, 1, principal);
+  const resumen = await completitud(a, principal);
   const piezas = await todas(incompletasDelAlcance(a, principal));
   return {
     cabecera: resumen,
@@ -243,10 +244,12 @@ export const rutasReportes = new OpenAPIHono<Entorno>()
     }),
     async (c) => {
       const { formato } = c.req.valid("query");
-      const columnas = await columnasCompletas(c.var.principal, true);
+      // Las bajas solo salen para quien puede verlas en la búsqueda y en la ficha (RF-13).
+      const conBajas = c.var.principal.permisos.has("piezas:aprobar");
+      const columnas = await columnasCompletas(c.var.principal, conBajas);
       const titulos = columnas.map((col) => col.titulo);
       async function* filas() {
-        for await (const bloque of piezasCompletas(["true"], []))
+        for await (const bloque of piezasCompletas([conBajas ? "true" : "p.baja_en is null"], []))
           yield bloque.map((p) => columnas.map((col) => col.valor(p)));
       }
       const nombre = `Catálogo completo ${hoy()}.${formato}`;

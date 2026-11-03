@@ -3,7 +3,13 @@
 //
 // Las exportaciones recorren las piezas por bloques con keyset (`id > último`), nunca todas en memoria a la vez: con
 // 20 000 piezas, la memoria se mantiene acotada y el CSV sale en streaming (guía §1).
-import type { PiezaReporte, ReporteAgrupado, ReporteIncompletas, ReporteInventario } from "@matp/esquemas";
+import {
+  ETIQUETAS_REVISION,
+  type PiezaReporte,
+  type ReporteAgrupado,
+  type ReporteIncompletas,
+  type ReporteInventario,
+} from "@matp/esquemas";
 import type { z } from "zod";
 import { pool } from "../compartido/db";
 import { conDescendientes } from "../consulta/filtros";
@@ -137,6 +143,34 @@ export async function agrupado(
 const FALTANTES = `array(select pf.etiqueta from pieza_faltante pf where pf.pieza_id = p.id
                          and not pf.clave = any($OCULTOS::text[]) order by pf.orden) as faltantes`;
 
+/** La cabecera del reporte de incompletas y la completitud por colección (RF-47). */
+export async function completitud(a: Alcance, principal: Principal) {
+  const ocultos = [...principal.ocultos];
+  const n = a.params.length;
+  // Si el rol no ve la colección, una sola fila con todo: agrupar por una colección sin nombre no dice nada.
+  const sinColeccion = principal.ocultos.has("coleccion");
+  const { rows } = await pool.query<{ coleccion: string | null; piezas: number; incompletas: number }>(
+    `select ${sinColeccion ? "null" : "public.matp_ruta_coleccion(p.coleccion_id)"} as coleccion, count(*)::int as piezas,
+            count(*) filter (where exists (select 1 from pieza_faltante pf
+                                            where pf.pieza_id = p.id and not pf.clave = any($${n + 1}::text[])))::int
+              as incompletas
+       from pieza p where ${a.condiciones.join(" and ")}
+      group by ${sinColeccion ? "()" : "p.coleccion_id"} order by 1 nulls last`,
+    [...a.params, ocultos],
+  );
+  return {
+    titulo: "Piezas con información incompleta",
+    generadoEn: ahora(),
+    filtros: a.filtros,
+    total: rows.reduce((t, c) => t + c.incompletas, 0),
+    completitud: rows.map((c) => ({
+      ...c,
+      // Completitud: la parte de las piezas de la colección que no tiene faltantes.
+      porcentaje: c.piezas ? Math.round((1000 * (c.piezas - c.incompletas)) / c.piezas) / 10 : 100,
+    })),
+  };
+}
+
 export async function incompletas(
   a: Alcance,
   pagina: number,
@@ -147,34 +181,16 @@ export async function incompletas(
   const n = a.params.length;
   const condicion = `${a.condiciones.join(" and ")}
     and exists (select 1 from pieza_faltante pf where pf.pieza_id = p.id and not pf.clave = any($${n + 1}::text[]))`;
-  const [completitud, piezas, total] = await Promise.all([
-    pool.query<{ coleccion: string | null; piezas: number; incompletas: number }>(
-      `select public.matp_ruta_coleccion(p.coleccion_id) as coleccion, count(*)::int as piezas,
-              count(*) filter (where exists (select 1 from pieza_faltante pf
-                                              where pf.pieza_id = p.id and not pf.clave = any($${n + 1}::text[])))::int
-                as incompletas
-         from pieza p where ${a.condiciones.join(" and ")}
-        group by p.coleccion_id order by 1 nulls last`,
-      [...a.params, ocultos],
-    ),
+  const [cabecera, piezas] = await Promise.all([
+    completitud(a, principal),
     pool.query<Pieza & { faltantes: string[] }>(
       `select ${COLUMNAS_PIEZA}, ${FALTANTES.replace("$OCULTOS", `$${n + 1}`)} from pieza p where ${condicion}
         order by p.id limit $${n + 2} offset $${n + 3}`,
       [...a.params, ocultos, tamano, (pagina - 1) * tamano],
     ),
-    pool.query<{ n: number }>(`select count(*)::int as n from pieza p where ${condicion}`, [...a.params, ocultos]),
   ]);
   return {
-    titulo: "Piezas con información incompleta",
-    generadoEn: ahora(),
-    filtros: a.filtros,
-    total: total.rows[0]!.n,
-    completitud: completitud.rows.map((c) => ({
-      ...c,
-      coleccion: principal.ocultos.has("coleccion") ? null : c.coleccion,
-      // Completitud: la parte de las piezas de la colección que no tiene faltantes.
-      porcentaje: c.piezas ? Math.round((1000 * (c.piezas - c.incompletas)) / c.piezas) / 10 : 100,
-    })),
+    ...cabecera,
     pagina,
     tamano,
     piezas: piezas.rows.map((p) => sinOcultos(p, principal.ocultos)),
@@ -263,7 +279,10 @@ export async function columnasCompletas(principal: Principal, conBajas: boolean)
     });
   }
   columnas.push(
-    { titulo: "Curación", valor: (f) => texto(f.revision) },
+    {
+      titulo: "Curación",
+      valor: (f) => (f.revision ? ETIQUETAS_REVISION[f.revision as keyof typeof ETIQUETAS_REVISION] : ""),
+    },
     { titulo: "Registrada", valor: (f) => fecha(f.creado_en) },
     { titulo: "Último cambio", valor: (f) => fecha(f.modificado_en) },
   );
