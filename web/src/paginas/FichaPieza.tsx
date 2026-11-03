@@ -27,12 +27,13 @@ import { useSesion } from "@/lib/sesion";
 import { CambiarEstado, Curacion, DarDeBaja, Identificadores, Restaurar } from "./ficha/Acciones";
 import { Documentos, Fotos } from "./ficha/Adjuntos";
 import { Historial } from "./ficha/Historial";
+import { PropuestasIa } from "./ficha/PropuestasIa";
 
 export type DatosDeFicha = z.infer<typeof Ficha>;
 
 export function FichaPieza() {
   const id = useParams().id!;
-  const { puede, ve } = useSesion();
+  const { puede, ve, sesion } = useSesion();
   const campos = useCampos();
   const ficha = useQuery({
     queryKey: [CLAVES.pieza, id],
@@ -78,6 +79,7 @@ export function FichaPieza() {
         </Card>
         {ve("fotos") && <Fotos piezaId={p.id} editable={editable} />}
         {ve("documentos") && <Documentos piezaId={p.id} editable={editable} />}
+        {editable && sesion?.ia && <PropuestasIa ficha={p} />}
         {p.origen.length > 0 && <DatosOrigen origen={p.origen} />}
       </div>
 
@@ -133,6 +135,9 @@ function EditarFicha({ ficha, campos }: { ficha: DatosDeFicha; campos: Campo[] }
       ubicacionId: ficha.ubicacion?.id ?? null,
       valores: { ...(ficha.valores as Record<string, ValorCampo>), ...terminosPorClave(ficha, campos) },
     },
+    // Si la ficha se recarga por otra acción (por ejemplo, aplicar datos propuestos por la IA), lo que el usuario
+    // está editando sin guardar se conserva.
+    resetOptions: { keepDirtyValues: true },
   });
   const guardar = useMutation({
     mutationFn: (d: DatosFicha) =>
