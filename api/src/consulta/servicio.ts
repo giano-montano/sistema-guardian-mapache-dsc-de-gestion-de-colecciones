@@ -1,5 +1,5 @@
 // Componente `consulta`: la búsqueda paginada con los permisos y la visibilidad del usuario (RF-41 a RF-43, RNF-04).
-// La usan la ruta y la medición de rendimiento; `reportes` la reutilizará para exportar búsquedas (RF-48).
+// La usan la ruta y la medición de rendimiento; `reportes` reutiliza las condiciones para exportar búsquedas (RF-48).
 import type { FiltrosPiezas, ListadoPiezas } from "@matp/esquemas";
 import type { z } from "zod";
 import { pool } from "../compartido/db";
@@ -11,9 +11,10 @@ import { type Agregar, conDescendientes, filtrarPorCampos } from "./filtros";
 // Las fechas salen de pg como Date y viajan como texto ISO en el JSON: por eso los tipos dicen string.
 type Listado = z.infer<typeof ListadoPiezas>;
 type Filtros = z.infer<typeof FiltrosPiezas>;
+export type FiltrosBusqueda = Omit<Filtros, "pagina" | "tamano">;
 
 /** El campo del sistema que mira cada filtro propio, para la visibilidad por rol (RF-57). */
-const FILTRO_DEL_CAMPO: [keyof Filtros, string][] = [
+const FILTRO_DEL_CAMPO: [keyof FiltrosBusqueda, string][] = [
   ["codigo", "identificadores"],
   ["sinTipoId", "identificadores"],
   ["estadoId", "estado"],
@@ -22,7 +23,11 @@ const FILTRO_DEL_CAMPO: [keyof Filtros, string][] = [
   ["regimenId", "regimen_tenencia"],
 ];
 
-export async function buscarPiezas(f: Filtros, principal: Principal): Promise<Listado> {
+/**
+ * Las condiciones del WHERE (sobre `pieza p`) y sus parámetros, con los permisos y la visibilidad del usuario. Las
+ * comparten la búsqueda paginada y la exportación de la búsqueda (`reportes`, RF-48): exportan lo mismo que se ve.
+ */
+export async function condicionesDeBusqueda(f: FiltrosBusqueda, principal: Principal) {
   if (f.estado === "bajas" && !principal.permisos.has("piezas:aprobar"))
     throw new ErrorDeNegocio(403, "No tienes permiso para ver las piezas dadas de baja");
 
@@ -62,6 +67,12 @@ export async function buscarPiezas(f: Filtros, principal: Principal): Promise<Li
   if (f.ubicacionId) agregar(`p.ubicacion_id in ${conDescendientes("ubicacion")}`, f.ubicacionId);
   if (f.regimenId) agregar("p.regimen_id = $?", f.regimenId);
   await filtrarPorCampos([f.campo ?? []].flat(), ocultos, agregar);
+  return { condiciones, params };
+}
+
+export async function buscarPiezas(f: Filtros, principal: Principal): Promise<Listado> {
+  const { ocultos } = principal;
+  const { condiciones, params } = await condicionesDeBusqueda(f, principal);
   params.push(f.tamano, (f.pagina - 1) * f.tamano);
 
   // Primero la página y después sus columnas: si no, las subconsultas corren también para las filas que salta el
