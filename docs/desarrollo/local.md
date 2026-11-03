@@ -57,6 +57,7 @@ La API no necesita configuración en local. Si quieres cambiar algo (otra BD, ot
 | `pnpm build` | Compila la SPA (`web/dist`) y el paquete de la Lambda (`api/dist/lambda`) |
 | `pnpm migrar` | Aplica las migraciones pendientes |
 | `pnpm sembrar` | Carga los datos sintéticos (solo si la BD no tiene usuarios) |
+| `pnpm --filter @matp/api medir-importacion` | Mide la importación de un Excel sintético de 20 000 filas (leer, procesar, cada llamada de aplicar), en una BD aparte (`matp_importacion`). Los resultados van en `rendimiento.md` |
 | `pnpm --filter @matp/api medir-consulta` | Mide la búsqueda contra RNF-04 con 20 000 piezas sintéticas, en una BD aparte (`matp_rendimiento`) que rehace en cada corrida. Los resultados van en `rendimiento.md` |
 | `pnpm db:up` / `pnpm db:down` | Enciende o apaga el Postgres y el MinIO de Docker (los datos se conservan). MinIO hace de bucket de medios: la SPA sube y lee las fotos directo en él, con URL prefirmadas, como en AWS (A-03) |
 

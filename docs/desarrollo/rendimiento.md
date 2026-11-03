@@ -30,3 +30,26 @@ Otra cantidad: `--piezas=N`.
 - **La página se arma antes que sus columnas.** Con las columnas calculadas en la misma consulta, la última página tardaba 1,5 s: las subconsultas de cada fila corrían también para las filas que salta el `offset`.
 - **«Incompletas» es la más lenta:** evalúa la vista `pieza_faltante` para cada pieza. Cumple, pero es la primera que pasaría de 3 s si crecen los campos obligatorios (P-01) o en una BD más lenta. Si hace falta, el arreglo es guardar la marca de incompleta en `pieza`.
 - **Los filtros por texto de un campo no tienen índice** (recorren `pieza.valores`). Con 20 000 piezas tardan menos de 0,1 s, así que no hace falta uno.
+
+# Rendimiento de la importación (RNF-05, guía §1)
+
+**El requisito:** cada paso de la importación corre en un request, así que tiene que quedar muy por debajo de los 300 s de Vercel. Aplicar un lote grande se reparte en varias llamadas de unos 20 s.
+
+**Cómo se mide:** `pnpm --filter @matp/api medir-importacion`. Rehace la BD `matp_importacion`, genera un Excel **sintético** de 20 000 filas con los encabezados del perfil público del lab y lo importa con la plantilla «Inventario MATP». Después importa el mismo archivo otra vez, para medir la reconciliación contra 20 000 piezas existentes. Otra cantidad: `--filas=N`.
+
+## Última medición
+
+2026-11-02, en la misma máquina que la búsqueda.
+
+| Paso | Tiempo (s) |
+|---|---:|
+| Leer el Excel (worker_thread) | 8,0 |
+| Crear el lote | 1,3 |
+| Procesar y clasificar | 9,3 |
+| Procesar y clasificar contra el catálogo (20 000 actualizaciones) | 11,2 |
+| Aplicar: la más larga de 33 llamadas | 27,8 |
+| Aplicar: total | 767,8 |
+
+**Lo que dejó la medición:**
+- **Sin `analyze` antes de clasificar, la clasificación contra el catálogo pasaba de los 30 s del `statement_timeout`**: el planificador elegía *nested loops* porque no sabía que las tablas acababan de recibir miles de filas. Con `analyze`, tarda 11 s con 20 000 filas.
+- **Aplicar va a unas 26 filas por segundo**: un inventario de 20 000 piezas tarda unos 13 minutos, en llamadas de menos de 30 s que la pantalla encadena. Cada fila pasa por `crearPieza` con todas sus validaciones y su auditoría. Si hiciera falta más velocidad, el siguiente paso es validar y escribir el bloque entero por conjuntos en vez de fila por fila.
