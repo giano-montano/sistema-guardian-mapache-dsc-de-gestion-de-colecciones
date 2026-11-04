@@ -1,4 +1,4 @@
-// Componente `vocabularios` (RF-15, RF-16, RF-18 a RF-21). Montadas en /api/vocabularios.
+// Componente `vocabularios` (RF-15 a RF-21). Montadas en /api/vocabularios.
 // Leer tesauros, términos y diccionarios pide `consulta:ver`, porque arman los formularios de la ficha. Administrarlos
 // pide el permiso de configuración (ERS, CU-10 a CU-13), y normalizar valores históricos, el de editar piezas (CU-15).
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
@@ -11,16 +11,24 @@ import {
   FiltroTerminos,
   IdCreado,
   IdEnRuta,
+  ImportacionTesauro,
   ListadoValoresHistoricos,
   Normalizacion,
   Ok,
+  ResultadoImportacion,
+  SubidaHoja,
   Termino,
   TerminoDatos,
   TerminoEncontrado,
   Tesauro,
   TesauroDatos,
+  UrlDeSubida,
   ValorDiccionarioDatos,
 } from "@matp/esquemas";
+import { randomUUID } from "node:crypto";
+import { config } from "../config";
+import { leerHoja } from "../compartido/hoja";
+import { firmador } from "../compartido/medios";
 import { pool, transaccion } from "../compartido/db";
 import { ErrorDeNegocio } from "../http/errores";
 import { json, respuestasDeError } from "../http/openapi";
@@ -41,6 +49,7 @@ import {
   eliminarTermino,
   normalizar,
 } from "./servicio";
+import { importarTesauro } from "./importacion";
 
 const ok = { 200: { description: "Guardado", ...json(Ok) } };
 const creado = { 201: { description: "Creado", ...json(IdCreado) } };
@@ -51,7 +60,69 @@ async function tesauroExiste(id: number) {
   if (!rowCount) throw new ErrorDeNegocio(404, "El tesauro no existe");
 }
 
+/** Las hojas que se importan van al prefijo imports/, que el ciclo de vida del bucket borra a los 7 días (A-03). */
+const EXTENSION_HOJA: Record<string, string> = {
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+  "application/vnd.ms-excel": "xls",
+  "text/csv": "csv",
+};
+const CLAVE_HOJA = /^imports\/tesauros\/[0-9a-f-]{36}\.(xlsx|xls|csv)$/;
+
 export const rutasVocabularios = new OpenAPIHono<Entorno>()
+  // ---------------------------------------------------------------- importación de tesauros (RF-17)
+  .openapi(
+    createRoute({
+      method: "post",
+      path: "/tesauros/{id}/importacion/subida",
+      tags: ["vocabularios"],
+      summary: "Firma la subida al bucket de la hoja con los términos que se van a importar (RF-17)",
+      middleware: [requierePermiso("configuracion", "crear")] as const,
+      request: { params: IdEnRuta, body: { required: true, ...json(SubidaHoja) } },
+      responses: {
+        200: { description: "URL de subida", ...json(UrlDeSubida) },
+        ...respuestasDeError(400, 401, 403, 404, 422, 503),
+      },
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const { tipoContenido, bytes } = c.req.valid("json");
+      await tesauroExiste(id);
+      if (bytes > config.medios.maxBytes)
+        throw new ErrorDeNegocio(
+          422,
+          `El archivo pesa más de ${config.medios.maxBytes / 1_000_000} MB, el máximo permitido`,
+        );
+      const clave = `imports/tesauros/${randomUUID()}.${EXTENSION_HOJA[tipoContenido]}`;
+      return c.json(await firmador().subida(clave, tipoContenido, bytes), 200);
+    },
+  )
+  .openapi(
+    createRoute({
+      method: "post",
+      path: "/tesauros/{id}/importacion",
+      tags: ["vocabularios"],
+      summary:
+        "Importa los términos de la hoja subida, con su jerarquía y sinónimos; si una fila falla, no carga nada (RF-17)",
+      middleware: [requierePermiso("configuracion", "crear")] as const,
+      request: { params: IdEnRuta, body: { required: true, ...json(ImportacionTesauro) } },
+      responses: {
+        200: { description: "Importado", ...json(ResultadoImportacion) },
+        ...respuestasDeError(400, 401, 403, 404, 409, 422, 503),
+      },
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const { clave, nombreArchivo } = c.req.valid("json");
+      if (!CLAVE_HOJA.test(clave)) throw new ErrorDeNegocio(422, "La clave del archivo no es válida: vuelve a subirlo");
+      await tesauroExiste(id);
+      // La API lee la hoja desde el bucket y la parsea en un worker_thread (guía §1): el archivo no viaja en el request.
+      const filas = await leerHoja(await firmador().descarga(clave, config.medios.maxBytes));
+      const resultado = await transaccion((tx) =>
+        importarTesauro(tx, id, filas, nombreArchivo, c.var.principal.usuarioId),
+      );
+      return c.json(resultado, 200);
+    },
+  )
   // ---------------------------------------------------------------- tesauros (RF-15)
   .openapi(
     createRoute({

@@ -3,7 +3,8 @@
 // path-style (`<endpoint>/<bucket>/<clave>`). En la gratuita, la lectura pasará por el Worker de medios: ese será otro
 // adaptador con las mismas funciones.
 //
-// Solo firma: no hace requests al bucket. Por eso las pruebas corren sin bucket.
+// Casi todo es firmar, sin hacer requests al bucket: por eso las pruebas corren sin bucket. La excepción es `descarga`:
+// las hojas de cálculo que se importan (RF-17, RF-28) las lee la API desde el bucket, nunca en el cuerpo del request.
 import { AwsClient } from "aws4fetch";
 import { config } from "../config";
 import { ErrorDeNegocio } from "../http/errores";
@@ -44,6 +45,16 @@ export function firmador() {
       const url = await firmar("PUT", urlDeObjeto(clave), config.medios.vigenciaSubida, cabeceras);
       // content-length lo pone el navegador; si se lo pasáramos, el fetch lo rechazaría.
       return { clave, url, cabeceras: { "content-type": tipoContenido } };
+    },
+    /** Lee un objeto del bucket (una hoja que se va a importar), con un tope de tamaño. */
+    async descarga(clave: string, maxBytes: number) {
+      const res = await cliente.fetch(urlDeObjeto(clave).toString());
+      if (res.status === 404)
+        throw new ErrorDeNegocio(422, "El archivo no está en el almacenamiento: vuelve a subirlo");
+      if (!res.ok) throw new ErrorDeNegocio(503, `El almacenamiento respondió HTTP ${res.status} al leer el archivo`);
+      if (Number(res.headers.get("content-length") ?? 0) > maxBytes)
+        throw new ErrorDeNegocio(422, `El archivo pesa más de ${maxBytes / 1_000_000} MB, el máximo permitido`);
+      return new Uint8Array(await res.arrayBuffer());
     },
     /** URL de lectura de corta vida. Con `descargarComo`, el bucket responde con ese nombre para descargarlo. */
     async lectura(clave: string, descargarComo?: string) {

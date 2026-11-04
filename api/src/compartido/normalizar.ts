@@ -26,3 +26,6 @@ export function claveTecnica(nombre: string, prefijo = "campo"): string {
     .slice(0, 40);
   return /^[a-z]/.test(base) ? base : `${prefijo}_${base}`.replace(/_+$/, "");
 }
+
+/** Para comparar etiquetas como lo hacen los índices de la BD (`lower(matp_unaccent(...))`): sin tildes ni mayúsculas. */
+export const paraComparar = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();

@@ -1,4 +1,4 @@
-// Tesauros (RF-15) y sus términos jerárquicos (RF-16, RF-20). La jerarquía se carga por niveles: un tesauro externo
+// Tesauros (RF-15), sus términos jerárquicos (RF-16, RF-20) y la importación desde archivo (RF-17). La jerarquía se carga por niveles: un tesauro externo
 // puede tener miles de términos.
 import { useState, type KeyboardEvent } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -28,6 +28,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea";
 import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
+import { ImportarTesauro } from "./ImportarTesauro";
 import { cn } from "@/lib/utils";
 
 type Tesauro = NonNullable<ReturnType<typeof useTesauros>["data"]>[number];
@@ -103,6 +104,9 @@ function DetalleTesauro({ tesauro }: { tesauro: Tesauro }) {
         <CardTitle>{tesauro.nombre}</CardTitle>
         <div className="flex flex-wrap gap-1">
           {puede("configuracion:crear") && <FormularioTermino tesauroId={tesauro.id} padre={null} />}
+          {puede("configuracion:crear") && tesauro.activo && (
+            <ImportarTesauro tesauroId={tesauro.id} nombre={tesauro.nombre} />
+          )}
           {puede("configuracion:editar") && (
             <>
               <FormularioTesauro tesauro={tesauro} />
