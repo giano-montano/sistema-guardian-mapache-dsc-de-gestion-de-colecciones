@@ -4,13 +4,13 @@
 // Busca por código exacto (en cualquier formato), por texto, por estado, por los filtros de trabajo de `piezas` (sin
 // código, incompletas, en curación: RF-06, RF-27, RF-40), por colección y ubicación con sus dependientes, por régimen y
 // por cualquier campo de la ficha, con los términos específicos (RF-42, RF-43, `filtros.ts`). La visibilidad por rol
-// (RF-57, RNF-08) pasa por `visibilidad.ts`, que hoy no oculta nada. Las fotos y los documentos de la ficha los sirve
+// (RF-57, RNF-08) llega en `principal.ocultos` y se aplica aquí y en `visibilidad.ts`. Las fotos y los documentos de la ficha los sirve
 // `adjuntos`; los datos de origen llegan con `importacion` (RF-44).
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { FichaPieza, FiltrosPiezas, IdEnRuta, ListadoPiezas } from "@matp/esquemas";
 import { pool } from "../compartido/db";
 import { buscarPiezas } from "./servicio";
-import { camposOcultos, ocultarEnFicha } from "./visibilidad";
+import { ocultarEnFicha } from "./visibilidad";
 import { ErrorDeNegocio } from "../http/errores";
 import { json, respuestasDeError } from "../http/openapi";
 import { requierePermiso } from "../http/sesion";
@@ -44,7 +44,7 @@ export const rutasConsulta = new OpenAPIHono<Entorno>()
     }),
     async (c) => {
       const { id } = c.req.valid("param");
-      const ocultos = camposOcultos(c.var.principal);
+      const { ocultos } = c.var.principal;
       const { rows } = await pool.query<Fila<typeof FichaPieza>>(
         `select p.id, p.denominacion, p.valores - $2::text[] as valores, p.condiciones_uso as "condicionesUso",
                 uc.name as "creadoPor", p.creado_en as "creadoEn", um.name as "modificadoPor", p.modificado_en as "modificadoEn",

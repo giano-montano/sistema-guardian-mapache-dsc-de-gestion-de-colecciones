@@ -6,3 +6,4 @@ export * from "./configuracion";
 export * from "./piezas";
 export * from "./vocabularios";
 export * from "./adjuntos";
+export * from "./auditoria";

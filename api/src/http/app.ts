@@ -4,6 +4,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { bodyLimit } from "hono/body-limit";
 import { rutasAcceso } from "../acceso/rutas";
 import { rutasAdjuntos } from "../adjuntos/rutas";
+import { rutasAuditoria } from "../auditoria/rutas";
 import { auth } from "../autenticacion/auth";
 import { rutasSesion } from "../autenticacion/rutas";
 import { config } from "../config";
@@ -60,6 +61,7 @@ export const app = base
   .route("/api/ubicaciones", rutasUbicaciones)
   .route("/api/adjuntos", rutasAdjuntos)
   .route("/api/consulta", rutasConsulta)
-  .route("/api/vocabularios", rutasVocabularios);
+  .route("/api/vocabularios", rutasVocabularios)
+  .route("/api/auditoria", rutasAuditoria);
 
 export type AppType = typeof app;

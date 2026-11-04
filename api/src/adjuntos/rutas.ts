@@ -39,6 +39,21 @@ import {
 
 const ok = { 200: { description: "Guardado", ...json(Ok) } };
 
+/** RF-57: las fotos o los documentos que el rol no ve tampoco los cambia; para él no existen. */
+function exigirVisible(ocultos: ReadonlySet<string>, clase: string | undefined) {
+  if (clase === "foto" && ocultos.has("fotos")) throw new ErrorDeNegocio(404, "La foto no existe");
+  if (clase === "documento" && ocultos.has("documentos")) throw new ErrorDeNegocio(404, "El documento no existe");
+}
+
+/** La clase de un adjunto de la pieza, para `exigirVisible`. Si no existe, el servicio da el 404. */
+async function claseDe(piezaId: number, adjuntoId: number) {
+  const { rows } = await pool.query<{ clase: string }>(`select clase from adjunto where id = $1 and pieza_id = $2`, [
+    adjuntoId,
+    piezaId,
+  ]);
+  return rows[0]?.clase;
+}
+
 export const rutasAdjuntos = new OpenAPIHono<Entorno>()
   .openapi(
     createRoute({
@@ -62,7 +77,7 @@ export const rutasAdjuntos = new OpenAPIHono<Entorno>()
       );
       if (!rows[0] || (rows[0].baja && !c.var.principal.permisos.has("piezas:aprobar")))
         throw new ErrorDeNegocio(404, "La pieza no existe");
-      return c.json(await listarAdjuntos(pool, id), 200);
+      return c.json(await listarAdjuntos(pool, id, c.var.principal.ocultos), 200);
     },
   )
   .openapi(
@@ -81,6 +96,7 @@ export const rutasAdjuntos = new OpenAPIHono<Entorno>()
     async (c) => {
       const { id } = c.req.valid("param");
       const datos = c.req.valid("json");
+      exigirVisible(c.var.principal.ocultos, datos.clase);
       return c.json(await pedirSubida(pool, id, datos), 200);
     },
   )
@@ -100,6 +116,7 @@ export const rutasAdjuntos = new OpenAPIHono<Entorno>()
     async (c) => {
       const { id } = c.req.valid("param");
       const datos = c.req.valid("json");
+      exigirVisible(c.var.principal.ocultos, datos.clase);
       const adjuntoId = await transaccion((tx) => registrarAdjunto(tx, id, datos, c.var.principal.usuarioId));
       return c.json({ id: adjuntoId }, 201);
     },
@@ -117,6 +134,7 @@ export const rutasAdjuntos = new OpenAPIHono<Entorno>()
     async (c) => {
       const { id, adjuntoId } = c.req.valid("param");
       const cambios = c.req.valid("json");
+      exigirVisible(c.var.principal.ocultos, await claseDe(id, adjuntoId));
       await transaccion((tx) => cambiarAdjunto(tx, id, adjuntoId, cambios, c.var.principal.usuarioId));
       return c.json({ ok: true as const }, 200);
     },
@@ -134,6 +152,7 @@ export const rutasAdjuntos = new OpenAPIHono<Entorno>()
     async (c) => {
       const { id } = c.req.valid("param");
       const { ids } = c.req.valid("json");
+      exigirVisible(c.var.principal.ocultos, "foto");
       await transaccion((tx) => ordenarFotos(tx, id, ids, c.var.principal.usuarioId));
       return c.json({ ok: true as const }, 200);
     },
@@ -150,6 +169,7 @@ export const rutasAdjuntos = new OpenAPIHono<Entorno>()
     }),
     async (c) => {
       const { id, adjuntoId } = c.req.valid("param");
+      exigirVisible(c.var.principal.ocultos, "foto");
       await transaccion((tx) => marcarPrincipal(tx, id, adjuntoId, c.var.principal.usuarioId));
       return c.json({ ok: true as const }, 200);
     },
@@ -167,6 +187,7 @@ export const rutasAdjuntos = new OpenAPIHono<Entorno>()
     async (c) => {
       const { id, adjuntoId } = c.req.valid("param");
       const { motivo } = c.req.valid("json");
+      exigirVisible(c.var.principal.ocultos, await claseDe(id, adjuntoId));
       await transaccion((tx) => retirarAdjunto(tx, id, adjuntoId, motivo, c.var.principal.usuarioId));
       return c.json({ ok: true as const }, 200);
     },

@@ -7,7 +7,6 @@ import { normalizarCodigo } from "../compartido/normalizar";
 import { ErrorDeNegocio } from "../http/errores";
 import type { Principal } from "../http/tipos";
 import { type Agregar, conDescendientes, filtrarPorCampos } from "./filtros";
-import { camposOcultos } from "./visibilidad";
 
 // Las fechas salen de pg como Date y viajan como texto ISO en el JSON: por eso los tipos dicen string.
 type Listado = z.infer<typeof ListadoPiezas>;
@@ -28,7 +27,7 @@ export async function buscarPiezas(f: Filtros, principal: Principal): Promise<Li
     throw new ErrorDeNegocio(403, "No tienes permiso para ver las piezas dadas de baja");
 
   // RF-57: un filtro sobre un campo del sistema oculto para el rol se rechaza, como si el campo no existiera.
-  const ocultos = camposOcultos(principal);
+  const { ocultos } = principal;
   const vetado = FILTRO_DEL_CAMPO.find(([filtro, clave]) => f[filtro] !== undefined && ocultos.has(clave));
   if (vetado) throw new ErrorDeNegocio(400, `No existe el filtro «${vetado[0]}»`);
 

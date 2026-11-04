@@ -314,8 +314,12 @@ interface FilaAdjunto {
   subidoEn: string;
 }
 
-/** Los adjuntos vigentes de la pieza, cada uno con su URL de lectura de corta vida (A-03). */
-export async function listarAdjuntos(bd: Pick<Tx, "query">, piezaId: number) {
+/**
+ * Los adjuntos vigentes de la pieza, cada uno con su URL de lectura de corta vida (A-03). Sin las fotos o los
+ * documentos que el rol no ve (RF-57, guía §4): de esos no se firma nada.
+ */
+export async function listarAdjuntos(bd: Pick<Tx, "query">, piezaId: number, ocultos: ReadonlySet<string>) {
+  const clases = [!ocultos.has("fotos") && "foto", !ocultos.has("documentos") && "documento"].filter(Boolean);
   const { rows } = await bd.query<FilaAdjunto>(
     `select a.id::int, a.clase, a.clave, a.clave_miniatura as "claveMiniatura", a.nombre_archivo as "nombreArchivo",
             a.tipo_contenido as "tipoContenido", a.bytes::int, a.tipo_id::int as "tipoId", v.etiqueta as tipo,
@@ -324,9 +328,9 @@ export async function listarAdjuntos(bd: Pick<Tx, "query">, piezaId: number) {
        from adjunto a
        join "user" u on u.id = a.subido_por
        left join valor_diccionario v on v.id = a.tipo_id
-      where a.pieza_id = $1 and a.retirado_en is null
+      where a.pieza_id = $1 and a.retirado_en is null and a.clase = any($2::text[])
       order by a.clase, a.orden, a.id`,
-    [piezaId],
+    [piezaId, clases],
   );
   const firmar = rows.length ? firmador() : null;
   const conUrl = await Promise.all(

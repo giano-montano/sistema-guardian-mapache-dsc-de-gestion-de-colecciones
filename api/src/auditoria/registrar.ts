@@ -19,7 +19,9 @@ export interface EntradaAuditoria {
     | "eliminar"
     | "normalizar"
     | "corregir"
-    | "importar";
+    | "importar"
+    | "restablecer_contrasena"
+    | "cambiar_contrasena";
   anterior?: Record<string, unknown>;
   nuevo?: Record<string, unknown>;
   motivo?: string;

@@ -53,6 +53,7 @@ try {
     usuario: "medicion",
     rol: null,
     permisos: new Set(["consulta:ver"] as const),
+    ocultos: new Set<string>(),
   };
 
   console.log(`\nBúsquedas con ${piezas.toLocaleString("es-PE")} piezas (${REPETICIONES} veces cada una):\n`);

@@ -1,6 +1,6 @@
 // Rutas de la SPA (D-15: todo el enrutamiento es del cliente). Cada pantalla vive en src/paginas/.
-// Hay pantallas de sesión, piezas y colecciones, consulta, usuarios, configuración y vocabularios; las demás llegan con
-// su componente.
+// Hay pantallas de sesión, piezas y colecciones, consulta, seguridad (usuarios, roles y auditoría), configuración y
+// vocabularios; las demás llegan con su componente.
 import { Navigate, Route, Routes } from "react-router";
 import { Marco } from "@/componentes/Marco";
 import { Colecciones } from "@/paginas/Colecciones";
@@ -15,6 +15,9 @@ import { FichaPieza } from "@/paginas/FichaPieza";
 import { IniciarSesion } from "@/paginas/IniciarSesion";
 import { NuevaPieza } from "@/paginas/NuevaPieza";
 import { Piezas } from "@/paginas/Piezas";
+import { Auditoria } from "@/paginas/seguridad/Auditoria";
+import { Roles } from "@/paginas/seguridad/Roles";
+import { Seguridad } from "@/paginas/seguridad/Seguridad";
 import { Usuarios } from "@/paginas/Usuarios";
 import { Diccionarios } from "@/paginas/vocabularios/Diccionarios";
 import { Normalizacion } from "@/paginas/vocabularios/Normalizacion";
@@ -31,7 +34,13 @@ export function App() {
         <Route path="/piezas/nueva" element={<NuevaPieza />} />
         <Route path="/piezas/:id" element={<FichaPieza />} />
         <Route path="/colecciones" element={<Colecciones />} />
-        <Route path="/usuarios" element={<Usuarios />} />
+        <Route path="/usuarios" element={<Navigate to="/seguridad/usuarios" replace />} />
+        <Route path="/seguridad" element={<Seguridad />}>
+          <Route index element={<Navigate to="usuarios" replace />} />
+          <Route path="usuarios" element={<Usuarios />} />
+          <Route path="roles" element={<Roles />} />
+          <Route path="auditoria" element={<Auditoria />} />
+        </Route>
         <Route path="/configuracion" element={<Configuracion />}>
           <Route index element={<Navigate to="campos" replace />} />
           <Route path="campos" element={<Campos />} />
