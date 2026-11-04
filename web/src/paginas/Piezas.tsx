@@ -26,6 +26,7 @@ import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
 
 const TAMANO = 25;
+
 /** Filtros de la URL que pasan tal cual a la API. */
 const FILTROS = [
   "codigo",
@@ -42,6 +43,9 @@ const FILTROS = [
 const CAMPO = "campo:";
 /** La etiqueta del término elegido, solo para mostrarlo al recargar: no va a la API. */
 const ROTULO = "rotulo:";
+/** Los filtros de la URL que entiende la API, sin la página ni las etiquetas de los términos. */
+const exportable = (params: URLSearchParams) =>
+  new URLSearchParams([...params].filter(([k]) => k !== "pagina" && !k.startsWith(ROTULO))).toString();
 /** Lo que se puede usar en un filtro por campo: los del sistema tienen su propio filtro. */
 const FILTRABLES = new Set(["texto", "texto_largo", "medida", "numero", "fecha", "termino", "diccionario", "si_no"]);
 
@@ -107,6 +111,12 @@ export function Piezas() {
               <Link to={estado === "bajas" ? "/piezas" : "/piezas?estado=bajas"}>
                 {estado === "bajas" ? "Ver activas" : "Ver dadas de baja"}
               </Link>
+            </Button>
+          )}
+          {puede("consulta:exportar") && (
+            // Todas las páginas, con los mismos filtros (RF-48). Los campos ocultos para el rol no salen (RF-57).
+            <Button variant="outline" asChild>
+              <a href={`/api/reportes/busqueda?${exportable(params)}`}>Exportar a Excel</a>
             </Button>
           )}
           {puede("piezas:crear") && (

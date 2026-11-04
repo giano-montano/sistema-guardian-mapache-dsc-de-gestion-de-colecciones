@@ -11,6 +11,7 @@ const SECCIONES = [
   ["ubicaciones", "Ubicaciones"],
   ["importacion", "Reglas de importación"],
   ["institucion", "Institución"],
+  ["respaldo", "Respaldo"],
 ] as const;
 
 export function Configuracion() {

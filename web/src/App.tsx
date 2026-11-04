@@ -1,5 +1,5 @@
 // Rutas de la SPA (D-15: todo el enrutamiento es del cliente). Cada pantalla vive en src/paginas/.
-// Hay pantallas de sesión, piezas y colecciones, consulta, importación, seguridad (usuarios, roles y auditoría),
+// Hay pantallas de sesión, piezas y colecciones, consulta, reportes, importación, seguridad (usuarios, roles y auditoría),
 // configuración y vocabularios; las demás llegan con su componente.
 import { Navigate, Route, Routes } from "react-router";
 import { Marco } from "@/componentes/Marco";
@@ -8,6 +8,7 @@ import { Campos } from "@/paginas/configuracion/Campos";
 import { Configuracion } from "@/paginas/configuracion/Configuracion";
 import { Institucion } from "@/paginas/configuracion/Institucion";
 import { Regimenes } from "@/paginas/configuracion/Regimenes";
+import { Respaldo } from "@/paginas/configuracion/Respaldo";
 import { ReglasImportacion } from "@/paginas/configuracion/ReglasImportacion";
 import { TiposIdentificador } from "@/paginas/configuracion/TiposIdentificador";
 import { Ubicaciones } from "@/paginas/configuracion/Ubicaciones";
@@ -19,6 +20,7 @@ import { Plantillas } from "@/paginas/importacion/Plantillas";
 import { IniciarSesion } from "@/paginas/IniciarSesion";
 import { NuevaPieza } from "@/paginas/NuevaPieza";
 import { Piezas } from "@/paginas/Piezas";
+import { Reportes } from "@/paginas/Reportes";
 import { Auditoria } from "@/paginas/seguridad/Auditoria";
 import { Roles } from "@/paginas/seguridad/Roles";
 import { Seguridad } from "@/paginas/seguridad/Seguridad";
@@ -38,6 +40,7 @@ export function App() {
         <Route path="/piezas/nueva" element={<NuevaPieza />} />
         <Route path="/piezas/:id" element={<FichaPieza />} />
         <Route path="/colecciones" element={<Colecciones />} />
+        <Route path="/reportes" element={<Reportes />} />
         <Route path="/usuarios" element={<Navigate to="/seguridad/usuarios" replace />} />
         <Route path="/seguridad" element={<Seguridad />}>
           <Route index element={<Navigate to="usuarios" replace />} />
@@ -53,6 +56,7 @@ export function App() {
           <Route path="ubicaciones" element={<Ubicaciones />} />
           <Route path="importacion" element={<ReglasImportacion />} />
           <Route path="institucion" element={<Institucion />} />
+          <Route path="respaldo" element={<Respaldo />} />
         </Route>
         <Route path="/importacion" element={<Importacion />}>
           <Route index element={<Navigate to="cargas" replace />} />

@@ -53,3 +53,17 @@ Otra cantidad: `--piezas=N`.
 **Lo que dejó la medición:**
 - **Sin `analyze` antes de clasificar, la clasificación contra el catálogo pasaba de los 30 s del `statement_timeout`**: el planificador elegía *nested loops* porque no sabía que las tablas acababan de recibir miles de filas. Con `analyze`, tarda 11 s con 20 000 filas.
 - **Aplicar va a unas 26 filas por segundo**: un inventario de 20 000 piezas tarda unos 13 minutos, en llamadas de menos de 30 s que la pantalla encadena. Cada fila pasa por `crearPieza` con todas sus validaciones y su auditoría. Si hiciera falta más velocidad, el siguiente paso es validar y escribir el bloque entero por conjuntos en vez de fila por fila.
+
+# Rendimiento de la exportación (RF-48, RF-49)
+
+2026-11-02, con las 20 000 piezas sintéticas de `matp_importacion` (medición hecha a mano con las mismas funciones que las rutas; RSS es el pico del proceso).
+
+| Exportación | Tiempo (s) | Tamaño (MB) | RSS (MB) |
+|---|---:|---:|---:|
+| Catálogo completo, CSV | 3,6 | 4,0 | 120 |
+| Catálogo completo, Excel | 7,5 | 6,6 | 572 |
+| Inventario, PDF | 5,4 | 0,4 | 335 |
+
+**Lo que dejó la medición:**
+- **El CSV sale por bloques de 1 000 piezas:** la memoria no depende del tamaño del catálogo. Es el formato recomendado para el respaldo.
+- **El Excel completo se arma en memoria** (SheetJS no escribe .xlsx por partes) y su pico ronda los 570 MB: necesita una función con 1 GB o más. Se envía en streaming, porque pasa de los 4,5 MB que Vercel corta en una respuesta normal.

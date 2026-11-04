@@ -48,6 +48,11 @@ export function Marco() {
                 Colecciones
               </NavLink>
             )}
+            {puede("consulta:ver") && (
+              <NavLink to="/reportes" className={enlace}>
+                Reportes
+              </NavLink>
+            )}
             {puede("importacion:ver") && (
               <NavLink to="/importacion" className={enlace}>
                 Importación

@@ -105,5 +105,6 @@ describe("autenticacion: límite de intentos al cambiar la contraseña", () => {
       s.pedir("POST", "/api/sesion/contrasena", { actual, nueva: `nueva-${azar()}-xyz` });
     for (let i = 0; i < 5; i++) expect((await intento("equivocada-123")).status).toBe(400);
     expect((await intento(s.contrasena)).status).toBe(403);
-  });
+    // Seis verificaciones de hash scrypt (lentas a propósito): con la máquina cargada pasan de los 5 s por omisión.
+  }, 30_000);
 });
