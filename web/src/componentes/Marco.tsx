@@ -36,6 +36,11 @@ export function Marco() {
                 Usuarios
               </NavLink>
             )}
+            {(puede("configuracion:ver") || puede("piezas:editar")) && (
+              <NavLink to="/vocabularios" className={enlace}>
+                Vocabularios
+              </NavLink>
+            )}
             {puede("configuracion:ver") && (
               <NavLink to="/configuracion" className={enlace}>
                 Configuración

@@ -102,11 +102,17 @@ export const ETIQUETAS_TIPO_CAMPO: Record<(typeof TIPOS_CAMPO)[number], string> 
   diccionario: "Valor de diccionario",
   si_no: "Sí / no",
 };
-/**
- * Tipos de un campo nuevo. `sistema` es solo de los campos base. Los de tesauro y diccionario se habilitan cuando
- * exista el componente `vocabularios`, que les asocia su vocabulario.
- */
-export const TIPOS_CAMPO_NUEVO = ["texto", "texto_largo", "numero", "fecha", "medida", "si_no"] as const;
+/** Tipos de un campo nuevo. `sistema` es solo de los campos base. */
+export const TIPOS_CAMPO_NUEVO = [
+  "texto",
+  "texto_largo",
+  "numero",
+  "fecha",
+  "medida",
+  "termino",
+  "diccionario",
+  "si_no",
+] as const;
 
 export const CampoFicha = z.object({
   id: z.number(),
@@ -118,14 +124,30 @@ export const CampoFicha = z.object({
   obligatorio: z.boolean(),
   esBase: z.boolean(),
   activo: z.boolean(),
+  /** El tesauro de un campo de tipo `termino`, o el diccionario de uno de tipo `diccionario` (RF-54). */
+  tesauroId: z.number().nullable(),
+  diccionarioId: z.number().nullable(),
 });
 
-export const CampoNuevo = z.object({
-  etiqueta: nombre("Escribe la etiqueta del campo"),
-  tipo: z.enum(TIPOS_CAMPO_NUEVO, "Elige el tipo del campo"),
-  grupo: nombre("Escribe el grupo del formulario"),
-  obligatorio: z.boolean().default(false),
-});
+const idVocabulario = z.number().int().positive().nullable();
+
+export const CampoNuevo = z
+  .object({
+    etiqueta: nombre("Escribe la etiqueta del campo"),
+    tipo: z.enum(TIPOS_CAMPO_NUEVO, "Elige el tipo del campo"),
+    grupo: nombre("Escribe el grupo del formulario"),
+    obligatorio: z.boolean().default(false),
+    tesauroId: idVocabulario.default(null),
+    diccionarioId: idVocabulario.default(null),
+  })
+  .refine((c) => (c.tipo === "termino") === (c.tesauroId !== null), {
+    message: "Un campo de término lleva su tesauro, y los demás no",
+    path: ["tesauroId"],
+  })
+  .refine((c) => (c.tipo === "diccionario") === (c.diccionarioId !== null), {
+    message: "Un campo de diccionario lleva su diccionario, y los demás no",
+    path: ["diccionarioId"],
+  });
 
 export const CampoCambios = z
   .object({
@@ -133,6 +155,9 @@ export const CampoCambios = z
     grupo: nombre("El grupo no puede quedar vacío"),
     orden: z.number().int().min(0).max(100_000),
     obligatorio: z.boolean(),
+    /** Solo en un campo de término o de diccionario, según su tipo. */
+    tesauroId: idVocabulario,
+    diccionarioId: idVocabulario,
   })
   .partial()
   .refine((c) => Object.values(c).some((v) => v !== undefined), "No hay cambios");

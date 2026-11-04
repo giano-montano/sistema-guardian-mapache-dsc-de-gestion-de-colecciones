@@ -11,3 +11,18 @@ export function normalizarCodigo(valor: string | number): string {
   const tramos = s.match(/[A-Z]+|[0-9]+/g) ?? [];
   return tramos.map((t) => (/^[0-9]/.test(t) ? t.replace(/^0+(?=\d)/, "") : t)).join("");
 }
+
+/**
+ * Clave técnica estable a partir de un nombre visible (campos, diccionarios): «Taller / comunidad» → «taller_comunidad».
+ * `\p{M}` son las marcas diacríticas que deja `normalize("NFD")`: quitarlas quita las tildes.
+ */
+export function claveTecnica(nombre: string, prefijo = "campo"): string {
+  const base = nombre
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 40);
+  return /^[a-z]/.test(base) ? base : `${prefijo}_${base}`.replace(/_+$/, "");
+}

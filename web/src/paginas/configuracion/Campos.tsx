@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CampoCambios, CampoNuevo, ETIQUETAS_TIPO_CAMPO, TIPOS_CAMPO_NUEVO } from "@matp/esquemas";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { useMutation } from "@tanstack/react-query";
+import { useForm, useWatch, type FieldError as ErrorDeCampo, type UseFormRegisterReturn } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
 import { Badge } from "@/components/ui/badge";
@@ -16,14 +16,18 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
-import { Casilla, CLAVES, ErrorDe, useAlGuardar } from "./comun";
+import { Casilla, CLAVES, ErrorDe, useAlGuardar, useCampos, useDiccionarios, useTesauros } from "@/componentes/comunes";
 
-type Campo = Awaited<ReturnType<typeof leerCampos>>[number];
-const leerCampos = () => leer(api.configuracion.campos.$get());
+type Campo = NonNullable<ReturnType<typeof useCampos>["data"]>[number];
 
 export function Campos() {
   const { puede } = useSesion();
-  const campos = useQuery({ queryKey: [CLAVES.campos], queryFn: leerCampos });
+  const campos = useCampos();
+  const tesauros = useTesauros();
+  const diccionarios = useDiccionarios();
+  const vocabulario = (c: Campo) =>
+    tesauros.data?.find((t) => t.id === c.tesauroId)?.nombre ??
+    diccionarios.data?.find((d) => d.id === c.diccionarioId)?.nombre;
   const alGuardar = useAlGuardar(CLAVES.campos);
   const activar = useMutation({
     mutationFn: ({ id, activo }: { id: number; activo: boolean }) =>
@@ -59,7 +63,13 @@ export function Campos() {
                     {c.esBase && <Badge variant="outline">Base</Badge>}{" "}
                     {!c.activo && <Badge variant="outline">Inactivo</Badge>}
                   </TableCell>
-                  <TableCell>{ETIQUETAS_TIPO_CAMPO[c.tipo]}</TableCell>
+                  <TableCell>
+                    {ETIQUETAS_TIPO_CAMPO[c.tipo]}
+                    {vocabulario(c) && <span className="block text-xs text-muted-foreground">{vocabulario(c)}</span>}
+                    {c.tipo === "termino" && c.tesauroId === null && (
+                      <span className="block text-xs text-destructive">Sin tesauro: elige uno en «Ajustar»</span>
+                    )}
+                  </TableCell>
                   <TableCell>{c.grupo}</TableCell>
                   <TableCell className="space-x-1 text-right whitespace-nowrap">
                     {puede("configuracion:editar") && (
@@ -94,7 +104,14 @@ function EditarCampo({ campo }: { campo: Campo }) {
   const alGuardar = useAlGuardar(CLAVES.campos);
   const form = useForm<z.input<typeof CampoCambios>, unknown, z.output<typeof CampoCambios>>({
     resolver: zodResolver(CampoCambios),
-    values: { etiqueta: campo.etiqueta, grupo: campo.grupo, orden: campo.orden, obligatorio: campo.obligatorio },
+    values: {
+      etiqueta: campo.etiqueta,
+      grupo: campo.grupo,
+      orden: campo.orden,
+      obligatorio: campo.obligatorio,
+      ...(campo.tipo === "termino" && { tesauroId: campo.tesauroId }),
+      ...(campo.tipo === "diccionario" && { diccionarioId: campo.diccionarioId }),
+    },
   });
   const guardar = useMutation({
     mutationFn: (cambios: z.output<typeof CampoCambios>) =>
@@ -135,6 +152,13 @@ function EditarCampo({ campo }: { campo: Campo }) {
               <Input id="orden" type="number" {...form.register("orden", { valueAsNumber: true })} />
               <FieldError errors={[errores.orden]} />
             </Field>
+            <SelectorVocabulario
+              tipo={campo.tipo}
+              tesauro={form.register("tesauroId", { setValueAs: aId })}
+              diccionario={form.register("diccionarioId", { setValueAs: aId })}
+              errorTesauro={errores.tesauroId}
+              errorDiccionario={errores.diccionarioId}
+            />
             <Casilla {...form.register("obligatorio")}>Obligatorio</Casilla>
           </FieldGroup>
           <DialogFooter>
@@ -152,7 +176,7 @@ function NuevoCampo() {
   const alGuardar = useAlGuardar(CLAVES.campos);
   const form = useForm<z.input<typeof CampoNuevo>, unknown, z.output<typeof CampoNuevo>>({
     resolver: zodResolver(CampoNuevo),
-    defaultValues: { etiqueta: "", tipo: "texto", grupo: "", obligatorio: false },
+    defaultValues: { etiqueta: "", tipo: "texto", grupo: "", obligatorio: false, tesauroId: null, diccionarioId: null },
   });
   const crear = useMutation({
     mutationFn: (datos: z.output<typeof CampoNuevo>) => leer(api.configuracion.campos.$post({ json: datos })),
@@ -162,6 +186,7 @@ function NuevoCampo() {
     },
   });
   const errores = form.formState.errors;
+  const tipo = useWatch({ control: form.control, name: "tipo" });
 
   return (
     <Card>
@@ -179,7 +204,16 @@ function NuevoCampo() {
             </Field>
             <Field data-invalid={Boolean(errores.tipo)}>
               <FieldLabel htmlFor="nuevo-tipo">Tipo</FieldLabel>
-              <NativeSelect id="nuevo-tipo" {...form.register("tipo")}>
+              <NativeSelect
+                id="nuevo-tipo"
+                {...form.register("tipo", {
+                  // El vocabulario va con el tipo: al cambiarlo, se elige de nuevo.
+                  onChange: () => {
+                    form.setValue("tesauroId", null);
+                    form.setValue("diccionarioId", null);
+                  },
+                })}
+              >
                 {TIPOS_CAMPO_NUEVO.map((t) => (
                   <NativeSelectOption key={t} value={t}>
                     {ETIQUETAS_TIPO_CAMPO[t]}
@@ -188,6 +222,13 @@ function NuevoCampo() {
               </NativeSelect>
               <FieldError errors={[errores.tipo]} />
             </Field>
+            <SelectorVocabulario
+              tipo={tipo}
+              tesauro={form.register("tesauroId", { setValueAs: aId })}
+              diccionario={form.register("diccionarioId", { setValueAs: aId })}
+              errorTesauro={errores.tesauroId}
+              errorDiccionario={errores.diccionarioId}
+            />
             <Field data-invalid={Boolean(errores.grupo)}>
               <FieldLabel htmlFor="nuevo-grupo">Grupo del formulario</FieldLabel>
               <Input id="nuevo-grupo" placeholder="Catalogación" {...form.register("grupo")} />
@@ -202,4 +243,52 @@ function NuevoCampo() {
       </CardContent>
     </Card>
   );
+}
+
+/** Lo que llega de un `<select>`: un id, o vacío para «ninguno». */
+const aId = (v: string) => (v ? Number(v) : null);
+
+/** El tesauro de un campo de término o el diccionario de uno de diccionario (RF-54). Para otros tipos, nada. */
+function SelectorVocabulario(props: {
+  tipo: string;
+  tesauro: UseFormRegisterReturn;
+  diccionario: UseFormRegisterReturn;
+  errorTesauro?: ErrorDeCampo;
+  errorDiccionario?: ErrorDeCampo;
+}) {
+  const tesauros = useTesauros();
+  const diccionarios = useDiccionarios();
+  if (props.tipo === "termino")
+    return (
+      <Field data-invalid={Boolean(props.errorTesauro)}>
+        <FieldLabel htmlFor="campo-tesauro">Tesauro</FieldLabel>
+        <NativeSelect id="campo-tesauro" {...props.tesauro}>
+          <NativeSelectOption value="">Elige un tesauro…</NativeSelectOption>
+          {/* Los inactivos aparecen para que se vea el actual de un campo; la API no deja elegir uno nuevo inactivo. */}
+          {tesauros.data?.map((t) => (
+            <NativeSelectOption key={t.id} value={t.id}>
+              {t.nombre}
+              {!t.activo && " (inactivo)"}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        <FieldError errors={[props.errorTesauro]} />
+      </Field>
+    );
+  if (props.tipo === "diccionario")
+    return (
+      <Field data-invalid={Boolean(props.errorDiccionario)}>
+        <FieldLabel htmlFor="campo-diccionario">Diccionario</FieldLabel>
+        <NativeSelect id="campo-diccionario" {...props.diccionario}>
+          <NativeSelectOption value="">Elige un diccionario…</NativeSelectOption>
+          {diccionarios.data?.map((d) => (
+            <NativeSelectOption key={d.id} value={d.id}>
+              {d.nombre}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        <FieldError errors={[props.errorDiccionario]} />
+      </Field>
+    );
+  return null;
 }

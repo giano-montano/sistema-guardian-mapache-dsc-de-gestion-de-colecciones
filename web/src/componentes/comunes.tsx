@@ -1,11 +1,11 @@
-// Piezas que comparten las pantallas de configuración.
+// Piezas que comparten las pantallas de configuración y de vocabularios.
 import type { InputHTMLAttributes, ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { api, leer } from "@/lib/api";
 
-/** Claves de caché de las consultas de configuración, para invalidarlas después de guardar. */
+/** Claves de caché de las consultas de configuración y vocabularios, para invalidarlas después de guardar. */
 export const CLAVES = {
   campos: "campos",
   tipos: "tipos-identificador",
@@ -13,7 +13,20 @@ export const CLAVES = {
   regimenes: "regimenes",
   reglasImportacion: "reglas-importacion",
   institucion: "institucion",
+  tesauros: "tesauros",
+  terminos: "terminos",
+  diccionarios: "diccionarios",
+  normalizacion: "normalizacion",
 } as const;
+
+export const useCampos = () =>
+  useQuery({ queryKey: [CLAVES.campos], queryFn: () => leer(api.configuracion.campos.$get()) });
+
+export const useTesauros = () =>
+  useQuery({ queryKey: [CLAVES.tesauros], queryFn: () => leer(api.vocabularios.tesauros.$get()) });
+
+export const useDiccionarios = () =>
+  useQuery({ queryKey: [CLAVES.diccionarios], queryFn: () => leer(api.vocabularios.diccionarios.$get()) });
 
 export const useRegimenes = () =>
   useQuery({ queryKey: [CLAVES.regimenes], queryFn: () => leer(api.configuracion.regimenes.$get()) });

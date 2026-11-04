@@ -1,5 +1,5 @@
 // Rutas de la SPA (D-15: todo el enrutamiento es del cliente). Cada pantalla vive en src/paginas/.
-// Hay pantallas de sesión, piezas, consulta, usuarios y configuración; las demás llegan con su componente.
+// Hay pantallas de sesión, piezas, consulta, usuarios, configuración y vocabularios; las demás llegan con su componente.
 import { Navigate, Route, Routes } from "react-router";
 import { Marco } from "@/componentes/Marco";
 import { Campos } from "@/paginas/configuracion/Campos";
@@ -13,6 +13,10 @@ import { IniciarSesion } from "@/paginas/IniciarSesion";
 import { NuevaPieza } from "@/paginas/NuevaPieza";
 import { Piezas } from "@/paginas/Piezas";
 import { Usuarios } from "@/paginas/Usuarios";
+import { Diccionarios } from "@/paginas/vocabularios/Diccionarios";
+import { Normalizacion } from "@/paginas/vocabularios/Normalizacion";
+import { Tesauros } from "@/paginas/vocabularios/Tesauros";
+import { Vocabularios } from "@/paginas/vocabularios/Vocabularios";
 
 export function App() {
   return (
@@ -31,6 +35,11 @@ export function App() {
           <Route path="tenencia" element={<Regimenes />} />
           <Route path="importacion" element={<ReglasImportacion />} />
           <Route path="institucion" element={<Institucion />} />
+        </Route>
+        <Route path="/vocabularios" element={<Vocabularios />}>
+          <Route path="tesauros" element={<Tesauros />} />
+          <Route path="diccionarios" element={<Diccionarios />} />
+          <Route path="normalizacion" element={<Normalizacion />} />
         </Route>
         <Route path="*" element={<p className="text-muted-foreground">Esta página no existe.</p>} />
       </Route>

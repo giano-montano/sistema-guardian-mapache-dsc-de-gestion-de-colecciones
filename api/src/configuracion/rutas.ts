@@ -214,7 +214,8 @@ export const rutasConfiguracion = new OpenAPIHono<Entorno>()
     }),
     async (c) => {
       const { rows } = await pool.query<z.infer<typeof CampoFicha>>(
-        `select id, clave, etiqueta, tipo, grupo, orden, obligatorio, es_base as "esBase", activo
+        `select id, clave, etiqueta, tipo, grupo, orden, obligatorio, es_base as "esBase", activo,
+                tesauro_id as "tesauroId", diccionario_id as "diccionarioId"
            from campo_ficha order by orden, id`,
       );
       return c.json(rows, 200);
