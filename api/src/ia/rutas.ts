@@ -1,0 +1,87 @@
+// Componente `ia` (RIA-01, RIA-02): montadas en /api/ia. Fuera del núcleo: si la IA no está habilitada o el proveedor
+// falla, responde 503 y nada más se rompe (RNF-16). Extraer pide `piezas:editar` y buscar, `consulta:ver` (ERS);
+// actualizar el índice, `configuracion:editar`.
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
+import {
+  BusquedaSemantica,
+  EstadoIndice,
+  IdEnRuta,
+  PedidoExtraccion,
+  ResultadoExtraccion,
+  ResultadoSemantico,
+} from "@matp/esquemas";
+import { config } from "../config";
+import { json, respuestasDeError } from "../http/openapi";
+import { requierePermiso } from "../http/sesion";
+import type { Entorno } from "../http/tipos";
+import { actualizarIndice, estadoIndice } from "./indice";
+import { proveedor } from "./proveedores";
+import { buscarPorSignificado, extraer } from "./servicio";
+
+export const rutasIa = new OpenAPIHono<Entorno>()
+  .openapi(
+    createRoute({
+      method: "post",
+      path: "/piezas/{id}/extraccion",
+      tags: ["ia"],
+      summary: "Propone datos para la ficha a partir de un texto libre; no guarda nada (RIA-01)",
+      middleware: [requierePermiso("piezas", "editar")] as const,
+      request: { params: IdEnRuta, body: { required: true, ...json(PedidoExtraccion) } },
+      responses: {
+        200: { description: "Propuestas", ...json(ResultadoExtraccion) },
+        ...respuestasDeError(400, 401, 403, 404, 503),
+      },
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const { texto } = c.req.valid("json");
+      return c.json(await extraer(id, texto, c.var.principal), 200);
+    },
+  )
+  .openapi(
+    createRoute({
+      method: "get",
+      path: "/busqueda",
+      tags: ["ia"],
+      summary: "Busca piezas por el significado de la consulta, con los permisos de la búsqueda normal (RIA-02)",
+      middleware: [requierePermiso("consulta", "ver")] as const,
+      request: { query: BusquedaSemantica },
+      responses: {
+        200: { description: "Piezas", ...json(ResultadoSemantico) },
+        ...respuestasDeError(400, 401, 403, 503),
+      },
+    }),
+    async (c) => {
+      const { q, limite } = c.req.valid("query");
+      return c.json(await buscarPorSignificado(q, limite, c.var.principal), 200);
+    },
+  )
+  .openapi(
+    createRoute({
+      method: "get",
+      path: "/indice",
+      tags: ["ia"],
+      summary: "Cuántas piezas están en el índice semántico y cuántas faltan",
+      middleware: [requierePermiso("configuracion", "ver")] as const,
+      responses: { 200: { description: "Estado", ...json(EstadoIndice) }, ...respuestasDeError(401, 403) },
+    }),
+    async (c) => {
+      const ia = config.ia();
+      const modelo = ia.habilitada ? proveedor().modeloEmbeddings : ia.modeloEmbeddings;
+      return c.json({ habilitada: ia.habilitada, ...(await estadoIndice(modelo)) }, 200);
+    },
+  )
+  .openapi(
+    createRoute({
+      method: "post",
+      path: "/indice",
+      tags: ["ia"],
+      summary: "Calcula los embeddings pendientes durante unos segundos y devuelve el avance (RIA-02)",
+      middleware: [requierePermiso("configuracion", "editar")] as const,
+      responses: { 200: { description: "Estado", ...json(EstadoIndice) }, ...respuestasDeError(401, 403, 503) },
+    }),
+    async (c) => {
+      const { calculadas: _, ...estado } = await actualizarIndice(c.var.principal.usuarioId);
+      return c.json({ habilitada: true, ...estado }, 200);
+    },
+  );

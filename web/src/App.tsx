@@ -19,6 +19,8 @@ import { Lote } from "@/paginas/importacion/Lote";
 import { Plantillas } from "@/paginas/importacion/Plantillas";
 import { IniciarSesion } from "@/paginas/IniciarSesion";
 import { NuevaPieza } from "@/paginas/NuevaPieza";
+import { BusquedaSemantica } from "@/paginas/BusquedaSemantica";
+import { IndiceIa } from "@/paginas/configuracion/IndiceIa";
 import { Piezas } from "@/paginas/Piezas";
 import { Reportes } from "@/paginas/Reportes";
 import { Auditoria } from "@/paginas/seguridad/Auditoria";
@@ -38,6 +40,7 @@ export function App() {
         <Route index element={<Navigate to="/piezas" replace />} />
         <Route path="/piezas" element={<Piezas />} />
         <Route path="/piezas/nueva" element={<NuevaPieza />} />
+        <Route path="/piezas/significado" element={<BusquedaSemantica />} />
         <Route path="/piezas/:id" element={<FichaPieza />} />
         <Route path="/colecciones" element={<Colecciones />} />
         <Route path="/reportes" element={<Reportes />} />
@@ -57,6 +60,7 @@ export function App() {
           <Route path="importacion" element={<ReglasImportacion />} />
           <Route path="institucion" element={<Institucion />} />
           <Route path="respaldo" element={<Respaldo />} />
+          <Route path="ia" element={<IndiceIa />} />
         </Route>
         <Route path="/importacion" element={<Importacion />}>
           <Route index element={<Navigate to="cargas" replace />} />

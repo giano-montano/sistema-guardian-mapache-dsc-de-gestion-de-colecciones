@@ -57,6 +57,30 @@ export const config = {
     /** Tamaño máximo por archivo (RNF-12). La política definitiva depende de P-07: por eso es configurable. */
     maxBytes: num(env.MEDIOS_MAX_MB, 20) * 1_000_000,
   },
+  /**
+   * IA fuera del núcleo (RIA-01, RIA-02, A-06): Groq para extraer datos de un texto y Workers AI para los embeddings
+   * (D-02). Apagada por omisión: manda texto de las piezas afuera, y con datos reales eso lo autorizan el museo y el
+   * arquitecto (D-01, RNF-18). `simulado` no sale a la red: sirve para desarrollar y para las pruebas, nunca en la
+   * nube. Se lee al usar, no al cargar: en la Lambda, las claves llegan desde SSM.
+   */
+  ia: () => {
+    const proveedor = env.IA_PROVEEDOR === "simulado" && !enLaNube ? "simulado" : "externo";
+    const conClaves = Boolean(env.GROQ_API_KEY && env.CLOUDFLARE_ACCOUNT_ID && env.CLOUDFLARE_API_TOKEN);
+    return {
+      habilitada: env.IA_HABILITADA === "si" && (proveedor === "simulado" || conClaves),
+      proveedor,
+      groqClave: env.GROQ_API_KEY ?? "",
+      groqModelo: env.GROQ_MODELO ?? "llama-3.3-70b-versatile",
+      cloudflareCuenta: env.CLOUDFLARE_ACCOUNT_ID ?? "",
+      cloudflareToken: env.CLOUDFLARE_API_TOKEN ?? "",
+      modeloEmbeddings: "@cf/baai/bge-m3",
+      /** Tiempo máximo de cada llamada al proveedor, en ms, y reintentos ante una falla (guía §4). */
+      espera: num(env.IA_ESPERA_MS, 20_000),
+      reintentos: 2,
+      /** Lo máximo que una respuesta espera a la IA, con todos sus reintentos: menos que los 29 s de API Gateway. */
+      limite: 25_000,
+    } as const;
+  },
   // Tope de la gratuita (Vercel: 4,5 MB por request). Se aplica en todos los entornos para que un cuerpo
   // grande falle igual en AWS y en local (transicion-desde-aws.md, sección 3).
   maxBytesCuerpo: 4_500_000,

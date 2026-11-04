@@ -23,6 +23,8 @@ export const Sesion = z.object({
   permisos: z.array(z.string()),
   /** Lo que el rol no ve (RF-57), para no mostrarlo. La API lo quita de todos modos. */
   ocultos: z.array(z.string()),
+  /** Si la IA está habilitada (RIA-01, RIA-02): sin ella, la SPA no ofrece sus funciones. */
+  ia: z.boolean(),
 });
 
 /** Todos los permisos posibles, como `modulo:accion`. */

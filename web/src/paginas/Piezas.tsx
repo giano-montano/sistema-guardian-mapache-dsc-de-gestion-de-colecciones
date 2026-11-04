@@ -50,7 +50,7 @@ const exportable = (params: URLSearchParams) =>
 const FILTRABLES = new Set(["texto", "texto_largo", "medida", "numero", "fecha", "termino", "diccionario", "si_no"]);
 
 export function Piezas() {
-  const { puede } = useSesion();
+  const { puede, sesion } = useSesion();
   const [params, setParams] = useSearchParams();
   const filtros = Object.fromEntries(FILTROS.flatMap((f) => (params.get(f) ? [[f, params.get(f)!]] : [])));
   const { codigo = "", texto = "" } = filtros;
@@ -111,6 +111,11 @@ export function Piezas() {
               <Link to={estado === "bajas" ? "/piezas" : "/piezas?estado=bajas"}>
                 {estado === "bajas" ? "Ver activas" : "Ver dadas de baja"}
               </Link>
+            </Button>
+          )}
+          {sesion?.ia && (
+            <Button variant="outline" asChild>
+              <Link to="/piezas/significado">Buscar por significado</Link>
             </Button>
           )}
           {puede("consulta:exportar") && (

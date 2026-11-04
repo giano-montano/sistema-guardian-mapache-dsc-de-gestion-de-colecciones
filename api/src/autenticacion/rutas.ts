@@ -3,6 +3,7 @@
 // contraseña (RF-50). Montadas en /api/sesion.
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { CambioContrasena, Ok, Sesion } from "@matp/esquemas";
+import { config } from "../config";
 import { transaccion } from "../compartido/db";
 import { ErrorDeNegocio } from "../http/errores";
 import { json, respuestasDeError } from "../http/openapi";
@@ -27,6 +28,7 @@ export const rutasSesion = new OpenAPIHono<Entorno>()
           rol: p.rol,
           permisos: [...p.permisos],
           ocultos: [...p.ocultos],
+          ia: config.ia().habilitada,
         },
         200,
       );

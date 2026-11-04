@@ -65,6 +65,8 @@ La API no necesita configuración en local. Si quieres cambiar algo (otra BD, ot
 
 **Probar la SPA servida por la API,** como en la Lambda: corre `pnpm build`, entra en `api/` y corre `SPA_DIR=../web/dist BETTER_AUTH_URL=http://localhost:8080 pnpm dev`. Después abre <http://localhost:8080>.
 
+**Probar la IA** (búsqueda por significado y propuestas de datos): está apagada por omisión. Para probarla sin red ni claves, levanta la API con `IA_HABILITADA=si` e `IA_PROVEEDOR=simulado` (en `api/.env` o en la terminal); el proveedor simulado no manda nada afuera. Después entra en Configuración › Índice de IA y actualiza el índice. Con los proveedores reales hacen falta `GROQ_API_KEY`, `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN`, y **solo con datos sintéticos** mientras el museo no autorice mandar sus datos afuera (D-01, RNF-18).
+
 **El contrato de la API** está en <http://localhost:8080/api/openapi.json>. Puedes abrirlo en <https://editor.swagger.io> o importarlo en Postman o Bruno.
 
 ## Problemas típicos
