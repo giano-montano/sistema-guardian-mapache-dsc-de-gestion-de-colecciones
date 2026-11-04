@@ -1,13 +1,16 @@
 // Rutas de la SPA (D-15: todo el enrutamiento es del cliente). Cada pantalla vive en src/paginas/.
-// Hay pantallas de sesión, piezas, consulta, usuarios, configuración y vocabularios; las demás llegan con su componente.
+// Hay pantallas de sesión, piezas y colecciones, consulta, usuarios, configuración y vocabularios; las demás llegan con
+// su componente.
 import { Navigate, Route, Routes } from "react-router";
 import { Marco } from "@/componentes/Marco";
+import { Colecciones } from "@/paginas/Colecciones";
 import { Campos } from "@/paginas/configuracion/Campos";
 import { Configuracion } from "@/paginas/configuracion/Configuracion";
 import { Institucion } from "@/paginas/configuracion/Institucion";
 import { Regimenes } from "@/paginas/configuracion/Regimenes";
 import { ReglasImportacion } from "@/paginas/configuracion/ReglasImportacion";
 import { TiposIdentificador } from "@/paginas/configuracion/TiposIdentificador";
+import { Ubicaciones } from "@/paginas/configuracion/Ubicaciones";
 import { FichaPieza } from "@/paginas/FichaPieza";
 import { IniciarSesion } from "@/paginas/IniciarSesion";
 import { NuevaPieza } from "@/paginas/NuevaPieza";
@@ -27,12 +30,14 @@ export function App() {
         <Route path="/piezas" element={<Piezas />} />
         <Route path="/piezas/nueva" element={<NuevaPieza />} />
         <Route path="/piezas/:id" element={<FichaPieza />} />
+        <Route path="/colecciones" element={<Colecciones />} />
         <Route path="/usuarios" element={<Usuarios />} />
         <Route path="/configuracion" element={<Configuracion />}>
           <Route index element={<Navigate to="campos" replace />} />
           <Route path="campos" element={<Campos />} />
           <Route path="identificadores" element={<TiposIdentificador />} />
           <Route path="tenencia" element={<Regimenes />} />
+          <Route path="ubicaciones" element={<Ubicaciones />} />
           <Route path="importacion" element={<ReglasImportacion />} />
           <Route path="institucion" element={<Institucion />} />
         </Route>

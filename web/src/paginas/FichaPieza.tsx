@@ -1,82 +1,75 @@
-// Ficha de una pieza (RF-44), su edición (RF-01) y la baja o restauración (RF-13), según los permisos.
-// PROTOTIPO DE ARQUITECTURA: faltan fotos, documentos, historiales, datos de origen y el resto de los campos.
-import { useState } from "react";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Baja, PiezaCambios } from "@matp/esquemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+// Ficha de una pieza (RF-44) y su edición (RF-01, RF-08, RF-09, RF-12, RF-25), según los permisos. Marca la información
+// incompleta (RF-27) y muestra los historiales de estado y de ubicación (RF-23, RF-26). Las acciones con su propio
+// flujo (identificadores, estado, curación, baja) están en `ficha/Acciones.tsx`.
+// PROTOTIPO DE ARQUITECTURA: faltan fotos, documentos y datos de origen (llegan con `adjuntos` e `importacion`).
+import { ETIQUETAS_REVISION, type FichaPieza as Ficha } from "@matp/esquemas";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { Link, useParams } from "react-router";
-import { toast } from "sonner";
 import type { z } from "zod";
+import {
+  type Campo,
+  CamposFicha,
+  type ValorCampo,
+  camposEditables,
+  type DatosFicha,
+  porGrupo,
+  valoresParaApi,
+} from "@/componentes/CamposFicha";
+import { CLAVES, ErrorDe, fecha, marcarErrores, useAlGuardar, useCampos, useDiccionarios } from "@/componentes/comunes";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
+import { CambiarEstado, Curacion, DarDeBaja, Identificadores, Restaurar } from "./ficha/Acciones";
 
-const fecha = (iso: string) => new Date(iso).toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short" });
+export type DatosDeFicha = z.infer<typeof Ficha>;
 
 export function FichaPieza() {
   const id = useParams().id!;
   const { puede } = useSesion();
+  const campos = useCampos();
   const ficha = useQuery({
-    queryKey: ["pieza", id],
+    queryKey: [CLAVES.pieza, id],
     queryFn: () => leer(api.consulta.piezas[":id"].$get({ param: { id } })),
   });
 
-  if (ficha.isPending) return <p className="text-muted-foreground">Cargando…</p>;
-  if (ficha.error)
-    return (
-      <Alert variant="destructive">
-        <AlertDescription>{ficha.error.message}</AlertDescription>
-      </Alert>
-    );
+  if (ficha.isPending || campos.isPending) return <p className="text-muted-foreground">Cargando…</p>;
+  if (ficha.error || campos.error) return <ErrorDe error={ficha.error ?? campos.error} />;
   const p = ficha.data;
+  const editable = puede("piezas:editar") && !p.bajaEn;
 
   return (
     <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
       <Card>
-        <CardHeader className="flex flex-row items-start justify-between gap-2">
-          <div>
+        <CardHeader>
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <CardTitle className="text-xl">{p.denominacion}</CardTitle>
-            <div className="mt-2 flex flex-wrap gap-1">
-              {p.identificadores.map((i) => (
-                <Badge key={i.id} variant="secondary">
-                  {i.tipo}: {i.valorOriginal}
-                </Badge>
-              ))}
+            <div className="flex flex-wrap gap-1">
+              {p.bajaEn && <Badge variant="destructive">Dada de baja</Badge>}
+              {p.faltantes.length > 0 && <Badge variant="outline">Incompleta</Badge>}
+              {p.revision && <Badge variant="secondary">Curación: {ETIQUETAS_REVISION[p.revision]}</Badge>}
             </div>
           </div>
-          {p.bajaEn && <Badge variant="destructive">Dada de baja</Badge>}
         </CardHeader>
         <CardContent className="space-y-4">
-          {p.bajaEn ? (
+          {p.bajaEn && (
             <Alert>
               <AlertDescription>
                 Dada de baja el {fecha(p.bajaEn)}. Motivo: {p.bajaMotivo}
               </AlertDescription>
             </Alert>
-          ) : null}
-          {puede("piezas:editar") && !p.bajaEn ? (
-            <EditarFicha id={id} denominacion={p.denominacion} descripcion={p.descripcion ?? ""} />
-          ) : (
-            <p className="whitespace-pre-line">
-              {p.descripcion || <span className="text-muted-foreground">Sin descripción</span>}
-            </p>
           )}
+          {p.faltantes.length > 0 && (
+            <Alert>
+              <AlertDescription>
+                Información incompleta. Faltan: {p.faltantes.map((f) => f.etiqueta).join(", ")}.
+              </AlertDescription>
+            </Alert>
+          )}
+          {editable ? <EditarFicha ficha={p} campos={campos.data} /> : <VerFicha ficha={p} campos={campos.data} />}
         </CardContent>
       </Card>
 
@@ -91,6 +84,10 @@ export function FichaPieza() {
             </p>
           </CardContent>
         </Card>
+        <Identificadores ficha={p} editable={editable} />
+        <CambiarEstado ficha={p} editable={editable} />
+        <HistorialUbicacion ficha={p} />
+        {p.revision && <Curacion ficha={p} />}
         {puede("piezas:aprobar") && (p.bajaEn ? <Restaurar id={id} /> : <DarDeBaja id={id} />)}
         <Button variant="ghost" asChild>
           <Link to="/piezas">← Volver a la búsqueda</Link>
@@ -100,122 +97,144 @@ export function FichaPieza() {
   );
 }
 
-function useRefrescarPieza(id: string) {
-  const cliente = useQueryClient();
-  return () =>
-    Promise.all([
-      cliente.invalidateQueries({ queryKey: ["pieza", id] }),
-      cliente.invalidateQueries({ queryKey: ["piezas"] }),
-    ]);
+/** Los términos asignados de cada campo de tesauro, por clave, como los espera el formulario. */
+function terminosPorClave(ficha: DatosDeFicha, campos: Campo[]) {
+  const porClave: Record<string, { id: number; etiqueta: string; ruta: string[] }[]> = {};
+  for (const c of campos.filter((c) => c.tipo === "termino"))
+    porClave[c.clave] = ficha.terminos
+      .filter((t) => t.campoId === c.id && t.terminoId !== null)
+      .map((t) => ({ id: t.terminoId!, etiqueta: t.etiqueta ?? t.valorOriginal, ruta: [] }));
+  return porClave;
 }
 
-function EditarFicha({ id, denominacion, descripcion }: { id: string; denominacion: string; descripcion: string }) {
-  const refrescar = useRefrescarPieza(id);
-  const form = useForm<z.input<typeof PiezaCambios>, unknown, z.output<typeof PiezaCambios>>({
-    resolver: zodResolver(PiezaCambios),
-    values: { denominacion, descripcion },
-  });
-  const guardar = useMutation({
-    mutationFn: (cambios: z.output<typeof PiezaCambios>) =>
-      leer(api.piezas[":id"].$patch({ param: { id }, json: cambios })),
-    onSuccess: async () => {
-      await refrescar();
-      toast.success("Cambios guardados");
+/** Los valores históricos de un campo de tesauro que aún no tienen término (RF-21): se muestran tal cual. */
+const historicos = (ficha: DatosDeFicha, campo: Campo) =>
+  ficha.terminos.filter((t) => t.campoId === campo.id && t.terminoId === null).map((t) => t.valorOriginal);
+
+function EditarFicha({ ficha, campos }: { ficha: DatosDeFicha; campos: Campo[] }) {
+  const alGuardar = useAlGuardar(CLAVES.pieza, CLAVES.piezas);
+  const form = useForm<DatosFicha>({
+    values: {
+      denominacion: ficha.denominacion,
+      identificadores: [],
+      estadoId: null,
+      coleccionId: ficha.coleccion?.id ?? null,
+      regimenId: ficha.regimen?.id ?? null,
+      condicionesUso: ficha.condicionesUso ?? "",
+      ubicacionId: ficha.ubicacion?.id ?? null,
+      valores: { ...(ficha.valores as Record<string, ValorCampo>), ...terminosPorClave(ficha, campos) },
     },
   });
-  const errores = form.formState.errors;
+  const guardar = useMutation({
+    mutationFn: (d: DatosFicha) =>
+      leer(
+        api.piezas[":id"].$patch({
+          param: { id: String(ficha.id) },
+          json: {
+            denominacion: d.denominacion,
+            coleccionId: d.coleccionId,
+            regimenId: d.regimenId,
+            condicionesUso: d.condicionesUso,
+            ...(d.ubicacionId !== null && { ubicacionId: d.ubicacionId }),
+            valores: valoresParaApi(d.valores),
+          },
+        }),
+      ),
+    onSuccess: () => alGuardar(),
+    onError: (e) => marcarErrores(e, form.setError),
+  });
+  const conHistoricos = campos.filter((c) => c.tipo === "termino" && historicos(ficha, c).length);
 
   return (
-    <form onSubmit={(e) => void form.handleSubmit((d) => guardar.mutate(d))(e)} noValidate>
-      <FieldGroup>
-        {guardar.error && (
-          <Alert variant="destructive">
-            <AlertDescription>{guardar.error.message}</AlertDescription>
-          </Alert>
-        )}
-        <Field data-invalid={Boolean(errores.denominacion)}>
-          <FieldLabel htmlFor="denominacion">Denominación</FieldLabel>
-          <Input id="denominacion" {...form.register("denominacion")} />
-          <FieldError errors={[errores.denominacion]} />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="descripcion">Descripción</FieldLabel>
-          <Textarea id="descripcion" rows={5} {...form.register("descripcion")} />
-        </Field>
-        <div>
-          <Button type="submit" disabled={guardar.isPending || !form.formState.isDirty}>
-            {guardar.isPending ? "Guardando…" : "Guardar cambios"}
-          </Button>
-        </div>
-      </FieldGroup>
+    <form onSubmit={(e) => void form.handleSubmit((d) => guardar.mutate(d))(e)} noValidate className="space-y-4">
+      <ErrorDe error={guardar.error} />
+      <CamposFicha form={form} campos={campos} />
+      {conHistoricos.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          Valores históricos sin normalizar:{" "}
+          {conHistoricos.map((c) => `${c.etiqueta}: ${historicos(ficha, c).join(", ")}`).join(" · ")}. Se asignan a un
+          término en Vocabularios › Normalización.
+        </p>
+      )}
+      <Button type="submit" disabled={guardar.isPending || !form.formState.isDirty}>
+        {guardar.isPending ? "Guardando…" : "Guardar cambios"}
+      </Button>
     </form>
   );
 }
 
-function DarDeBaja({ id }: { id: string }) {
-  const [abierto, setAbierto] = useState(false);
-  const refrescar = useRefrescarPieza(id);
-  const form = useForm({ resolver: zodResolver(Baja), defaultValues: { motivo: "" } });
-  const baja = useMutation({
-    mutationFn: (datos: z.output<typeof Baja>) => leer(api.piezas[":id"].baja.$post({ param: { id }, json: datos })),
-    onSuccess: async () => {
-      setAbierto(false);
-      await refrescar();
-      toast.success("Pieza dada de baja");
-    },
-  });
+function VerFicha({ ficha, campos }: { ficha: DatosDeFicha; campos: Campo[] }) {
+  const diccionarios = useDiccionarios();
+  const valores = ficha.valores as Record<string, ValorCampo>;
+  const texto = (c: Campo): string | null => {
+    if (c.tipo === "termino") {
+      const terminos = ficha.terminos.filter((t) => t.campoId === c.id);
+      return terminos.length
+        ? terminos.map((t) => t.etiqueta ?? `${t.valorOriginal} (sin normalizar)`).join(", ")
+        : null;
+    }
+    const v = valores[c.clave];
+    if (v === undefined || v === null) return null;
+    if (c.tipo === "si_no") return v ? "Sí" : "No";
+    if (c.tipo === "diccionario")
+      return diccionarios.data?.flatMap((d) => d.valores).find((x) => x.id === v)?.etiqueta ?? "…";
+    return String(v);
+  };
+  const generales: [string, string | null][] = [
+    ["Colección", ficha.coleccion?.nombre ?? null],
+    ["Régimen de tenencia", ficha.regimen?.nombre ?? null],
+    ["Condiciones de uso", ficha.condicionesUso],
+  ];
 
   return (
-    <Dialog open={abierto} onOpenChange={setAbierto}>
-      <DialogTrigger asChild>
-        <Button variant="destructive" className="w-full">
-          Dar de baja
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <form onSubmit={(e) => void form.handleSubmit((d) => baja.mutate(d))(e)} noValidate>
-          <DialogHeader>
-            <DialogTitle>Dar de baja la pieza</DialogTitle>
-            <DialogDescription>
-              No se borra: deja de salir en las búsquedas y conserva su historial. Se puede restaurar.
-            </DialogDescription>
-          </DialogHeader>
-          <FieldGroup className="my-4">
-            {baja.error && (
-              <Alert variant="destructive">
-                <AlertDescription>{baja.error.message}</AlertDescription>
-              </Alert>
-            )}
-            <Field data-invalid={Boolean(form.formState.errors.motivo)}>
-              <FieldLabel htmlFor="motivo">Motivo</FieldLabel>
-              <Textarea id="motivo" {...form.register("motivo")} />
-              <FieldError errors={[form.formState.errors.motivo]} />
-            </Field>
-          </FieldGroup>
-          <DialogFooter>
-            <Button type="submit" variant="destructive" disabled={baja.isPending}>
-              Confirmar la baja
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <div className="space-y-4">
+      <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[12rem_1fr]">
+        {generales.map(([etiqueta, valor]) => (
+          <Fila key={etiqueta} etiqueta={etiqueta} valor={valor} />
+        ))}
+      </dl>
+      {porGrupo(camposEditables(campos, valores)).map(([grupo, delGrupo]) => (
+        <section key={grupo}>
+          <h3 className="mb-2 text-sm font-semibold">{grupo}</h3>
+          <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[12rem_1fr]">
+            {delGrupo.map((c) => (
+              <Fila key={c.clave} etiqueta={c.etiqueta} valor={texto(c)} />
+            ))}
+          </dl>
+        </section>
+      ))}
+    </div>
   );
 }
 
-function Restaurar({ id }: { id: string }) {
-  const refrescar = useRefrescarPieza(id);
-  const restaurar = useMutation({
-    mutationFn: () => leer(api.piezas[":id"].restaurar.$post({ param: { id } })),
-    onSuccess: async () => {
-      await refrescar();
-      toast.success("Pieza restaurada");
-    },
-    onError: (e) => toast.error(e.message),
-  });
+function Fila({ etiqueta, valor }: { etiqueta: string; valor: string | null }) {
   return (
-    <Button variant="outline" className="w-full" disabled={restaurar.isPending} onClick={() => restaurar.mutate()}>
-      Restaurar la pieza
-    </Button>
+    <>
+      <dt className="text-muted-foreground">{etiqueta}</dt>
+      <dd className="whitespace-pre-line">{valor ?? <span className="text-muted-foreground">—</span>}</dd>
+    </>
+  );
+}
+
+function HistorialUbicacion({ ficha }: { ficha: DatosDeFicha }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Ubicación</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2 text-sm">
+        <p>{ficha.ubicacion?.nombre ?? <span className="text-muted-foreground">Sin ubicación</span>}</p>
+        {ficha.historialUbicacion.length > 0 && (
+          <ul className="space-y-1 border-t pt-2 text-xs text-muted-foreground">
+            {ficha.historialUbicacion.map((h, i) => (
+              <li key={i}>
+                {fecha(h.en)} · {h.usuario}: {h.anterior ? `${h.anterior} → ` : ""}
+                {h.nuevo}
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   );
 }

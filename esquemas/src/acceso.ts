@@ -8,6 +8,7 @@ export const MODULOS = [
   "consulta",
   "seguridad",
   "configuracion",
+  "colecciones",
 ] as const;
 export const ACCIONES = ["ver", "crear", "editar", "aprobar", "exportar"] as const;
 export type Modulo = (typeof MODULOS)[number];
