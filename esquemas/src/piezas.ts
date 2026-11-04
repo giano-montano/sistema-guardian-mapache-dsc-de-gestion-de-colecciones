@@ -182,6 +182,12 @@ export const FichaPieza = z.object({
   bajaMotivo: z.string().nullable(),
 });
 
+const FiltroCampo = z
+  .string()
+  .trim()
+  .max(250)
+  .regex(/^[a-z][a-z0-9_]*:.+$/, "Cada filtro por campo va como clave:valor");
+
 export const FiltrosPiezas = Paginacion.extend({
   /** Código en cualquier formato: se compara normalizado (RF-41). */
   codigo: z.string().trim().max(100).optional(),
@@ -195,6 +201,15 @@ export const FiltrosPiezas = Paginacion.extend({
   incompletas: z.enum(["si", "no"]).optional(),
   estadoId: z.coerce.number().int().positive().optional(),
   revision: z.enum(REVISIONES).optional(),
+  /** Incluyen las subcolecciones y las ubicaciones que dependen de la elegida (RF-42). */
+  coleccionId: z.coerce.number().int().positive().optional(),
+  ubicacionId: z.coerce.number().int().positive().optional(),
+  regimenId: z.coerce.number().int().positive().optional(),
+  /**
+   * Filtros por los campos configurables, como `clave:valor`; se repite para combinarlos (RF-42, RF-43). Un término
+   * incluye a sus específicos; un diccionario se compara por el id del valor; un texto, por contener, sin tildes.
+   */
+  campo: z.union([FiltroCampo, z.array(FiltroCampo).max(20, "Combina hasta 20 filtros por campo")]).optional(),
 });
 
 export const PiezaListada = z.object({
