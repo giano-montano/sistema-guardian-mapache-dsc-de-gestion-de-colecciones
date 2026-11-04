@@ -2,7 +2,7 @@
 // incompleta (RF-27) y muestra los historiales de estado y de ubicación (RF-23, RF-26). Las acciones con su propio
 // flujo (identificadores, estado, curación, baja) están en `ficha/Acciones.tsx`.
 // Las fotos y los documentos están en `ficha/Adjuntos.tsx` (RF-10, RF-11).
-// PROTOTIPO DE ARQUITECTURA: faltan los datos de origen (llegan con `importacion`).
+// Los datos de origen de cada importación que tocó la pieza se muestran al final (RF-37).
 import { ETIQUETAS_REVISION, type FichaPieza as Ficha } from "@matp/esquemas";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -78,6 +78,7 @@ export function FichaPieza() {
         </Card>
         {ve("fotos") && <Fotos piezaId={p.id} editable={editable} />}
         {ve("documentos") && <Documentos piezaId={p.id} editable={editable} />}
+        {p.origen.length > 0 && <DatosOrigen origen={p.origen} />}
       </div>
 
       <div className="space-y-4">
@@ -220,6 +221,31 @@ function VerFicha({ ficha, campos }: { ficha: DatosDeFicha; campos: Campo[] }) {
         </section>
       ))}
     </div>
+  );
+}
+
+/** Los valores del archivo de cada importación (RF-37), tal como venían, aunque no tengan un campo en la ficha. */
+function DatosOrigen({ origen }: { origen: DatosDeFicha["origen"] }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Datos de origen</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4 text-sm">
+        {origen.map((o) => (
+          <section key={`${o.loteId}-${o.fila}`}>
+            <h3 className="mb-2 text-muted-foreground">
+              {o.archivo}, fila {o.fila} · {fecha(o.en)}
+            </h3>
+            <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[14rem_1fr]">
+              {o.datos.map(([k, v]) => (
+                <Fila key={k} etiqueta={k} valor={v} />
+              ))}
+            </dl>
+          </section>
+        ))}
+      </CardContent>
+    </Card>
   );
 }
 

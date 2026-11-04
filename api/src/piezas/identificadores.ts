@@ -86,6 +86,8 @@ export async function insertarIdentificador(
   piezaId: number,
   regimenId: number | null,
   { tipoId, valor }: z.infer<typeof IdentificadorNuevo>,
+  /** Si viene de una importación, el lote: el identificador queda con fuente «lote» (RF-31). */
+  loteId: string | null = null,
 ) {
   const tipo = await leerTipo(tx, tipoId, !valor);
   if (!tipo || !tipo.activo) throw new ErrorDeNegocio(422, "El tipo de identificador no existe o está inactivo");
@@ -118,9 +120,10 @@ export async function insertarIdentificador(
   try {
     // `unico` se copia del tipo: el índice parcial identificador_unico_idx hace cumplir la unicidad (RF-04).
     const { rows } = await tx.query<{ id: number }>(
-      `insert into identificador (pieza_id, tipo_id, valor_original, valor_normalizado, unico, fuente)
-       select $1, t.id, $3, $4, t.unico, 'manual' from tipo_identificador t where t.id = $2 returning id::int`,
-      [piezaId, tipoId, asignado, normalizado],
+      `insert into identificador (pieza_id, tipo_id, valor_original, valor_normalizado, unico, fuente, lote_id)
+       select $1, t.id, $3, $4, t.unico, case when $5::uuid is null then 'manual' else 'lote' end, $5
+         from tipo_identificador t where t.id = $2 returning id::int`,
+      [piezaId, tipoId, asignado, normalizado, loteId],
     );
     return { id: rows[0]!.id, valor: asignado };
   } catch (e) {

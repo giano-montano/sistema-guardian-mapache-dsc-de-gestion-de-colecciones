@@ -1,6 +1,6 @@
 // Rutas de la SPA (D-15: todo el enrutamiento es del cliente). Cada pantalla vive en src/paginas/.
-// Hay pantallas de sesión, piezas y colecciones, consulta, seguridad (usuarios, roles y auditoría), configuración y
-// vocabularios; las demás llegan con su componente.
+// Hay pantallas de sesión, piezas y colecciones, consulta, importación, seguridad (usuarios, roles y auditoría),
+// configuración y vocabularios; las demás llegan con su componente.
 import { Navigate, Route, Routes } from "react-router";
 import { Marco } from "@/componentes/Marco";
 import { Colecciones } from "@/paginas/Colecciones";
@@ -12,6 +12,10 @@ import { ReglasImportacion } from "@/paginas/configuracion/ReglasImportacion";
 import { TiposIdentificador } from "@/paginas/configuracion/TiposIdentificador";
 import { Ubicaciones } from "@/paginas/configuracion/Ubicaciones";
 import { FichaPieza } from "@/paginas/FichaPieza";
+import { Cargas } from "@/paginas/importacion/Cargas";
+import { Importacion } from "@/paginas/importacion/Importacion";
+import { Lote } from "@/paginas/importacion/Lote";
+import { Plantillas } from "@/paginas/importacion/Plantillas";
 import { IniciarSesion } from "@/paginas/IniciarSesion";
 import { NuevaPieza } from "@/paginas/NuevaPieza";
 import { Piezas } from "@/paginas/Piezas";
@@ -50,6 +54,12 @@ export function App() {
           <Route path="importacion" element={<ReglasImportacion />} />
           <Route path="institucion" element={<Institucion />} />
         </Route>
+        <Route path="/importacion" element={<Importacion />}>
+          <Route index element={<Navigate to="cargas" replace />} />
+          <Route path="cargas" element={<Cargas />} />
+          <Route path="plantillas" element={<Plantillas />} />
+        </Route>
+        <Route path="/importacion/lotes/:id" element={<Lote />} />
         <Route path="/vocabularios" element={<Vocabularios />}>
           <Route path="tesauros" element={<Tesauros />} />
           <Route path="diccionarios" element={<Diccionarios />} />

@@ -1,7 +1,7 @@
 // Roles con sus permisos por acción (RF-52) y lo que cada rol no ve (RF-57). Los roles precargados son un borrador
 // (P-04): se editan como cualquier otro. La API verifica cada permiso y que siempre quede un administrador (RF-53).
 import { useState } from "react";
-import { ACCIONES, MODULOS, OCULTABLES_ADJUNTOS } from "@matp/esquemas";
+import { ACCIONES, MODULOS, OCULTABLES_EXTRA } from "@matp/esquemas";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Casilla, ErrorDe, useAlGuardar, useCampos } from "@/componentes/comunes";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +32,11 @@ const NOMBRE_ACCION: Record<(typeof ACCIONES)[number], string> = {
   editar: "Editar",
   aprobar: "Aprobar",
   exportar: "Exportar",
+};
+const NOMBRE_OCULTABLE: Record<(typeof OCULTABLES_EXTRA)[number], string> = {
+  fotos: "Fotografías",
+  documentos: "Documentos",
+  datos_origen: "Datos de origen de la importación",
 };
 // `estado_ubicacion` ya no se usa: el estado y la ubicación piden `piezas:editar`, como dice la ERS. Si un rol lo tiene,
 // se conserva al guardar, pero no se ofrece.
@@ -197,7 +202,7 @@ function VisibilidadRol({ rol }: { rol: RolDetalle }) {
     ...(campos.data ?? [])
       .filter((c) => c.clave !== "denominacion" && (c.activo || ocultos.has(c.clave)))
       .map((c) => [c.clave, c.etiqueta] as const),
-    ...OCULTABLES_ADJUNTOS.map((c) => [c, c === "fotos" ? "Fotografías" : "Documentos"] as const),
+    ...OCULTABLES_EXTRA.map((c) => [c, NOMBRE_OCULTABLE[c]] as const),
   ];
 
   return (

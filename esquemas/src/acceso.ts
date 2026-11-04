@@ -44,10 +44,13 @@ export const RolDatos = z.object({
   permisos: z.array(z.enum(PERMISOS as [Permiso, ...Permiso[]])).max(PERMISOS.length),
 });
 
-/** Además de los campos de la ficha, se pueden ocultar las fotos y los documentos enteros (guía §4). */
-export const OCULTABLES_ADJUNTOS = ["fotos", "documentos"] as const;
+/**
+ * Además de los campos de la ficha, se pueden ocultar enteros las fotos y los documentos (guía §4) y los datos de
+ * origen que trajo la importación (RF-37), que pueden incluir datos personales.
+ */
+export const OCULTABLES_EXTRA = ["fotos", "documentos", "datos_origen"] as const;
 
-/** Lo que un rol no ve: claves de campos de la ficha, `fotos` o `documentos` (RF-57). */
+/** Lo que un rol no ve: claves de campos de la ficha, `fotos`, `documentos` o `datos_origen` (RF-57). */
 export const Visibilidad = z.object({
   ocultos: z.array(z.string().regex(/^[a-z][a-z0-9_]*$/, "Clave de campo inválida")).max(500),
 });

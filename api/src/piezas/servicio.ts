@@ -74,12 +74,21 @@ function rechazarSiHayErrores(detalles: Detalle[]) {
 const sinVacios = (valores: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(valores).filter(([, v]) => v !== null));
 
-/** `ocultos`: lo que el rol de quien registra no ve (RF-57). No se le exige: la pieza queda incompleta (RF-27). */
+export interface OpcionesEscritura {
+  /** Lo que el rol de quien registra no ve (RF-57). No se le exige: la pieza queda incompleta (RF-27). */
+  ocultos?: ReadonlySet<string>;
+  /**
+   * La escritura la hace una importación (RF-36): no exige los obligatorios (la fila incompleta se carga como
+   * pendiente, RF-34), la pieza nueva queda pendiente de curación (RF-40) y la auditoría lleva el lote.
+   */
+  loteId?: string;
+}
+
 export async function crearPieza(
   tx: Tx,
   datos: z.infer<typeof PiezaNueva>,
   autorId: string,
-  ocultos: ReadonlySet<string> = new Set(),
+  { ocultos = new Set(), loteId }: OpcionesEscritura = {},
 ): Promise<number> {
   const campos = await leerCampos(tx);
   const detalles: Detalle[] = [];
@@ -104,7 +113,7 @@ export async function crearPieza(
     ubicacion: [datos.ubicacionId !== null, "ubicacionId"],
   };
   for (const c of campos.values()) {
-    if (c.clave === "denominacion" || ocultos.has(c.clave)) continue;
+    if (c.clave === "denominacion" || ocultos.has(c.clave) || loteId) continue;
     if (c.tipo === "sistema") {
       const [tiene, campo] = tieneSistema[c.clave] ?? [true, c.clave];
       if (!tiene) exigir(campos, c.clave, campo, detalles);
@@ -117,8 +126,8 @@ export async function crearPieza(
   const guardados = sinVacios(valores);
   const { rows } = await tx.query<{ id: number }>(
     `insert into pieza (denominacion, valores, coleccion_id, regimen_id, condiciones_uso, estado_id, ubicacion_id,
-                        creado_por, modificado_por)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $8) returning id::int`,
+                        creado_por, modificado_por, revision)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $8, $9) returning id::int`,
     [
       datos.denominacion,
       guardados,
@@ -128,6 +137,7 @@ export async function crearPieza(
       datos.estadoId,
       datos.ubicacionId,
       autorId,
+      loteId ? "pendiente" : null,
     ],
   );
   const id = rows[0]!.id;
@@ -137,7 +147,7 @@ export async function crearPieza(
     try {
       identificadores.push({
         tipoId: identificador.tipoId,
-        ...(await insertarIdentificador(tx, id, regimenId, identificador)),
+        ...(await insertarIdentificador(tx, id, regimenId, identificador, loteId ?? null)),
       });
     } catch (e) {
       if (e instanceof ErrorDeNegocio)
@@ -163,6 +173,7 @@ export async function crearPieza(
     entidad: "pieza",
     registroId: id,
     operacion: "crear",
+    loteId,
     nuevo: {
       denominacion: datos.denominacion,
       valores: guardados,
@@ -178,7 +189,13 @@ export async function crearPieza(
   return id;
 }
 
-export async function cambiarPieza(tx: Tx, id: number, cambios: z.infer<typeof PiezaCambios>, autorId: string) {
+export async function cambiarPieza(
+  tx: Tx,
+  id: number,
+  cambios: z.infer<typeof PiezaCambios>,
+  autorId: string,
+  { loteId }: Pick<OpcionesEscritura, "loteId"> = {},
+) {
   // Sin control de concurrencia: gana el último que guarda y la auditoría conserva los dos cambios (guía, §4).
   const actual = await bloquearActiva(tx, id);
 
@@ -262,6 +279,7 @@ export async function cambiarPieza(tx: Tx, id: number, cambios: z.infer<typeof P
     entidad: "pieza",
     registroId: id,
     operacion: "editar",
+    loteId,
     anterior: { ...sistema.anterior, valores: anteriorValores, terminos: anteriorTerminos },
     nuevo: { ...sistema.nuevo, valores, terminos: Object.fromEntries(terminos) },
   });

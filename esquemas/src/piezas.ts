@@ -5,6 +5,7 @@
 // forma; la API los valida contra el catálogo de campos vigente (RF-12): tipo, obligatoriedad y vocabulario.
 import { z } from "zod";
 import { Paginacion } from "./comun";
+import { DatosOrigen } from "./importacion";
 
 const id = z.number().int().positive();
 const nombre = (mensaje: string) => z.string().trim().min(1, mensaje).max(200);
@@ -180,6 +181,8 @@ export const FichaPieza = z.object({
   modificadoEn: z.string(),
   bajaEn: z.string().nullable(),
   bajaMotivo: z.string().nullable(),
+  /** Los valores del archivo de cada importación que tocó la pieza (RF-37). Vacío si el rol no los ve (RF-57). */
+  origen: z.array(DatosOrigen),
 });
 
 const FiltroCampo = z

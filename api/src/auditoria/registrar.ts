@@ -21,17 +21,31 @@ export interface EntradaAuditoria {
     | "corregir"
     | "importar"
     | "restablecer_contrasena"
-    | "cambiar_contrasena";
+    | "cambiar_contrasena"
+    | "aprobar"
+    | "cancelar"
+    | "decidir";
   anterior?: Record<string, unknown>;
   nuevo?: Record<string, unknown>;
   motivo?: string;
+  /** El lote de importación que hizo el cambio (guía §2). */
+  loteId?: string;
 }
 
 export async function registrarAuditoria(tx: Tx, e: EntradaAuditoria) {
   await tx.query(
-    `insert into auditoria (usuario_id, entidad, registro_id, operacion, valor_anterior, valor_nuevo, motivo)
-     values ($1, $2, $3, $4, $5, $6, $7)`,
-    [e.usuarioId, e.entidad, String(e.registroId), e.operacion, e.anterior ?? null, e.nuevo ?? null, e.motivo ?? null],
+    `insert into auditoria (usuario_id, entidad, registro_id, operacion, valor_anterior, valor_nuevo, motivo, lote_id)
+     values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [
+      e.usuarioId,
+      e.entidad,
+      String(e.registroId),
+      e.operacion,
+      e.anterior ?? null,
+      e.nuevo ?? null,
+      e.motivo ?? null,
+      e.loteId ?? null,
+    ],
   );
 }
 
