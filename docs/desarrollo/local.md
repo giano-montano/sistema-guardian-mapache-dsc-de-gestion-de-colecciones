@@ -16,7 +16,7 @@ No necesitas cuenta de AWS para desarrollar. Solo despliega el arquitecto (A-07)
 
 ```bash
 pnpm install       # instala los tres paquetes (api, web, esquemas)
-pnpm db:up         # levanta Postgres 18 con pgvector en el puerto 5433
+pnpm db:up         # levanta Postgres 18 con pgvector (puerto 5433) y el bucket de medios en MinIO (puerto 9000)
 pnpm migrar        # crea las tablas
 pnpm sembrar       # crea 4 usuarios y 60 piezas, todos SINTÉTICOS
 pnpm dev           # la API (http://localhost:8080) y la SPA (http://localhost:5173)
@@ -38,6 +38,7 @@ Los roles son un **borrador**: los definitivos dependen del museo (P-04 de la ER
 ```
 navegador ──▶ Vite :5173 ──/api/*──▶ API :8080 (tsx watch) ──▶ Postgres :5433 (Docker)
                (SPA con recarga en vivo)
+navegador ──PUT y GET con URL prefirmada──▶ MinIO :9000 (Docker, bucket matp-medios)
 ```
 
 Vite reenvía `/api` a la API. Así la SPA y la API comparten origen, como en producción (D-13), y la cookie de sesión funciona igual. La API se reinicia sola cuando guardas un archivo, y la SPA se recarga sola.
@@ -56,7 +57,7 @@ La API no necesita configuración en local. Si quieres cambiar algo (otra BD, ot
 | `pnpm build` | Compila la SPA (`web/dist`) y el paquete de la Lambda (`api/dist/lambda`) |
 | `pnpm migrar` | Aplica las migraciones pendientes |
 | `pnpm sembrar` | Carga los datos sintéticos (solo si la BD no tiene usuarios) |
-| `pnpm db:up` / `pnpm db:down` | Enciende o apaga el Postgres de Docker (los datos se conservan) |
+| `pnpm db:up` / `pnpm db:down` | Enciende o apaga el Postgres y el MinIO de Docker (los datos se conservan). MinIO hace de bucket de medios: la SPA sube y lee las fotos directo en él, con URL prefirmadas, como en AWS (A-03) |
 
 **Empezar con la BD vacía:** `pnpm db:down`, `docker volume rm matp_pgdata`, `pnpm db:up`, `pnpm migrar` y `pnpm sembrar`.
 
@@ -69,6 +70,7 @@ La API no necesita configuración en local. Si quieres cambiar algo (otra BD, ot
 | Síntoma | Causa y arreglo |
 |---|---|
 | `No hay Postgres en localhost:5433` al correr las pruebas | Docker no está corriendo, o falta `pnpm db:up` |
+| «El almacenamiento de fotos y documentos no está configurado» o la foto no sube | El MinIO no está corriendo: `pnpm db:up` lo levanta junto con Postgres |
 | `port is already allocated` al hacer `pnpm db:up` | Otro Postgres usa el 5433. Apágalo o cambia el puerto en `docker-compose.yml` y en `api/.env` (`DATABASE_URL` y `DATABASE_URL_TEST`) |
 | «Demasiados intentos» al iniciar sesión | El rate limit de BetterAuth: en local, todos los intentos cuentan como una sola IP. Espera 10 segundos |
 | La SPA muestra «Error interno» | Mira la terminal de `pnpm dev`: la API escribe el error ahí |

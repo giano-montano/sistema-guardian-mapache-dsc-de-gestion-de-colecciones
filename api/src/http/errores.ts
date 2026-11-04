@@ -7,7 +7,7 @@ import { HTTPException } from "hono/http-exception";
  */
 export class ErrorDeNegocio extends Error {
   constructor(
-    readonly status: 400 | 403 | 404 | 409 | 422,
+    readonly status: 400 | 403 | 404 | 409 | 422 | 503,
     mensaje: string,
     readonly detalles?: { campo: string; mensaje: string }[],
   ) {
