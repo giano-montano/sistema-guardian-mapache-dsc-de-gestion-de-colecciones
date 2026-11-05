@@ -5,6 +5,11 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Movimiento (transitions.dev): salida exponencial; abrir ~250 ms, cerrar ~150 ms (impeccable: 150 a 250 ms). */
+@theme {
+  --ease-salida: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: "Geist Variable", sans-serif;
@@ -39,6 +44,8 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
+  --color-atencion: var(--atencion);
+  --color-atencion-foreground: var(--atencion-foreground);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -48,84 +55,133 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+ * Paleta «pino y ocre». Verde pino como acción, selección y foco (los tintes vegetales de los textiles andinos);
+ * neutros fríos apenas verdosos; ocre solo para lo que espera trabajo. Interfaz de trabajo diario: sobria, el color
+ * marca acciones y estados, no decora. Contrastes: texto 15:1, texto secundario 5.6:1, blanco sobre pino 7.9:1.
+ */
 :root {
-  /* La paleta de los mockups del proyecto: fondo cálido, azul institucional y terracota de acento. */
-  --background: #f6f3ee;
-  --foreground: #1e2430;
-  --card: #ffffff;
-  --card-foreground: #1e2430;
-  --popover: #ffffff;
-  --popover-foreground: #1e2430;
-  --primary: #1f3a5f;
-  --primary-foreground: #ffffff;
-  --secondary: #e6edf6;
-  --secondary-foreground: #1f3a5f;
-  --muted: #efebe4;
-  --muted-foreground: #5b6472;
-  --accent: #efebe4;
-  --accent-foreground: #1e2430;
-  --destructive: #b42318;
-  --border: #ddd6cb;
-  --input: #cfc7ba;
-  --ring: #1f3a5f;
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: #1f3a5f;
-  --sidebar-foreground: #ffffff;
-  --sidebar-primary: #b5532b;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: rgb(255 255 255 / 18%);
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: rgb(255 255 255 / 18%);
-  --sidebar-ring: #ffffff;
+  color-scheme: light;
+  --background: oklch(0.973 0.003 165);
+  --foreground: oklch(0.235 0.018 170);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.235 0.018 170);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.235 0.018 170);
+  --primary: oklch(0.42 0.066 172);
+  --primary-foreground: oklch(0.99 0.004 165);
+  --secondary: oklch(0.94 0.016 168);
+  --secondary-foreground: oklch(0.35 0.06 172);
+  --muted: oklch(0.948 0.005 165);
+  --muted-foreground: oklch(0.49 0.016 170);
+  --accent: oklch(0.94 0.016 168);
+  --accent-foreground: oklch(0.3 0.05 172);
+  --destructive: oklch(0.52 0.19 27);
+  --border: oklch(0.9 0.008 165);
+  --input: oklch(0.85 0.01 165);
+  --ring: oklch(0.42 0.066 172);
+  /* Lo que espera trabajo (contadores «por atender»): ocre con texto oscuro. */
+  --atencion: oklch(0.79 0.13 80);
+  --atencion-foreground: oklch(0.3 0.05 70);
+  --chart-1: oklch(0.42 0.066 172);
+  --chart-2: oklch(0.62 0.08 172);
+  --chart-3: oklch(0.79 0.13 80);
+  --chart-4: oklch(0.55 0.09 230);
+  --chart-5: oklch(0.49 0.016 170);
+  --radius: 0.5rem;
+  /* El menú: una segunda capa neutra, un punto más oscura que el contenido. */
+  --sidebar: oklch(0.951 0.006 165);
+  --sidebar-foreground: oklch(0.3 0.02 170);
+  --sidebar-primary: oklch(0.42 0.066 172);
+  --sidebar-primary-foreground: oklch(0.99 0.004 165);
+  --sidebar-accent: oklch(0.915 0.022 168);
+  --sidebar-accent-foreground: oklch(0.3 0.06 172);
+  --sidebar-border: oklch(0.9 0.008 165);
+  --sidebar-ring: oklch(0.42 0.066 172);
 }
 
+/* Tema oscuro diseñado aparte (no es la inversión del claro). Hoy la SPA no lo activa. */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  color-scheme: dark;
+  --background: oklch(0.18 0.01 170);
+  --foreground: oklch(0.94 0.006 165);
+  --card: oklch(0.215 0.012 170);
+  --card-foreground: oklch(0.94 0.006 165);
+  --popover: oklch(0.235 0.012 170);
+  --popover-foreground: oklch(0.94 0.006 165);
+  --primary: oklch(0.74 0.09 170);
+  --primary-foreground: oklch(0.2 0.03 172);
+  --secondary: oklch(0.28 0.03 172);
+  --secondary-foreground: oklch(0.9 0.03 168);
+  --muted: oklch(0.26 0.01 170);
+  --muted-foreground: oklch(0.72 0.012 168);
+  --accent: oklch(0.28 0.03 172);
+  --accent-foreground: oklch(0.94 0.006 165);
+  --destructive: oklch(0.7 0.17 25);
+  --border: oklch(0.32 0.012 170);
+  --input: oklch(0.36 0.014 170);
+  --ring: oklch(0.74 0.09 170);
+  --atencion: oklch(0.8 0.12 82);
+  --atencion-foreground: oklch(0.25 0.04 70);
+  --chart-1: oklch(0.74 0.09 170);
+  --chart-2: oklch(0.6 0.07 172);
+  --chart-3: oklch(0.8 0.12 82);
+  --chart-4: oklch(0.68 0.09 230);
+  --chart-5: oklch(0.72 0.012 168);
+  --sidebar: oklch(0.2 0.011 170);
+  --sidebar-foreground: oklch(0.9 0.008 165);
+  --sidebar-primary: oklch(0.74 0.09 170);
+  --sidebar-primary-foreground: oklch(0.2 0.03 172);
+  --sidebar-accent: oklch(0.28 0.03 172);
+  --sidebar-accent-foreground: oklch(0.94 0.02 168);
+  --sidebar-border: oklch(0.3 0.012 170);
+  --sidebar-ring: oklch(0.74 0.09 170);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-color: var(--input) transparent;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    caret-color: var(--primary);
+  }
+  ::selection {
+    background-color: color-mix(in oklch, var(--primary) 22%, transparent);
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+  a,
+  button,
+  [role="button"],
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
+  }
+  /* El enfoque con teclado siempre se ve (web-design-guidelines). */
+  :focus-visible {
+    outline-color: var(--ring);
+  }
+  /* Sin movimiento si la persona lo pidió: todo queda en su estado final, nada oculto. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }

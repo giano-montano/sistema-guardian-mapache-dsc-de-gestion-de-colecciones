@@ -29,7 +29,7 @@ function Marcas({ pieza }: { pieza: PiezaDeLista }) {
   return (
     <span className="flex flex-wrap gap-1">
       {pieza.estado && <Badge variant="secondary">{pieza.estado}</Badge>}
-      {pieza.incompleta && <Badge variant="outline">Incompleta</Badge>}
+      {pieza.incompleta && <Badge variant="atencion">Incompleta</Badge>}
       {pieza.revision && <Badge variant="outline">Curación: {ETIQUETAS_REVISION[pieza.revision].toLowerCase()}</Badge>}
       {pieza.bajaEn && <Badge variant="destructive">Dada de baja</Badge>}
     </span>

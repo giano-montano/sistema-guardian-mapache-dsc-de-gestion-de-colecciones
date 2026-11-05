@@ -80,7 +80,7 @@ function ValoresDeCampo({ campoId, tesauroId }: { campoId: number; tesauroId: nu
   const totalPaginas = valores.data ? Math.max(1, Math.ceil(valores.data.total / TAMANO)) : 1;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="space-y-3">
         <ErrorDe error={valores.error} />
         {valores.data?.total === 0 && (

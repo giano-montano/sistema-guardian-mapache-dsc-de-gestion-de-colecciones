@@ -66,6 +66,25 @@ describe("reportes en pantalla (RF-45 a RF-47)", () => {
     expect(r.piezas.map((p) => p.coleccion)).toContainEqual(expect.stringMatching(/ › Mantas$/));
   });
 
+  it("trae las cifras del alcance y cuántas piezas tiene cada colección, de mayor a menor", async () => {
+    const r = (await (await consulta.pedir("GET", `/api/reportes/inventario?coleccionId=${padre}`)).json()) as {
+      resumen: Record<string, number | null>;
+      porColeccion: { coleccion: string; total: number }[];
+    };
+    // Las incompletas dependen de los campos obligatorios, que otras pruebas cambian en paralelo.
+    expect(r.resumen).toEqual({
+      piezas: 3,
+      incompletas: expect.any(Number) as unknown,
+      sinColeccion: 0,
+      sinEstado: 0,
+      sinUbicacion: 3,
+    });
+    expect(r.porColeccion).toEqual([
+      { coleccion: expect.stringMatching(/ › Mantas$/) as unknown, total: 2 },
+      { coleccion: expect.not.stringMatching(/›/) as unknown, total: 1 },
+    ]);
+  });
+
   it("agrupa por estado con el subtotal de cada grupo (RF-46)", async () => {
     const r = (await (await consulta.pedir("GET", `/api/reportes/estados?coleccionId=${padre}`)).json()) as {
       total: number;
@@ -111,6 +130,8 @@ describe("archivos (RF-48, RF-49)", () => {
     expect(filas[0]).toEqual(["Inventario"]);
     expect(filas.flat()).toContain(`Faja ${marca}`);
     expect(filas.flat()).toContain("Total: 3 piezas");
+    expect(filas).toContainEqual(["Piezas", "3"]);
+    expect(filas).toContainEqual(["Colección", "Piezas"]);
 
     const pdf = await admin.pedir("GET", `/api/reportes/estados/archivo?formato=pdf&coleccionId=${padre}`);
     expect(pdf.status).toBe(200);

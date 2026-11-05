@@ -109,7 +109,7 @@ bash infra/aws-academico/levantar.sh bajar    # destruye todo, salvo el bucket d
 
 Crea (A-09) `matp-api` (Lambda y su URL), `matp-bd` (RDS), `matp-medios-<cuenta>` y `matp-tfstate-<cuenta>` (S3), y los secretos bajo `/matp/` (los lee la Lambda) y `/matp-infra/` (solo el despliegue).
 
-**La contraseña del usuario `admin`** la genera `levantar.sh`. Para leerla, en tu terminal (nunca en un chat ni en un PR):
+**La contraseña del usuario `admin`** la genera `levantar.sh`. Es solo la inicial: si alguien la cambia desde la app, SSM sigue guardando la vieja. Para leerla, en tu terminal (nunca en un chat ni en un PR), con las credenciales vigentes del lab y la región configurada (paso 1 de «Cómo despliega el arquitecto»):
 
 ```bash
 MSYS_NO_PATHCONV=1 aws ssm get-parameter --name /matp-infra/ADMIN_CONTRASENA --with-decryption --query Parameter.Value --output text

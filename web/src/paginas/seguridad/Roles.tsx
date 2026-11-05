@@ -52,7 +52,7 @@ export function Roles() {
   const rol = typeof elegido === "number" ? roles.data?.find((r) => r.id === elegido) : undefined;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_2fr]">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
       <div className="space-y-2">
         <ErrorDe error={roles.error} />
         {roles.data?.map((r) => (

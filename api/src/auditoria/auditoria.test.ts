@@ -33,6 +33,34 @@ describe("auditoria: descarga (RNF-11)", () => {
   });
 });
 
+describe("auditoria: cambios legibles (RNF-11)", () => {
+  it("el historial dice los cambios con nombres, no ids ni claves", async () => {
+    const col = await admin.pedir("POST", "/api/colecciones", { nombre: `Cerámica ${azar()}` });
+    const { id: coleccionId } = (await col.json()) as { id: number };
+    const { rows } = await pool.query<{ ruta: string }>(`select public.matp_ruta_coleccion($1) as ruta`, [coleccionId]);
+    const res = await catalogador.pedir("POST", "/api/piezas", {
+      denominacion: `Legible ${azar()}`,
+      identificadores: [],
+      valores: { autor: "Taller anterior" },
+    });
+    const { id } = (await res.json()) as { id: number };
+    await catalogador.pedir("PATCH", `/api/piezas/${id}`, { coleccionId, valores: { autor: "Taller nuevo" } });
+
+    const historial = (await (await responsable.pedir("GET", `/api/auditoria/piezas/${id}`)).json()) as {
+      operacion: string;
+      legible: { campo: string; anterior: string | null; nuevo: string | null }[];
+    }[];
+    const edicion = historial.find((r) => r.operacion === "editar")!;
+    expect(edicion.legible).toEqual(
+      expect.arrayContaining([
+        { campo: "Colección", anterior: null, nuevo: rows[0]!.ruta },
+        { campo: "Autor", anterior: "Taller anterior", nuevo: "Taller nuevo" },
+      ]),
+    );
+    expect(JSON.stringify(edicion.legible)).not.toMatch(/coleccionId|"valores"/);
+  });
+});
+
 describe("auditoria: consulta (RNF-11)", () => {
   it("lista la auditoría filtrada por usuario y por registro, con el nombre de quien hizo el cambio", async () => {
     const res = await catalogador.pedir("POST", "/api/piezas", {

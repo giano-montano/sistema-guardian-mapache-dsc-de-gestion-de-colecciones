@@ -10,6 +10,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 import type { z } from "zod";
 import { type Campo, type ValorCampo, camposEditables, porGrupo } from "@/componentes/CamposFicha";
 import { CLAVES, ErrorDe, fecha, useCampos, useDiccionarios } from "@/componentes/comunes";
+import { clasePestana, FILA_PESTANAS } from "@/componentes/Secciones";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -92,7 +93,7 @@ export function FichaPieza() {
             <div className="flex flex-wrap gap-1">
               {p.estado && <Badge variant="secondary">{p.estado.nombre}</Badge>}
               {p.bajaEn && <Badge variant="destructive">Dada de baja</Badge>}
-              {p.faltantes.length > 0 && <Badge variant="outline">Incompleta</Badge>}
+              {p.faltantes.length > 0 && <Badge variant="atencion">Incompleta</Badge>}
               {p.revision && <Badge variant="outline">Curación: {ETIQUETAS_REVISION[p.revision].toLowerCase()}</Badge>}
               {p.identificadores.map((i) => (
                 <Badge key={i.id} variant="outline" title={i.tipo}>
@@ -143,17 +144,14 @@ export function FichaPieza() {
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)] print:block">
         <div className="min-w-0 space-y-4">
-          <nav aria-label="Secciones de la ficha" className="flex flex-wrap gap-1 border-b pb-2 print:hidden">
+          <nav aria-label="Secciones de la ficha" className={cn(FILA_PESTANAS, "print:hidden")}>
             {pestanas.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 aria-current={t.id === activa ? "page" : undefined}
                 onClick={() => setParams({ seccion: t.id }, { replace: true })}
-                className={cn(
-                  "rounded-md px-3 py-1.5 text-sm",
-                  t.id === activa ? "bg-secondary font-medium" : "text-muted-foreground hover:text-foreground",
-                )}
+                className={clasePestana(t.id === activa)}
               >
                 {t.texto}
               </button>

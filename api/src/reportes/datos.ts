@@ -9,6 +9,7 @@ import {
   type ReporteAgrupado,
   type ReporteIncompletas,
   type ReporteInventario,
+  type ResumenReporte,
 } from "@matp/esquemas";
 import type { z } from "zod";
 import { pool } from "../compartido/db";
@@ -61,15 +62,53 @@ export function sinOcultos<T extends Pieza>(p: T, ocultos: ReadonlySet<string>):
 
 const ahora = () => new Date().toISOString();
 
-async function contar(a: Alcance) {
-  const { rows } = await pool.query<{ n: number }>(
-    `select count(*)::int as n from pieza p where ${a.condiciones.join(" and ")}`,
-    a.params,
+/**
+ * Las cifras del alcance en una sola pasada: cuántas piezas, cuántas incompletas (sin contar los campos que el rol no
+ * ve) y cuántas sin colección, estado o ubicación. Lo que el rol no ve sale null (RF-57).
+ */
+export async function resumen(a: Alcance, principal: Principal): Promise<z.infer<typeof ResumenReporte>> {
+  const n = a.params.length;
+  const { rows } = await pool.query<{
+    piezas: number;
+    incompletas: number;
+    sin_coleccion: number;
+    sin_estado: number;
+    sin_ubicacion: number;
+  }>(
+    `select count(*)::int as piezas,
+            count(*) filter (where exists (select 1 from pieza_faltante pf
+                                            where pf.pieza_id = p.id and not pf.clave = any($${n + 1}::text[])))::int
+              as incompletas,
+            count(*) filter (where p.coleccion_id is null)::int as sin_coleccion,
+            count(*) filter (where p.estado_id is null)::int as sin_estado,
+            count(*) filter (where p.ubicacion_id is null)::int as sin_ubicacion
+       from pieza p where ${a.condiciones.join(" and ")}`,
+    [...a.params, [...principal.ocultos]],
   );
-  return rows[0]!.n;
+  const c = rows[0]!;
+  const visible = (clave: string, valor: number) => (principal.ocultos.has(clave) ? null : valor);
+  return {
+    piezas: c.piezas,
+    incompletas: c.incompletas,
+    sinColeccion: visible("coleccion", c.sin_coleccion),
+    sinEstado: visible("estado", c.sin_estado),
+    sinUbicacion: visible("ubicacion", c.sin_ubicacion),
+  };
 }
 
 // ---------------------------------------------------------------- inventario (RF-45)
+
+/** Cuántas piezas tiene cada colección del alcance, de mayor a menor. Null si el rol no ve la colección (RF-57). */
+export async function porColeccion(a: Alcance, principal: Principal) {
+  if (principal.ocultos.has("coleccion")) return null;
+  const { rows } = await pool.query<{ coleccion: string | null; total: number }>(
+    `select public.matp_ruta_coleccion(p.coleccion_id) as coleccion, count(*)::int as total
+       from pieza p where ${a.condiciones.join(" and ")}
+      group by p.coleccion_id order by 2 desc, 1 nulls last`,
+    a.params,
+  );
+  return rows;
+}
 
 export async function inventario(
   a: Alcance,
@@ -77,16 +116,22 @@ export async function inventario(
   tamano: number,
   principal: Principal,
 ): Promise<z.infer<typeof ReporteInventario>> {
-  const { rows } = await pool.query<Pieza>(
-    `select ${COLUMNAS_PIEZA} from pieza p where ${a.condiciones.join(" and ")}
-      order by p.id limit $${a.params.length + 1} offset $${a.params.length + 2}`,
-    [...a.params, tamano, (pagina - 1) * tamano],
-  );
+  const [{ rows }, cifras, colecciones] = await Promise.all([
+    pool.query<Pieza>(
+      `select ${COLUMNAS_PIEZA} from pieza p where ${a.condiciones.join(" and ")}
+        order by p.id limit $${a.params.length + 1} offset $${a.params.length + 2}`,
+      [...a.params, tamano, (pagina - 1) * tamano],
+    ),
+    resumen(a, principal),
+    porColeccion(a, principal),
+  ]);
   return {
     titulo: "Inventario",
     generadoEn: ahora(),
     filtros: a.filtros,
-    total: await contar(a),
+    total: cifras.piezas,
+    resumen: cifras,
+    porColeccion: colecciones,
     pagina,
     tamano,
     piezas: rows.map((p) => sinOcultos(p, principal.ocultos)),
@@ -123,16 +168,20 @@ export async function agrupado(
     por === "estados"
       ? "(select etiqueta from valor_diccionario v where v.id = p.estado_id)"
       : "public.matp_ruta_ubicacion(p.ubicacion_id)";
-  const { rows } = await pool.query<{ grupo: string | null; total: number }>(
-    `select ${grupo} as grupo, count(*)::int as total from pieza p where ${a.condiciones.join(" and ")}
-      group by 1 order by 1 nulls last`,
-    a.params,
-  );
+  const [{ rows }, cifras] = await Promise.all([
+    pool.query<{ grupo: string | null; total: number }>(
+      `select ${grupo} as grupo, count(*)::int as total from pieza p where ${a.condiciones.join(" and ")}
+        group by 1 order by 1 nulls last`,
+      a.params,
+    ),
+    resumen(a, principal),
+  ]);
   return {
     titulo: por === "estados" ? "Piezas por estado" : "Piezas por ubicación",
     generadoEn: ahora(),
     filtros: a.filtros,
     total: rows.reduce((n, g) => n + g.total, 0),
+    resumen: cifras,
     grupos: rows,
   };
 }
@@ -149,7 +198,7 @@ export async function completitud(a: Alcance, principal: Principal) {
   const n = a.params.length;
   // Si el rol no ve la colección, una sola fila con todo: agrupar por una colección sin nombre no dice nada.
   const sinColeccion = principal.ocultos.has("coleccion");
-  const { rows } = await pool.query<{ coleccion: string | null; piezas: number; incompletas: number }>(
+  const consulta = pool.query<{ coleccion: string | null; piezas: number; incompletas: number }>(
     `select ${sinColeccion ? "null" : "public.matp_ruta_coleccion(p.coleccion_id)"} as coleccion, count(*)::int as piezas,
             count(*) filter (where exists (select 1 from pieza_faltante pf
                                             where pf.pieza_id = p.id and not pf.clave = any($${n + 1}::text[])))::int
@@ -158,11 +207,13 @@ export async function completitud(a: Alcance, principal: Principal) {
       group by ${sinColeccion ? "()" : "p.coleccion_id"} order by 1 nulls last`,
     [...a.params, ocultos],
   );
+  const [{ rows }, cifras] = await Promise.all([consulta, resumen(a, principal)]);
   return {
     titulo: "Piezas con información incompleta",
     generadoEn: ahora(),
     filtros: a.filtros,
     total: rows.reduce((t, c) => t + c.incompletas, 0),
+    resumen: cifras,
     completitud: rows.map((c) => ({
       ...c,
       // Completitud: la parte de las piezas de la colección que no tiene faltantes.

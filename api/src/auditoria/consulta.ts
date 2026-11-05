@@ -3,11 +3,13 @@
 import type { FiltrosAuditoria, FiltrosExportarAuditoria, ListadoAuditoria, RegistroAuditoria } from "@matp/esquemas";
 import type { z } from "zod";
 import { pool } from "../compartido/db";
+import { conLegible } from "./legible";
 
 type Registro = z.infer<typeof RegistroAuditoria>;
 
 const COLUMNAS = `a.id::int, a.fecha, u.name as usuario, a.entidad, a.registro_id as "registroId", a.operacion,
-                  a.valor_anterior as anterior, a.valor_nuevo as nuevo, a.motivo, a.lote_id as "loteId"`;
+                  a.valor_anterior as anterior, a.valor_nuevo as nuevo, a.motivo, a.lote_id as "loteId",
+                  null::jsonb as legible`;
 
 /** El WHERE de los filtros. Lo comparten la lista y la descarga: se descarga lo mismo que se ve. */
 function filtrar(f: z.infer<typeof FiltrosExportarAuditoria>) {
@@ -41,7 +43,7 @@ export async function buscarAuditoria(f: z.infer<typeof FiltrosAuditoria>): Prom
     ),
     pool.query<{ n: number }>(`select count(*)::int as n from auditoria a ${donde}`, params.slice(0, -2)),
   ]);
-  return { pagina: f.pagina, tamano: f.tamano, total: conteo.rows[0]!.n, items: rows };
+  return { pagina: f.pagina, tamano: f.tamano, total: conteo.rows[0]!.n, items: await conLegible(rows) };
 }
 
 const BLOQUE = 1000;
@@ -93,18 +95,20 @@ export async function historialDePieza(piezaId: number, ocultos: ReadonlySet<str
         )
       : { rows: [] },
   ]);
-  if (!ocultos.size) return rows;
+  if (!ocultos.size) return conLegible(rows);
   const camposOcultos = {
     ids: new Set(campos.rows.map((c) => String(c.id))),
     etiquetas: new Set(campos.rows.map((c) => c.etiqueta)),
   };
-  return rows.flatMap((r) => {
-    const anterior = sinOcultos(r.anterior, ocultos, camposOcultos);
-    const nuevo = sinOcultos(r.nuevo, ocultos, camposOcultos);
-    const vacio = (v: Record<string, unknown> | null) => !v || !Object.keys(v).length;
-    if (vacio(anterior) && vacio(nuevo) && !(vacio(r.anterior) && vacio(r.nuevo))) return [];
-    return [{ ...r, anterior, nuevo }];
-  });
+  return conLegible(
+    rows.flatMap((r) => {
+      const anterior = sinOcultos(r.anterior, ocultos, camposOcultos);
+      const nuevo = sinOcultos(r.nuevo, ocultos, camposOcultos);
+      const vacio = (v: Record<string, unknown> | null) => !v || !Object.keys(v).length;
+      if (vacio(anterior) && vacio(nuevo) && !(vacio(r.anterior) && vacio(r.nuevo))) return [];
+      return [{ ...r, anterior, nuevo }];
+    }),
+  );
 }
 
 /** Qué campo del sistema (o qué adjuntos) delata cada clave de primer nivel de un registro de pieza. */

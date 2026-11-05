@@ -23,7 +23,7 @@ export function Plantillas() {
   const plantilla = plantillas.data?.find((p) => p.id === elegida);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_2fr]">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
       <div className="space-y-2">
         <ErrorDe error={plantillas.error} />
         {plantillas.data?.map((p) => (
