@@ -13,6 +13,8 @@ export interface Registro {
   anterior: Record<string, unknown> | null;
   nuevo: Record<string, unknown> | null;
   motivo: string | null;
+  /** Los cambios de una pieza como se leen; null en otras entidades (se muestran tal como se guardaron). */
+  legible?: { campo: string; anterior: string | null; nuevo: string | null }[] | null;
 }
 
 export const OPERACIONES: Record<string, string> = {
@@ -37,8 +39,47 @@ function valor(v: unknown) {
   return texto.length > 160 ? `${texto.slice(0, 160)}…` : texto;
 }
 
-/** Los cambios del registro, clave por clave: `clave: anterior → nuevo`. */
+/** Un valor legible: vacío se muestra como «vacío», en gris. */
+const Valor = ({ v }: { v: string | null }) =>
+  v === null ? <span className="text-muted-foreground italic">vacío</span> : <span>{v}</span>;
+
+/**
+ * Los cambios del registro. De una pieza, como se leen: «Colección: antes → después», con nombres y no ids. De otras
+ * entidades, clave por clave tal como se guardaron.
+ */
 export function Cambios({ registro }: { registro: Registro }) {
+  if (registro.legible) {
+    if (!registro.legible.length) return <span className="text-muted-foreground">Sin cambios en los datos.</span>;
+    const alta = !registro.anterior || !Object.keys(registro.anterior).length;
+    return (
+      <dl className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
+        {registro.legible.map((l, i) => (
+          <div key={`${i}-${l.campo}`} className="contents">
+            <dt className="text-muted-foreground">{l.campo}</dt>
+            <dd className="break-words">
+              {alta ? (
+                <Valor v={l.nuevo} />
+              ) : (
+                <>
+                  {l.anterior === null ? (
+                    <Valor v={null} />
+                  ) : (
+                    <span className="text-muted-foreground line-through decoration-muted-foreground/60">
+                      {l.anterior}
+                    </span>
+                  )}{" "}
+                  <span aria-label="cambia a" className="text-muted-foreground">
+                    →
+                  </span>{" "}
+                  <Valor v={l.nuevo} />
+                </>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
   const claves = [...new Set([...Object.keys(registro.anterior ?? {}), ...Object.keys(registro.nuevo ?? {})])];
   if (!claves.length) return <span className="text-muted-foreground">—</span>;
   return (

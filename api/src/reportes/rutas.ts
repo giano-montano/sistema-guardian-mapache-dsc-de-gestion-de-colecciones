@@ -7,6 +7,7 @@ import {
   DescargaReporte,
   FiltroReporte,
   FiltrosPiezas,
+  principalesYResto,
   ReporteAgrupado,
   ReporteIncompletas,
   ReporteInventario,
@@ -31,6 +32,8 @@ import {
   piezasCompletas,
   type PiezaDeReporte,
   piezasDelAlcance,
+  porColeccion,
+  resumen,
   sinOcultos,
 } from "./datos";
 import { aCsv, descargar, descargarPorPartes, TIPO } from "../compartido/descargas";
@@ -51,6 +54,19 @@ function columnasPieza(ocultos: ReadonlySet<string>) {
   return todas.filter(([clave]) => !ocultos.has(clave));
 }
 
+/** Las cifras del alcance como [etiqueta, valor], sin las que el rol no ve. */
+function cifrasDe(r: Awaited<ReturnType<typeof resumen>>): [string, string][] {
+  const n = (v: number) => v.toLocaleString("es-PE");
+  const lista: [string, number | null][] = [
+    ["Piezas", r.piezas],
+    ["Incompletas", r.incompletas],
+    ["Sin colección", r.sinColeccion],
+    ["Sin estado", r.sinEstado],
+    ["Sin ubicación", r.sinUbicacion],
+  ];
+  return lista.flatMap(([etiqueta, valor]) => (valor === null ? [] : [[etiqueta, n(valor)] as [string, string]]));
+}
+
 /** El reporte entero (todas sus piezas) como documento para Excel o PDF. */
 async function documento(
   tipo: (typeof TIPOS_REPORTE)[number],
@@ -67,7 +83,12 @@ async function documento(
   };
 
   if (tipo === "inventario") {
-    const piezas = await todas(piezasDelAlcance(a));
+    const [piezas, cifras, colecciones] = await Promise.all([
+      todas(piezasDelAlcance(a)),
+      resumen(a, principal),
+      porColeccion(a, principal),
+    ]);
+    const grupos = (colecciones ?? []).map((c) => ({ etiqueta: c.coleccion ?? "(sin colección)", valor: c.total }));
     return {
       cabecera: {
         titulo: TITULOS_REPORTE.inventario,
@@ -75,38 +96,67 @@ async function documento(
         filtros: a.filtros,
         total: piezas.length,
       },
-      secciones: [{ columnas: columnas.map(([, t]) => t), filas: piezas.map(fila) }],
+      cifras: cifrasDe(cifras),
+      ...(colecciones && { grafico: { titulo: "Piezas por colección", barras: principalesYResto(grupos) } }),
+      secciones: [
+        ...(colecciones
+          ? [
+              {
+                titulo: "Piezas por colección",
+                columnas: ["Colección", "Piezas"],
+                filas: grupos.map((g) => [g.etiqueta, String(g.valor)]),
+              },
+            ]
+          : []),
+        { titulo: "Piezas", columnas: columnas.map(([, t]) => t), filas: piezas.map(fila) },
+      ],
     };
   }
   if (tipo === "estados" || tipo === "ubicaciones") {
-    const resumen = await agrupado(tipo, a, principal);
+    const datos = await agrupado(tipo, a, principal);
     const clave = tipo === "estados" ? "estado" : "ubicacion";
     const piezas = await todas(piezasDelAlcance(a));
+    const etiquetaDe = (g: string | null) => g ?? (tipo === "estados" ? "(sin estado)" : "(sin ubicación)");
     return {
-      cabecera: resumen,
+      cabecera: datos,
+      cifras: cifrasDe(datos.resumen),
+      grafico: {
+        titulo: datos.titulo,
+        barras: principalesYResto(datos.grupos.map((g) => ({ etiqueta: etiquetaDe(g.grupo), valor: g.total }))),
+      },
       secciones: [
         {
           titulo: "Resumen",
           columnas: ["Grupo", "Piezas"],
-          filas: resumen.grupos.map((g) => [g.grupo ?? "(sin dato)", String(g.total)]),
+          filas: datos.grupos.map((g) => [etiquetaDe(g.grupo), String(g.total)]),
         },
-        ...resumen.grupos.map((g) => ({
-          titulo: `${g.grupo ?? "(sin dato)"}: ${g.total} piezas`,
+        ...datos.grupos.map((g) => ({
+          titulo: `${etiquetaDe(g.grupo)}: ${g.total} piezas`,
           columnas: columnas.map(([, t]) => t),
           filas: piezas.filter((p) => (p[clave] ?? null) === g.grupo).map(fila),
         })),
       ],
     };
   }
-  const resumen = await completitud(a, principal);
-  const piezas = await todas(incompletasDelAlcance(a, principal));
+  const [datos, piezas] = await Promise.all([completitud(a, principal), todas(incompletasDelAlcance(a, principal))]);
   return {
-    cabecera: resumen,
+    cabecera: datos,
+    cifras: cifrasDe(datos.resumen),
+    grafico: {
+      // Las 12 colecciones con menor completitud: las que más trabajo piden (la tabla de abajo trae todas).
+      titulo: "Completitud por colección (las 12 más bajas)",
+      barras: datos.completitud
+        .map((c) => ({ etiqueta: c.coleccion ?? "(sin colección)", valor: c.porcentaje }))
+        .sort((a, b) => a.valor - b.valor)
+        .slice(0, 12),
+      maximo: 100,
+      sufijo: "\u00a0%",
+    },
     secciones: [
       {
         titulo: "Completitud por colección",
         columnas: ["Colección", "Piezas", "Incompletas", "Completitud (%)"],
-        filas: resumen.completitud.map((c) => [
+        filas: datos.completitud.map((c) => [
           c.coleccion ?? "(sin colección)",
           String(c.piezas),
           String(c.incompletas),
