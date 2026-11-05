@@ -14,6 +14,13 @@ export const FiltrosAuditoria = Paginacion.extend({
 /** Los mismos filtros, sin paginar, para descargar la auditoría (RNF-11). */
 export const FiltrosExportarAuditoria = FiltrosAuditoria.omit({ pagina: true, tamano: true });
 
+/** Un dato que cambió, como se lee: el nombre del campo y sus valores con nombres, no ids. Null: estaba vacío. */
+export const LineaLegible = z.object({
+  campo: z.string(),
+  anterior: z.string().nullable(),
+  nuevo: z.string().nullable(),
+});
+
 export const RegistroAuditoria = z.object({
   id: z.number(),
   fecha: z.string(),
@@ -26,6 +33,8 @@ export const RegistroAuditoria = z.object({
   nuevo: z.record(z.string(), z.unknown()).nullable(),
   motivo: z.string().nullable(),
   loteId: z.string().nullable(),
+  /** Los cambios de una pieza como se leen (RNF-11). Null en los registros de otras entidades. */
+  legible: z.array(LineaLegible).nullable(),
 });
 
 export const ListadoAuditoria = z.object({
