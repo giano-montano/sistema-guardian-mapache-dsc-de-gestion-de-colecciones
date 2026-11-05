@@ -7,7 +7,6 @@ import { useLocation, useNavigate } from "react-router";
 import { z } from "zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/sesion";
@@ -42,14 +41,32 @@ export function IniciarSesion() {
     void navegar(desde, { replace: true });
   });
 
+  // Dos paneles en pantallas anchas: el nombre del museo sobre el verde pino y el formulario. En un teléfono, solo el
+  // formulario con el nombre arriba.
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>Colecciones MATP</CardTitle>
-          <p className="text-sm text-muted-foreground">Museo de Artes y Tradiciones Populares</p>
-        </CardHeader>
-        <CardContent>
+    <div className="grid min-h-screen bg-background lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <section className="hidden flex-col justify-between bg-primary p-10 text-primary-foreground lg:flex">
+        <p className="font-heading text-sm font-semibold">Colecciones MATP</p>
+        <div className="max-w-md space-y-3">
+          <p className="font-heading text-4xl leading-tight font-semibold text-balance">
+            Museo de Artes y Tradiciones Populares
+          </p>
+          <p className="text-lg text-primary-foreground/90">«Luis Repetto Málaga»</p>
+          <p className="text-primary-foreground/80">
+            Catálogo, fichas, fotografías y reportes de las colecciones del museo.
+          </p>
+        </div>
+        <p className="text-sm text-primary-foreground/70">Instituto Riva-Agüero · PUCP</p>
+      </section>
+
+      <main className="flex items-center justify-center p-6">
+        <div className="w-full max-w-sm space-y-6">
+          <div className="space-y-1">
+            <h1 className="font-heading text-2xl font-semibold">Ingresa a tu cuenta</h1>
+            <p className="text-sm text-muted-foreground lg:hidden">
+              Colecciones MATP · Museo de Artes y Tradiciones Populares
+            </p>
+          </div>
           <form onSubmit={(e) => void enviar(e)} noValidate>
             <FieldGroup>
               {error && (
@@ -59,7 +76,15 @@ export function IniciarSesion() {
               )}
               <Field data-invalid={Boolean(form.formState.errors.usuario)}>
                 <FieldLabel htmlFor="usuario">Usuario</FieldLabel>
-                <Input id="usuario" autoComplete="username" autoFocus {...form.register("usuario")} />
+                <Input
+                  id="usuario"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  autoFocus
+                  className="h-10"
+                  {...form.register("usuario")}
+                />
                 <FieldError errors={[form.formState.errors.usuario]} />
               </Field>
               <Field data-invalid={Boolean(form.formState.errors.contrasena)}>
@@ -68,17 +93,18 @@ export function IniciarSesion() {
                   id="contrasena"
                   type="password"
                   autoComplete="current-password"
+                  className="h-10"
                   {...form.register("contrasena")}
                 />
                 <FieldError errors={[form.formState.errors.contrasena]} />
               </Field>
-              <Button type="submit" disabled={form.formState.isSubmitting}>
+              <Button type="submit" size="lg" className="h-10" disabled={form.formState.isSubmitting}>
                 {form.formState.isSubmitting ? "Ingresando…" : "Ingresar"}
               </Button>
             </FieldGroup>
           </form>
-        </CardContent>
-      </Card>
+        </div>
+      </main>
     </div>
   );
 }
