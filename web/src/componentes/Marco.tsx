@@ -13,6 +13,8 @@ import {
   ImageOff,
   ListX,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   ScanSearch,
   Search,
@@ -40,12 +42,35 @@ interface Enlace {
   exacto?: boolean;
 }
 
+const CLAVE_COLAPSADO = "matp:menu-colapsado";
+
+/** Si el menú lateral quedó colapsado la última vez: una preferencia de este navegador, nada más. */
+function leerColapsado() {
+  try {
+    return localStorage.getItem(CLAVE_COLAPSADO) === "si";
+  } catch {
+    return false;
+  }
+}
+
 export function Marco() {
   const { sesion, isPending, puede } = useSesion();
   const cerrarSesion = useCerrarSesion();
   const ubicacion = useLocation();
   const navegar = useNavigate();
   const [menuAbierto, setMenuAbierto] = useState(false);
+  // En pantallas anchas el menú se puede reducir a sus íconos; en el teléfono siempre se abre entero.
+  const [colapsado, setColapsado] = useState(leerColapsado);
+  const alternarColapsado = () => {
+    const nuevo = !colapsado;
+    setColapsado(nuevo);
+    try {
+      localStorage.setItem(CLAVE_COLAPSADO, nuevo ? "si" : "no");
+    } catch {
+      // Sin almacenamiento (ventana privada): la preferencia dura hasta recargar.
+    }
+  };
+  const mini = colapsado ? "lg:sr-only" : "";
   const conCatalogo = Boolean(sesion) && puede("consulta:ver");
   // El logo de la institución (RF-59). Si el bucket no está disponible, el menú sigue sin él.
   const logo = useQuery({
@@ -144,7 +169,12 @@ export function Marco() {
   };
 
   return (
-    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)] print:block">
+    <div
+      className={cn(
+        "min-h-screen bg-background lg:grid lg:transition-[grid-template-columns] lg:duration-250 lg:ease-salida print:block",
+        colapsado ? "lg:grid-cols-[4.25rem_minmax(0,1fr)]" : "lg:grid-cols-[15.5rem_minmax(0,1fr)]",
+      )}
+    >
       {menuAbierto && (
         <button
           type="button"
@@ -156,12 +186,19 @@ export function Marco() {
       <aside
         className={cn(
           "fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col overflow-y-auto overscroll-contain border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[translate,visibility] duration-250 ease-salida",
-          "lg:sticky lg:top-0 lg:h-screen lg:w-auto lg:translate-x-0 print:hidden",
+          "lg:sticky lg:top-0 lg:h-screen lg:w-auto lg:translate-x-0 lg:overflow-x-hidden print:hidden",
           menuAbierto ? "translate-x-0" : "max-lg:invisible",
         )}
       >
-        <div className="flex items-center gap-2 border-b border-sidebar-border px-4 py-4">
-          <Link to="/" className="flex min-w-0 flex-1 items-center gap-2" onClick={() => setMenuAbierto(false)}>
+        <div
+          className={cn("flex items-center gap-2 border-b border-sidebar-border px-4 py-4", colapsado && "lg:px-3.5")}
+        >
+          <Link
+            to="/"
+            title={colapsado ? "Colecciones MATP" : undefined}
+            className="flex min-w-0 flex-1 items-center gap-2"
+            onClick={() => setMenuAbierto(false)}
+          >
             {logo.data?.url ? (
               <img
                 src={logo.data.url}
@@ -175,7 +212,7 @@ export function Marco() {
                 M
               </span>
             )}
-            <span className="min-w-0 leading-tight">
+            <span className={cn("min-w-0 leading-tight", mini)}>
               <span className="block font-heading text-sm font-semibold text-foreground">Colecciones MATP</span>
               <span className="block truncate text-xs text-muted-foreground">Gestión del museo</span>
             </span>
@@ -190,15 +227,21 @@ export function Marco() {
             <X />
           </Button>
         </div>
-        <nav aria-label="Principal" className="flex-1 space-y-4 px-2 py-3">
+        <nav aria-label="Principal" className={cn("flex-1 space-y-4 px-2 py-3", colapsado && "lg:space-y-2")}>
           {grupos.map((g) => {
             const visibles = g.enlaces.filter((e) => e.ver);
             if (!visibles.length) return null;
             return (
               <div key={g.titulo}>
-                <p className="px-2 pb-1 text-[0.7rem] font-medium tracking-wide text-muted-foreground uppercase">
+                <p
+                  className={cn(
+                    "px-2 pb-1 text-[0.7rem] font-medium tracking-wide text-muted-foreground uppercase",
+                    mini,
+                  )}
+                >
                   {g.titulo}
                 </p>
+                {colapsado && <hr aria-hidden className="mx-2 mb-2 hidden border-sidebar-border lg:block" />}
                 <ul className="space-y-0.5">
                   {visibles.map((e) => (
                     <li key={e.a}>
@@ -206,9 +249,17 @@ export function Marco() {
                         to={e.a}
                         end={e.exacto}
                         onClick={() => setMenuAbierto(false)}
+                        title={
+                          colapsado
+                            ? e.contador
+                              ? `${e.texto} (${e.contador.toLocaleString("es-PE")})`
+                              : e.texto
+                            : undefined
+                        }
                         className={({ isActive }) =>
                           cn(
-                            "flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors duration-150 [&_svg]:size-4 [&_svg]:shrink-0",
+                            "relative flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors duration-150 [&_svg]:size-4 [&_svg]:shrink-0",
+                            colapsado && "lg:justify-center lg:px-0 lg:py-2",
                             isActive
                               ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground [&_svg]:text-sidebar-primary"
                               : "text-sidebar-foreground hover:bg-sidebar-accent/55 hover:text-foreground [&_svg]:text-muted-foreground",
@@ -216,9 +267,14 @@ export function Marco() {
                         }
                       >
                         {e.icono}
-                        <span className="min-w-0 flex-1 truncate">{e.texto}</span>
+                        <span className={cn("min-w-0 flex-1 truncate", mini)}>{e.texto}</span>
                         {Boolean(e.contador) && (
-                          <span className="rounded-full bg-atencion px-1.5 text-xs font-semibold text-atencion-foreground tabular-nums">
+                          <span
+                            className={cn(
+                              "rounded-full bg-atencion px-1.5 text-xs font-semibold text-atencion-foreground tabular-nums",
+                              colapsado && "lg:absolute lg:top-0 lg:right-0.5 lg:px-1 lg:text-[0.6rem] lg:leading-4",
+                            )}
+                          >
                             {e.contador!.toLocaleString("es-PE")}
                           </span>
                         )}
@@ -244,6 +300,17 @@ export function Marco() {
               onClick={() => setMenuAbierto(true)}
             >
               <Menu />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={colapsado ? "Expandir el menú lateral" : "Colapsar el menú lateral"}
+              aria-pressed={colapsado}
+              title={colapsado ? "Expandir el menú" : "Colapsar el menú"}
+              className="hidden lg:inline-flex"
+              onClick={alternarColapsado}
+            >
+              {colapsado ? <PanelLeftOpen /> : <PanelLeftClose />}
             </Button>
             {conCatalogo && (
               <form onSubmit={buscar} role="search" className="relative min-w-40 flex-1 sm:max-w-md">
