@@ -1,14 +1,16 @@
 // Registro de una pieza (RF-01 a RF-03, RF-06, RF-08, RF-09, RF-22, RF-25): la ficha se arma con el catálogo de campos
 // vigente. La API valida cada campo contra ese catálogo (RF-12) y sus mensajes se marcan en el campo que corresponde.
 // Una pieza puede registrarse sin código I: queda pendiente de asignación.
+import { useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFieldArray, useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { CamposFicha, type DatosFicha, valoresParaApi } from "@/componentes/CamposFicha";
 import { CLAVES, ErrorDe, marcarErrores, useCampos, useDiccionarios } from "@/componentes/comunes";
+import { SalirSinGuardar } from "@/componentes/SalirSinGuardar";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Field,
   FieldDescription,
@@ -64,12 +66,14 @@ export function NuevaPieza() {
       ),
     onSuccess: async ({ id }) => {
       await cliente.invalidateQueries({ queryKey: [CLAVES.piezas] });
-      toast.success("Pieza registrada");
-      void navegar(`/piezas/${id}`);
+      creada.current = true;
+      toast.success("Pieza registrada. Ahora puedes agregar sus fotografías");
+      void navegar(`/piezas/${id}?seccion=fotos`);
     },
     onError: (e) => marcarErrores(e, form.setError),
   });
-  const errores = form.formState.errors;
+  const { errors: errores, isDirty } = form.formState;
+  const creada = useRef(false);
   const estadoCampo = campos.data?.find((c) => c.clave === "estado");
   const estados = diccionarios.data?.find((d) => d.id === estadoCampo?.diccionarioId)?.valores.filter((v) => v.activo);
 
@@ -77,9 +81,14 @@ export function NuevaPieza() {
   if (!campos.data) return <p className="text-muted-foreground">Cargando…</p>;
 
   return (
-    <Card className="max-w-3xl">
+    <Card className="mx-auto max-w-3xl">
+      <SalirSinGuardar hayCambios={isDirty} guardado={creada} />
       <CardHeader>
-        <CardTitle>Nueva pieza</CardTitle>
+        <CardTitle className="text-2xl">Nueva pieza</CardTitle>
+        <CardDescription>
+          Basta la denominación: lo demás se puede completar después. Al registrarla podrás agregar sus fotografías y
+          documentos.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={(e) => void form.handleSubmit((d) => crear.mutate(d))(e)} noValidate>
@@ -147,7 +156,7 @@ export function NuevaPieza() {
 
             <CamposFicha form={form} campos={campos.data} registro />
 
-            <div className="flex gap-2">
+            <div className="sticky bottom-0 z-10 flex gap-2 border-t bg-card py-3">
               <Button type="submit" disabled={crear.isPending}>
                 {crear.isPending ? "Guardando…" : "Registrar pieza"}
               </Button>

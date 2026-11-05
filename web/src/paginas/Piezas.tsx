@@ -2,17 +2,18 @@
 // código I (RF-06), incompletas (RF-27) y en curación (RF-40), y los filtros por atributos: colección, ubicación, régimen
 // y cualquier campo de la ficha, combinables (RF-42, RF-43). Los filtros viven en la URL, así que una búsqueda se puede
 // compartir o recargar.
-// PROTOTIPO DE ARQUITECTURA: falta la exportación (RF-48).
+// Una sola caja busca por código o por texto. Se ve en tabla o en galería, con la imagen principal.
 import { type FormEvent, useState } from "react";
 import { ETIQUETAS_REVISION, REVISIONES } from "@matp/esquemas";
+import { LayoutGrid, List } from "lucide-react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { BuscadorTermino, type TerminoElegido } from "@/componentes/BuscadorTermino";
+import { GaleriaPiezas, Paginador, TablaPiezas } from "@/componentes/ListaPiezas";
 import {
   CLAVES,
   useCampos,
@@ -21,7 +22,6 @@ import {
   useRegimenes,
   useUbicaciones,
 } from "@/componentes/comunes";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
 
@@ -29,6 +29,7 @@ const TAMANO = 25;
 
 /** Filtros de la URL que pasan tal cual a la API. */
 const FILTROS = [
+  "q",
   "codigo",
   "texto",
   "estadoId",
@@ -45,7 +46,7 @@ const CAMPO = "campo:";
 const ROTULO = "rotulo:";
 /** Los filtros de la URL que entiende la API, sin la página ni las etiquetas de los términos. */
 const exportable = (params: URLSearchParams) =>
-  new URLSearchParams([...params].filter(([k]) => k !== "pagina" && !k.startsWith(ROTULO))).toString();
+  new URLSearchParams([...params].filter(([k]) => k !== "pagina" && k !== "vista" && !k.startsWith(ROTULO))).toString();
 /** Lo que se puede usar en un filtro por campo: los del sistema tienen su propio filtro. */
 const FILTRABLES = new Set(["texto", "texto_largo", "medida", "numero", "fecha", "termino", "diccionario", "si_no"]);
 
@@ -53,7 +54,8 @@ export function Piezas() {
   const { puede, sesion } = useSesion();
   const [params, setParams] = useSearchParams();
   const filtros = Object.fromEntries(FILTROS.flatMap((f) => (params.get(f) ? [[f, params.get(f)!]] : [])));
-  const { codigo = "", texto = "" } = filtros;
+  const q = params.get("q") ?? params.get("codigo") ?? params.get("texto") ?? "";
+  const galeria = params.get("vista") === "galeria";
   const campos = params.getAll("campo");
   const pagina = Number(params.get("pagina") ?? 1);
   const estado = params.get("estado") === "bajas" ? "bajas" : "activas";
@@ -73,6 +75,8 @@ export function Piezas() {
         }),
       ),
     placeholderData: keepPreviousData,
+    // Las URL de las miniaturas vencen a los 5 minutos: se renuevan antes (A-03).
+    refetchInterval: 4 * 60_000,
   });
 
   const buscar = (e: FormEvent<HTMLFormElement>) => {
@@ -92,20 +96,59 @@ export function Piezas() {
       if (rotulo) nuevos.set(ROTULO + clave, String(rotulo));
     }
     if (estado === "bajas") nuevos.set("estado", "bajas");
+    if (galeria) nuevos.set("vista", "galeria");
     setParams(nuevos);
   };
+  const cambiarVista = (vista: "tabla" | "galeria") => {
+    const nuevos = new URLSearchParams(params);
+    if (vista === "galeria") nuevos.set("vista", "galeria");
+    else nuevos.delete("vista");
+    setParams(nuevos, { replace: true });
+  };
+  const hayFiltros = [...params.keys()].some((k) => k !== "pagina" && k !== "vista" && k !== "estado");
+  const vacio = hayFiltros ? (
+    <>
+      No hay piezas que coincidan.{" "}
+      <Link to="/piezas" className="underline">
+        Quitar la búsqueda y los filtros
+      </Link>
+    </>
+  ) : (
+    "Aún no hay piezas."
+  );
   const irA = (p: number) => {
     const nuevos = new URLSearchParams(params);
     nuevos.set("pagina", String(p));
     setParams(nuevos);
   };
-  const totalPaginas = data ? Math.max(1, Math.ceil(data.total / TAMANO)) : 1;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-heading text-xl font-semibold">{estado === "bajas" ? "Piezas dadas de baja" : "Piezas"}</h1>
-        <div className="flex gap-2">
+        <h1 className="font-heading text-2xl font-semibold">
+          {estado === "bajas" ? "Piezas dadas de baja" : "Piezas"}
+        </h1>
+        <div className="flex flex-wrap gap-2">
+          <div role="group" aria-label="Forma de ver las piezas" className="flex rounded-lg border bg-card p-0.5">
+            <Button
+              variant={galeria ? "ghost" : "secondary"}
+              size="icon-sm"
+              aria-label="Ver en tabla"
+              aria-pressed={!galeria}
+              onClick={() => cambiarVista("tabla")}
+            >
+              <List />
+            </Button>
+            <Button
+              variant={galeria ? "secondary" : "ghost"}
+              size="icon-sm"
+              aria-label="Ver en galería"
+              aria-pressed={galeria}
+              onClick={() => cambiarVista("galeria")}
+            >
+              <LayoutGrid />
+            </Button>
+          </div>
           {puede("piezas:aprobar") && (
             <Button variant="outline" asChild>
               <Link to={estado === "bajas" ? "/piezas" : "/piezas?estado=bajas"}>
@@ -132,13 +175,14 @@ export function Piezas() {
         </div>
       </div>
 
-      <form onSubmit={buscar} className="flex flex-wrap gap-2" key={params.toString()}>
-        <Input name="codigo" defaultValue={codigo} placeholder="Código (I-00123, i 123…)" className="w-56" />
+      <form onSubmit={buscar} className="flex flex-wrap gap-2" key={exportable(params)}>
         <Input
-          name="texto"
-          defaultValue={texto}
-          placeholder="Texto en la denominación o la descripción"
-          className="min-w-64 flex-1"
+          name="q"
+          type="search"
+          defaultValue={q}
+          aria-label="Buscar por código o por texto"
+          placeholder="Código (I-00123, i 123…) o parte de la denominación o la descripción"
+          className="min-w-64 flex-1 bg-card"
         />
         <Button type="submit" variant="secondary">
           Buscar
@@ -153,66 +197,13 @@ export function Piezas() {
         </Alert>
       )}
 
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Denominación</TableHead>
-              <TableHead>Identificadores</TableHead>
-              <TableHead>Estado</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data?.items.map((p) => (
-              <TableRow key={p.id}>
-                <TableCell>
-                  <Link to={`/piezas/${p.id}`} className="font-medium hover:underline">
-                    {p.denominacion}
-                  </Link>
-                </TableCell>
-                <TableCell className="space-x-1">
-                  {p.identificadores.map((i) => (
-                    <Badge key={`${i.tipo}-${i.valor}`} variant="secondary" title={i.tipo}>
-                      {i.valor}
-                    </Badge>
-                  ))}
-                </TableCell>
-                <TableCell className="space-x-1">
-                  {p.estado && <span>{p.estado}</span>}
-                  {p.incompleta && <Badge variant="outline">Incompleta</Badge>}
-                  {p.revision && <Badge variant="outline">{ETIQUETAS_REVISION[p.revision]}</Badge>}
-                </TableCell>
-              </TableRow>
-            ))}
-            {data?.items.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={3} className="text-center text-muted-foreground">
-                  No hay piezas que coincidan.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      {data && (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>
-            {data.total} piezas{isFetching && " · actualizando…"}
-          </span>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" disabled={pagina <= 1} onClick={() => irA(pagina - 1)}>
-              Anterior
-            </Button>
-            <span>
-              Página {pagina} de {totalPaginas}
-            </span>
-            <Button variant="outline" size="sm" disabled={pagina >= totalPaginas} onClick={() => irA(pagina + 1)}>
-              Siguiente
-            </Button>
-          </div>
-        </div>
-      )}
+      {data &&
+        (galeria ? (
+          <GaleriaPiezas items={data.items} vacio={vacio} />
+        ) : (
+          <TablaPiezas items={data.items} vacio={vacio} />
+        ))}
+      {data && <Paginador pagina={pagina} total={data.total} tamano={TAMANO} actualizando={isFetching} irA={irA} />}
     </div>
   );
 }
@@ -228,7 +219,7 @@ function Filtros({ filtros }: { filtros: Record<string, string> }) {
   const diccionarioId = campos.data?.find((c) => c.clave === "estado")?.diccionarioId;
   const estados = diccionarios.data?.find((d) => d.id === diccionarioId)?.valores ?? [];
   const selector = (nombre: string, etiqueta: string, opciones: [string, string][]) => (
-    <NativeSelect name={nombre} aria-label={etiqueta} defaultValue={filtros[nombre] ?? ""} className="w-48">
+    <NativeSelect name={nombre} aria-label={etiqueta} defaultValue={filtros[nombre] ?? ""} className="w-full sm:w-56">
       <NativeSelectOption value="">{etiqueta}</NativeSelectOption>
       {opciones.map(([valor, texto]) => (
         <NativeSelectOption key={valor} value={valor}>

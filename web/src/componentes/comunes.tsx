@@ -5,6 +5,7 @@ import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { api, ErrorDeApi, leer } from "@/lib/api";
+import { useSesion } from "@/lib/sesion";
 
 /** Claves de caché de las consultas de configuración y vocabularios, para invalidarlas después de guardar. */
 export const CLAVES = {
@@ -39,6 +40,17 @@ export const useColecciones = () =>
 
 export const useUbicaciones = () =>
   useQuery({ queryKey: [CLAVES.ubicaciones], queryFn: () => leer(api.ubicaciones.$get()) });
+
+/** El estado del catálogo: Inicio, los contadores del menú y las listas de trabajo. Se refresca con los listados. */
+export function useResumen() {
+  const { puede } = useSesion();
+  return useQuery({
+    queryKey: [CLAVES.piezas, "resumen"],
+    queryFn: () => leer(api.consulta.resumen.$get()),
+    enabled: puede("consulta:ver"),
+    staleTime: 30_000,
+  });
+}
 
 export const useRegimenes = () =>
   useQuery({ queryKey: [CLAVES.regimenes], queryFn: () => leer(api.configuracion.regimenes.$get()) });

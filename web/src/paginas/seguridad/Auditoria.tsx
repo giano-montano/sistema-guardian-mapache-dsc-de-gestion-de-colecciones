@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, leer } from "@/lib/api";
+import { useSesion } from "@/lib/sesion";
 
 const TAMANO = 50;
 const FILTROS = ["entidad", "registroId", "usuarioId", "operacion", "desde", "hasta"] as const;
@@ -31,6 +32,7 @@ const ENTIDADES = [
 ];
 
 export function Auditoria() {
+  const { puede } = useSesion();
   const [params, setParams] = useSearchParams();
   const filtros = Object.fromEntries(FILTROS.flatMap((f) => (params.get(f) ? [[f, params.get(f)!]] : [])));
   const pagina = Number(params.get("pagina") ?? 1);
@@ -94,6 +96,12 @@ export function Auditoria() {
         <Button type="submit" variant="secondary">
           Filtrar
         </Button>
+        {puede("seguridad:exportar") && (
+          // Los mismos filtros, sin paginar: se descarga lo mismo que se ve.
+          <Button variant="outline" asChild>
+            <a href={`/api/auditoria/exportar?${new URLSearchParams(filtros).toString()}`}>Descargar CSV</a>
+          </Button>
+        )}
       </form>
 
       <ErrorDe error={error} />
