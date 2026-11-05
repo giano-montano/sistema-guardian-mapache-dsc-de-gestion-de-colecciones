@@ -77,7 +77,7 @@ export const config = {
       /** Tiempo máximo de cada llamada al proveedor, en ms, y reintentos ante una falla (guía §4). */
       espera: num(env.IA_ESPERA_MS, 20_000),
       reintentos: 2,
-      /** Lo máximo que una respuesta espera a la IA, con todos sus reintentos: menos que los 29 s de API Gateway. */
+      /** Lo máximo que una respuesta espera a la IA, con todos sus reintentos: deja margen a la respuesta dentro del límite de la plataforma. */
       limite: 25_000,
     } as const;
   },
