@@ -19,6 +19,10 @@ import { Lote } from "@/paginas/importacion/Lote";
 import { Plantillas } from "@/paginas/importacion/Plantillas";
 import { IniciarSesion } from "@/paginas/IniciarSesion";
 import { NuevaPieza } from "@/paginas/NuevaPieza";
+import { DocumentacionApi } from "@/paginas/DocumentacionApi";
+import { EditarPieza } from "@/paginas/EditarPieza";
+import { Inicio } from "@/paginas/Inicio";
+import { ListaTrabajo } from "@/paginas/ListaTrabajo";
 import { BusquedaSemantica } from "@/paginas/BusquedaSemantica";
 import { IndiceIa } from "@/paginas/configuracion/IndiceIa";
 import { Piezas } from "@/paginas/Piezas";
@@ -37,11 +41,17 @@ export function App() {
     <Routes>
       <Route path="/ingresar" element={<IniciarSesion />} />
       <Route element={<Marco />}>
-        <Route index element={<Navigate to="/piezas" replace />} />
+        <Route index element={<Inicio />} />
         <Route path="/piezas" element={<Piezas />} />
         <Route path="/piezas/nueva" element={<NuevaPieza />} />
         <Route path="/piezas/significado" element={<BusquedaSemantica />} />
+        <Route path="/piezas/pendientes-de-codigo" element={<ListaTrabajo lista="codigo" />} />
+        <Route path="/piezas/incompletas" element={<ListaTrabajo lista="incompletas" />} />
+        <Route path="/piezas/sin-fotos" element={<ListaTrabajo lista="fotos" />} />
+        <Route path="/piezas/curacion" element={<ListaTrabajo lista="curacion" />} />
         <Route path="/piezas/:id" element={<FichaPieza />} />
+        <Route path="/piezas/:id/editar" element={<EditarPieza />} />
+        <Route path="/documentacion-api" element={<DocumentacionApi />} />
         <Route path="/colecciones" element={<Colecciones />} />
         <Route path="/reportes" element={<Reportes />} />
         <Route path="/usuarios" element={<Navigate to="/seguridad/usuarios" replace />} />

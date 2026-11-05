@@ -7,9 +7,9 @@
 // (RF-57, RNF-08) llega en `principal.ocultos` y se aplica aquí y en `visibilidad.ts`. Las fotos y los documentos de la ficha los sirve
 // `adjuntos`; los datos de origen llegan con `importacion` (RF-44).
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import { FichaPieza, FiltrosPiezas, IdEnRuta, ListadoPiezas } from "@matp/esquemas";
+import { FichaPieza, FiltrosPiezas, IdEnRuta, ListadoPiezas, ResumenCatalogo } from "@matp/esquemas";
 import { pool } from "../compartido/db";
-import { buscarPiezas } from "./servicio";
+import { buscarPiezas, resumirCatalogo } from "./servicio";
 import { ocultarEnFicha } from "./visibilidad";
 import { ErrorDeNegocio } from "../http/errores";
 import { json, respuestasDeError } from "../http/openapi";
@@ -20,6 +20,18 @@ import type { Entorno } from "../http/tipos";
 type Fila<T extends z.ZodType> = z.infer<T>;
 
 export const rutasConsulta = new OpenAPIHono<Entorno>()
+  .openapi(
+    createRoute({
+      method: "get",
+      path: "/resumen",
+      tags: ["consulta"],
+      summary:
+        "El estado del catálogo y lo que espera trabajo, para Inicio y los contadores del menú (RF-06, RF-27, RF-40)",
+      middleware: [requierePermiso("consulta", "ver")] as const,
+      responses: { 200: { description: "Resumen", ...json(ResumenCatalogo) }, ...respuestasDeError(401, 403) },
+    }),
+    async (c) => c.json(await resumirCatalogo(c.var.principal), 200),
+  )
   .openapi(
     createRoute({
       method: "get",

@@ -1,6 +1,6 @@
 // Componente `auditoria`: la consulta de la auditoría (RNF-11). Solo lee; escribirla es `registrar.ts`, y la BD
 // rechaza cualquier cambio o borrado (trigger de 0006_acceso.sql).
-import type { FiltrosAuditoria, ListadoAuditoria, RegistroAuditoria } from "@matp/esquemas";
+import type { FiltrosAuditoria, FiltrosExportarAuditoria, ListadoAuditoria, RegistroAuditoria } from "@matp/esquemas";
 import type { z } from "zod";
 import { pool } from "../compartido/db";
 
@@ -9,8 +9,8 @@ type Registro = z.infer<typeof RegistroAuditoria>;
 const COLUMNAS = `a.id::int, a.fecha, u.name as usuario, a.entidad, a.registro_id as "registroId", a.operacion,
                   a.valor_anterior as anterior, a.valor_nuevo as nuevo, a.motivo, a.lote_id as "loteId"`;
 
-/** Toda la auditoría, de lo más reciente a lo más antiguo, con los filtros combinados. */
-export async function buscarAuditoria(f: z.infer<typeof FiltrosAuditoria>): Promise<z.infer<typeof ListadoAuditoria>> {
+/** El WHERE de los filtros. Lo comparten la lista y la descarga: se descarga lo mismo que se ve. */
+function filtrar(f: z.infer<typeof FiltrosExportarAuditoria>) {
   const condiciones: string[] = [];
   const params: unknown[] = [];
   const agregar = (sql: string, valor: unknown) => condiciones.push(sql.replace("$?", `$${params.push(valor)}`));
@@ -21,6 +21,12 @@ export async function buscarAuditoria(f: z.infer<typeof FiltrosAuditoria>): Prom
   // Los días se toman en la hora de Lima: es la del museo, aunque la BD esté en UTC.
   if (f.desde) agregar("a.fecha >= ($?::date)::timestamp at time zone 'America/Lima'", f.desde);
   if (f.hasta) agregar("a.fecha < ($?::date + 1)::timestamp at time zone 'America/Lima'", f.hasta);
+  return { condiciones, params };
+}
+
+/** Toda la auditoría, de lo más reciente a lo más antiguo, con los filtros combinados. */
+export async function buscarAuditoria(f: z.infer<typeof FiltrosAuditoria>): Promise<z.infer<typeof ListadoAuditoria>> {
+  const { condiciones, params } = filtrar(f);
   const donde = condiciones.length ? `where ${condiciones.join(" and ")}` : "";
   params.push(f.tamano, (f.pagina - 1) * f.tamano);
 
@@ -36,6 +42,35 @@ export async function buscarAuditoria(f: z.infer<typeof FiltrosAuditoria>): Prom
     pool.query<{ n: number }>(`select count(*)::int as n from auditoria a ${donde}`, params.slice(0, -2)),
   ]);
   return { pagina: f.pagina, tamano: f.tamano, total: conteo.rows[0]!.n, items: rows };
+}
+
+const BLOQUE = 1000;
+
+/** Las filas de la descarga, por bloques (guía §1): la memoria no depende del tamaño de la auditoría. */
+export async function* filasDeAuditoria(f: z.infer<typeof FiltrosExportarAuditoria>) {
+  const { condiciones, params } = filtrar(f);
+  let ultimo = Number.MAX_SAFE_INTEGER;
+  for (;;) {
+    const { rows } = await pool.query<Registro>(
+      `select ${COLUMNAS}
+         from auditoria a left join "user" u on u.id = a.usuario_id
+        where ${[...condiciones, `a.id < $${params.length + 1}`].join(" and ")}
+        order by a.id desc limit ${BLOQUE}`,
+      [...params, ultimo],
+    );
+    if (!rows.length) return;
+    yield rows.map((r) => [
+      new Date(r.fecha).toISOString(),
+      r.usuario ?? "Sistema",
+      r.entidad,
+      r.registroId,
+      r.operacion,
+      r.motivo ?? "",
+      r.anterior ? JSON.stringify(r.anterior) : "",
+      r.nuevo ? JSON.stringify(r.nuevo) : "",
+    ]);
+    ultimo = rows.at(-1)!.id;
+  }
 }
 
 /**

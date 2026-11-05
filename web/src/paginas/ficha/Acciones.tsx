@@ -14,7 +14,15 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { CLAVES, ErrorDe, fecha, useAlGuardar, useCampos, useDiccionarios } from "@/componentes/comunes";
+import {
+  CLAVES,
+  ErrorDe,
+  fecha,
+  useAlGuardar,
+  useCampos,
+  useDiccionarios,
+  useUbicaciones,
+} from "@/componentes/comunes";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -292,6 +300,88 @@ export function CambiarEstado({ ficha, editable }: { ficha: DatosDeFicha; editab
               <li key={i}>
                 {fecha(h.en)} · {h.usuario}: {h.anterior ? `${h.anterior} → ` : ""}
                 {h.nuevo}. {h.motivo}
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------- ubicación (RF-25, RF-26)
+
+/** La ubicación actual y su historial. Cambiarla no pide formulario de traslado: el historial se escribe solo. */
+export function CambiarUbicacion({ ficha, editable }: { ficha: DatosDeFicha; editable: boolean }) {
+  const [abierto, setAbierto] = useState(false);
+  const [elegida, setElegida] = useState(0);
+  const refrescar = useRefrescar();
+  const ubicaciones = useUbicaciones();
+  const cambiar = useMutation({
+    mutationFn: (ubicacionId: number) =>
+      leer(api.piezas[":id"].$patch({ param: { id: String(ficha.id) }, json: { ubicacionId } })),
+    onSuccess: async () => {
+      setAbierto(false);
+      await refrescar("Ubicación cambiada");
+    },
+  });
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between gap-2">
+        <CardTitle className="text-base">Ubicación</CardTitle>
+        {editable && (
+          <Dialog
+            open={abierto}
+            onOpenChange={(a) => {
+              setAbierto(a);
+              if (a) setElegida(ficha.ubicacion?.id ?? 0);
+            }}
+          >
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm">
+                Cambiar
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Cambiar la ubicación</DialogTitle>
+                <DialogDescription>El cambio queda en el historial de la pieza.</DialogDescription>
+              </DialogHeader>
+              <Field>
+                <FieldLabel htmlFor="ubicacion-nueva">Ubicación</FieldLabel>
+                <NativeSelect id="ubicacion-nueva" value={elegida} onChange={(e) => setElegida(Number(e.target.value))}>
+                  <NativeSelectOption value={0}>Elige la ubicación…</NativeSelectOption>
+                  {ubicaciones.data
+                    ?.filter((u) => u.activo || u.id === ficha.ubicacion?.id)
+                    .map((u) => (
+                      <NativeSelectOption key={u.id} value={u.id}>
+                        {u.ruta}
+                      </NativeSelectOption>
+                    ))}
+                </NativeSelect>
+              </Field>
+              <ErrorDe error={cambiar.error} />
+              <DialogFooter>
+                <Button
+                  disabled={!elegida || elegida === ficha.ubicacion?.id || cambiar.isPending}
+                  onClick={() => cambiar.mutate(elegida)}
+                >
+                  Guardar
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        )}
+      </CardHeader>
+      <CardContent className="space-y-2 text-sm">
+        <p>{ficha.ubicacion?.nombre ?? <span className="text-muted-foreground">Sin ubicación</span>}</p>
+        {ficha.historialUbicacion.length > 0 && (
+          <ul className="space-y-1 border-t pt-2 text-xs text-muted-foreground">
+            {ficha.historialUbicacion.map((h, i) => (
+              <li key={i}>
+                {fecha(h.en)} · {h.usuario}: {h.anterior ? `${h.anterior} → ` : ""}
+                {h.nuevo}
               </li>
             ))}
           </ul>

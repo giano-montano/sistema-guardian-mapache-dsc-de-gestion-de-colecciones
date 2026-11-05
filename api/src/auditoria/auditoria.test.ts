@@ -16,6 +16,23 @@ beforeAll(async () => {
   ]);
 });
 
+describe("auditoria: descarga (RNF-11)", () => {
+  it("baja en CSV lo filtrado y solo con el permiso de exportar", async () => {
+    const otro = await sesionDe("catalogador");
+    const res = await otro.pedir("POST", "/api/piezas", { denominacion: `=Fórmula ${azar()}` });
+    const { id } = (await res.json()) as { id: number };
+    expect((await responsable.pedir("GET", "/api/auditoria/exportar")).status).toBe(403);
+
+    const descarga = await admin.pedir("GET", `/api/auditoria/exportar?entidad=pieza&registroId=${id}`);
+    expect(descarga.status).toBe(200);
+    expect(descarga.headers.get("content-type")).toContain("text/csv");
+    const lineas = (await descarga.text()).trim().split("\r\n");
+    expect(lineas).toHaveLength(2);
+    expect(lineas[0]).toContain("Valor nuevo");
+    expect(lineas[1]).toContain(`;pieza;${id};crear;`);
+  });
+});
+
 describe("auditoria: consulta (RNF-11)", () => {
   it("lista la auditoría filtrada por usuario y por registro, con el nombre de quien hizo el cambio", async () => {
     const res = await catalogador.pedir("POST", "/api/piezas", {

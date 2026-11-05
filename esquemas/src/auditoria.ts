@@ -11,6 +11,9 @@ export const FiltrosAuditoria = Paginacion.extend({
   hasta: z.iso.date().optional(),
 });
 
+/** Los mismos filtros, sin paginar, para descargar la auditoría (RNF-11). */
+export const FiltrosExportarAuditoria = FiltrosAuditoria.omit({ pagina: true, tamano: true });
+
 export const RegistroAuditoria = z.object({
   id: z.number(),
   fecha: z.string(),

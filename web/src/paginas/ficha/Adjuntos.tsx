@@ -1,13 +1,15 @@
 // Fotografías (RF-10) y documentos (RF-11) de la pieza. El archivo va directo del navegador al bucket con una URL
-// prefirmada (A-03) y después se registra en la API. Las URL de lectura vencen pronto: se piden de nuevo antes.
-import { type FormEvent, useState } from "react";
+// prefirmada (A-03) y después se registra en la API. Las URL de lectura vencen pronto: se piden de nuevo antes. Las fotos se
+// pueden soltar sobre la zona de la pestaña y se ven en grande en un visor.
+import { type FormEvent, useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Retiro, TIPOS_ADJUNTO } from "@matp/esquemas";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ImagePlus, Star } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
-import { ErrorDe, fecha, useAlGuardar, useDiccionarios } from "@/componentes/comunes";
+import { CLAVES, ErrorDe, fecha, useAlGuardar, useDiccionarios } from "@/componentes/comunes";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,11 +28,13 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea";
 import { api, leer } from "@/lib/api";
 import { miniatura, subirAlBucket, tamanoLegible } from "@/lib/subir";
+import { cn } from "@/lib/utils";
 
 const CLAVE = "adjuntos";
 
-function useAdjuntos(piezaId: number) {
+export function useAdjuntos(piezaId: number, activa = true) {
   return useQuery({
+    enabled: activa,
     queryKey: [CLAVE, piezaId],
     queryFn: () => leer(api.adjuntos.piezas[":id"].$get({ param: { id: String(piezaId) } })),
     // Las URL prefirmadas vencen: se renuevan un minuto antes.
@@ -82,9 +86,12 @@ async function adjuntar(
 export function Fotos({ piezaId, editable }: { piezaId: number; editable: boolean }) {
   const adjuntos = useAdjuntos(piezaId);
   const vistas = useValores("tipo_vista");
-  const alGuardar = useAlGuardar(CLAVE);
+  // Con los listados: la imagen principal y los contadores de «sin fotografías» cambian.
+  const alGuardar = useAlGuardar(CLAVE, CLAVES.piezas);
   const cliente = useQueryClient();
   const [progreso, setProgreso] = useState<string | null>(null);
+  const [encima, setEncima] = useState(false);
+  const [visor, setVisor] = useState<number | null>(null);
   const param = { id: String(piezaId) };
   const fotos = adjuntos.data?.fotos ?? [];
 
@@ -107,6 +114,7 @@ export function Fotos({ piezaId, editable }: { piezaId: number; editable: boolea
     onError: async (e) => {
       toast.error(e.message);
       await cliente.invalidateQueries({ queryKey: [CLAVE, piezaId] });
+      await cliente.invalidateQueries({ queryKey: [CLAVES.piezas] });
     },
   });
   const ordenar = useMutation({
@@ -139,6 +147,12 @@ export function Fotos({ piezaId, editable }: { piezaId: number; editable: boolea
     ordenar.mutate(ids);
   };
   const ocupado = subir.isPending || ordenar.isPending || principal.isPending || vista.isPending;
+  const soltar = (archivos: File[]) => {
+    const tipos: readonly string[] = TIPOS_ADJUNTO.foto;
+    const validos = archivos.filter((a) => tipos.includes(a.type));
+    if (validos.length < archivos.length) toast.error("Solo se admiten fotos JPEG, PNG o WebP: el resto no se subió");
+    if (validos.length) subir.mutate(validos);
+  };
 
   return (
     <Card>
@@ -166,18 +180,47 @@ export function Fotos({ piezaId, editable }: { piezaId: number; editable: boolea
       </CardHeader>
       <CardContent>
         <ErrorDe error={adjuntos.error} />
-        {adjuntos.data && !fotos.length && <p className="text-sm text-muted-foreground">Sin fotografías.</p>}
+        {editable && (
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setEncima(true);
+            }}
+            onDragLeave={() => setEncima(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setEncima(false);
+              if (!subir.isPending) soltar([...e.dataTransfer.files]);
+            }}
+            className={cn(
+              "mb-4 flex flex-col items-center gap-1 rounded-lg border-2 border-dashed p-6 text-center text-sm text-muted-foreground transition-colors",
+              encima && "border-primary bg-secondary text-secondary-foreground",
+            )}
+          >
+            <ImagePlus className="size-6" />
+            <p>{progreso ?? "Suelta aquí las fotografías, o usa «Agregar fotos»."}</p>
+            <p className="text-xs">JPEG, PNG o WebP. Puedes subir varias a la vez.</p>
+          </div>
+        )}
+        {adjuntos.data && !fotos.length && !editable && (
+          <p className="text-sm text-muted-foreground">Sin fotografías.</p>
+        )}
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {fotos.map((f, i) => (
             <li key={f.id} className="space-y-1 rounded-md border p-2 text-xs">
-              <a href={f.url} target="_blank" rel="noreferrer" className="block">
+              <button
+                type="button"
+                className="block w-full"
+                aria-label={`Ver en grande la foto ${i + 1}`}
+                onClick={() => setVisor(i)}
+              >
                 <img
                   src={f.urlMiniatura ?? f.url}
                   alt={f.descripcion ?? `Foto ${i + 1}${f.tipo ? `, vista ${f.tipo}` : ""}`}
                   className="aspect-square w-full rounded object-cover"
                   loading="lazy"
                 />
-              </a>
+              </button>
               <div className="flex flex-wrap items-center gap-1">
                 {f.principal && <Badge>Principal</Badge>}
                 {!editable && f.tipo && <span className="text-muted-foreground">{f.tipo}</span>}
@@ -206,24 +249,24 @@ export function Fotos({ piezaId, editable }: { piezaId: number; editable: boolea
                     <Button
                       variant="ghost"
                       size="sm"
-                      aria-label="Mover antes"
+                      aria-label={`Mover antes la foto ${i + 1}`}
                       disabled={ocupado || i === 0}
                       onClick={() => mover(i, -1)}
                     >
-                      ←
+                      <ArrowLeft />
                     </Button>
                     <Button
                       variant="ghost"
                       size="sm"
-                      aria-label="Mover después"
+                      aria-label={`Mover después la foto ${i + 1}`}
                       disabled={ocupado || i === fotos.length - 1}
                       onClick={() => mover(i, 1)}
                     >
-                      →
+                      <ArrowRight />
                     </Button>
                     {!f.principal && (
                       <Button variant="ghost" size="sm" disabled={ocupado} onClick={() => principal.mutate(f.id)}>
-                        Principal
+                        <Star data-icon="inline-start" /> Principal
                       </Button>
                     )}
                     <Retirar piezaId={piezaId} adjuntoId={f.id} nombre={`la foto ${i + 1}`} />
@@ -234,7 +277,63 @@ export function Fotos({ piezaId, editable }: { piezaId: number; editable: boolea
           ))}
         </ul>
       </CardContent>
+      {visor !== null && fotos[visor] && (
+        <Visor fotos={fotos} indice={visor} onCambiar={setVisor} onCerrar={() => setVisor(null)} />
+      )}
     </Card>
+  );
+}
+
+/** La foto original en grande, con las flechas del teclado para pasar a la siguiente. */
+function Visor({
+  fotos,
+  indice,
+  onCambiar,
+  onCerrar,
+}: {
+  fotos: { id: number; url: string; tipo: string | null; descripcion: string | null; nombreArchivo: string }[];
+  indice: number;
+  onCambiar: (i: number) => void;
+  onCerrar: () => void;
+}) {
+  const foto = fotos[indice]!;
+  const pasar = (paso: number) => onCambiar((indice + paso + fotos.length) % fotos.length);
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft") onCambiar((indice - 1 + fotos.length) % fotos.length);
+      if (e.key === "ArrowRight") onCambiar((indice + 1) % fotos.length);
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [indice, fotos.length, onCambiar]);
+
+  return (
+    <Dialog open onOpenChange={(abierto) => !abierto && onCerrar()}>
+      <DialogContent className="sm:max-w-4xl">
+        <DialogHeader>
+          <DialogTitle>
+            Foto {indice + 1} de {fotos.length}
+            {foto.tipo && ` · ${foto.tipo}`}
+          </DialogTitle>
+          <DialogDescription>{foto.descripcion ?? foto.nombreArchivo}</DialogDescription>
+        </DialogHeader>
+        <img
+          src={foto.url}
+          alt={foto.descripcion ?? `Foto ${indice + 1}`}
+          className="max-h-[70vh] w-full rounded-md bg-muted object-contain"
+        />
+        {fotos.length > 1 && (
+          <DialogFooter>
+            <Button variant="outline" onClick={() => pasar(-1)}>
+              <ChevronLeft data-icon="inline-start" /> Anterior
+            </Button>
+            <Button variant="outline" onClick={() => pasar(1)}>
+              Siguiente <ChevronRight data-icon="inline-end" />
+            </Button>
+          </DialogFooter>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -366,7 +465,7 @@ function NuevoDocumento({ piezaId }: { piezaId: number }) {
 /** Retira una foto o un documento, con motivo: deja de mostrarse, pero el archivo se conserva. */
 function Retirar({ piezaId, adjuntoId, nombre }: { piezaId: number; adjuntoId: number; nombre: string }) {
   const [abierto, setAbierto] = useState(false);
-  const alGuardar = useAlGuardar(CLAVE);
+  const alGuardar = useAlGuardar(CLAVE, CLAVES.piezas);
   const form = useForm<z.input<typeof Retiro>, unknown, z.output<typeof Retiro>>({
     resolver: zodResolver(Retiro),
     defaultValues: { motivo: "" },
