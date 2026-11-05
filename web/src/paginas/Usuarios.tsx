@@ -52,7 +52,7 @@ export function Usuarios() {
     );
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="space-y-3">
         <h2 className="font-heading text-lg font-semibold">Usuarios</h2>
         {usuarios.error && (

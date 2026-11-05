@@ -49,7 +49,7 @@ export function Tesauros() {
   const elegido = tesauros.data?.find((t) => String(t.id) === params.get("tesauro")) ?? tesauros.data?.[0];
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_2fr]">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm text-muted-foreground">Elige un tesauro para ver sus términos.</p>
