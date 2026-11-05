@@ -192,6 +192,8 @@ const FiltroCampo = z
   .regex(/^[a-z][a-z0-9_]*:.+$/, "Cada filtro por campo va como clave:valor");
 
 export const FiltrosPiezas = Paginacion.extend({
+  /** Una sola caja de búsqueda: un código en cualquier formato, o parte de la denominación o de la descripción (RF-41, RF-42). */
+  q: z.string().trim().max(200).optional(),
   /** Código en cualquier formato: se compara normalizado (RF-41). */
   codigo: z.string().trim().max(100).optional(),
   /** Texto libre sobre la denominación y la descripción (RF-42). */
@@ -200,6 +202,10 @@ export const FiltrosPiezas = Paginacion.extend({
   estado: z.enum(["activas", "bajas"]).default("activas"),
   /** Sin ningún identificador de este tipo: pendientes de asignación de código (RF-06). */
   sinTipoId: z.coerce.number().int().positive().optional(),
+  /** Como `sinTipoId`, pero solo las piezas cuyo régimen admite ese tipo: una en comodato no espera código I (RF-06). */
+  pendienteTipoId: z.coerce.number().int().positive().optional(),
+  /** Sin ninguna fotografía vigente: lista de trabajo del catalogador (RF-10). */
+  sinFotos: z.enum(["si"]).optional(),
   /** Con campos obligatorios vacíos (RF-27). */
   incompletas: z.enum(["si", "no"]).optional(),
   estadoId: z.coerce.number().int().positive().optional(),
@@ -223,6 +229,27 @@ export const PiezaListada = z.object({
   incompleta: z.boolean(),
   revision: z.enum(REVISIONES).nullable(),
   bajaEn: z.string().nullable(),
+  coleccion: z.string().nullable(),
+  ubicacion: z.string().nullable(),
+  /** URL de lectura de corta vida de la imagen principal (A-03). Null: sin foto, o el rol no ve las fotos (RF-57). */
+  miniatura: z.string().nullable(),
+});
+
+/** Lo que muestra Inicio: el estado del catálogo y lo que espera trabajo (RF-06, RF-27, RF-40, RNF-02). */
+export const ResumenCatalogo = z.object({
+  activas: z.number(),
+  incompletas: z.number(),
+  /** Porcentaje de piezas activas sin campos obligatorios vacíos. */
+  completitud: z.number(),
+  enCuracion: z.number(),
+  /** El tipo de código principal: el único e inmutable (con la configuración precargada, el código I). */
+  tipoPrincipal: z.object({ id: z.number(), nombre: z.string() }).nullable(),
+  /** Piezas que esperan ese código. Null: no hay tipo principal, o el rol no ve los identificadores (RF-57). */
+  pendientesDeCodigo: z.number().nullable(),
+  /** Null: el rol no ve las fotos (RF-57). */
+  sinFotos: z.number().nullable(),
+  /** Vacío si el rol no ve el estado (RF-57). */
+  porEstado: z.array(z.object({ estado: z.string().nullable(), piezas: z.number() })),
 });
 
 export const ListadoPiezas = z.object({

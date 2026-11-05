@@ -33,7 +33,8 @@ import {
   piezasDelAlcance,
   sinOcultos,
 } from "./datos";
-import { aCsv, aExcel, aPdf, descargar, descargarPorPartes, type Documento, TIPO, tablaAExcel } from "./formatos";
+import { aCsv, descargar, descargarPorPartes, TIPO } from "../compartido/descargas";
+import { aExcel, aPdf, type Documento, tablaAExcel } from "./formatos";
 
 const archivo = (formato: string) => ({ [formato]: { schema: z.string().openapi({ format: "binary" }) } });
 const hoy = () => new Date().toISOString().slice(0, 10);

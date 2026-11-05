@@ -1,15 +1,51 @@
 // Componente `auditoria`: la consulta (RNF-11). Montadas en /api/auditoria. Toda la auditoría pide `seguridad:ver`;
 // el historial de una pieza, `piezas:aprobar`, y no muestra lo que el rol no ve (RF-57).
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import { FiltrosAuditoria, IdEnRuta, ListadoAuditoria, RegistroAuditoria } from "@matp/esquemas";
+import {
+  FiltrosAuditoria,
+  FiltrosExportarAuditoria,
+  IdEnRuta,
+  ListadoAuditoria,
+  RegistroAuditoria,
+} from "@matp/esquemas";
 import { pool } from "../compartido/db";
 import { ErrorDeNegocio } from "../http/errores";
 import { json, respuestasDeError } from "../http/openapi";
 import { requierePermiso } from "../http/sesion";
 import type { Entorno } from "../http/tipos";
-import { buscarAuditoria, historialDePieza } from "./consulta";
+import { aCsv, descargarPorPartes, TIPO } from "../compartido/descargas";
+import { buscarAuditoria, filasDeAuditoria, historialDePieza } from "./consulta";
+
+const COLUMNAS_CSV = [
+  "Fecha (UTC)",
+  "Usuario",
+  "Registro",
+  "Id",
+  "Operación",
+  "Motivo",
+  "Valor anterior",
+  "Valor nuevo",
+];
 
 export const rutasAuditoria = new OpenAPIHono<Entorno>()
+  .openapi(
+    createRoute({
+      method: "get",
+      path: "/exportar",
+      tags: ["auditoria"],
+      summary: "Descarga en CSV la auditoría, con los mismos filtros, en streaming (RNF-11)",
+      middleware: [requierePermiso("seguridad", "exportar")] as const,
+      request: { query: FiltrosExportarAuditoria },
+      responses: {
+        200: { description: "Archivo", content: { "text/csv": { schema: z.string() } } },
+        ...respuestasDeError(400, 401, 403),
+      },
+    }),
+    (c) => {
+      const partes = aCsv(COLUMNAS_CSV, filasDeAuditoria(c.req.valid("query")));
+      return descargarPorPartes(c, partes, TIPO.csv, `Auditoría ${new Date().toISOString().slice(0, 10)}.csv`);
+    },
+  )
   .openapi(
     createRoute({
       method: "get",
