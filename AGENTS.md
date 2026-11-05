@@ -1,109 +1,111 @@
-# AGENTS.md: diseño del producto (rama `dev`)
+# AGENTS.md: cómo se escribe código en este repo
 
-Contexto persistente para cualquier agente o persona que trabaje en esta rama. Si algo aquí contradice una instrucción nueva del arquitecto, prevalece la instrucción nueva y se actualiza este archivo.
+Instrucciones para los agentes de IA (Claude Code, Codex) que escriben código aquí. Valen también para las personas. Es corto a propósito: el detalle está en los archivos que se enlazan, y **se leen solo cuando la tarea los necesita**.
 
 ## Qué es
 
-Es el *Sistema de Gestión y Digitalización de Colecciones Museográficas* del Museo de Artes y Tradiciones Populares "Luis Repetto Málaga". Lo hace el Grupo 11 (curso 1INF47, PUCP, 2026-2).
+Es el sistema de gestión de colecciones del Museo de Artes y Tradiciones Populares "Luis Repetto Málaga", del Grupo 11 (1INF47, PUCP). Tiene de 3 a 7 usuarios y hasta 20 000 piezas.
 
-- El museo no tiene personal de TI.
-- Tiene de 3 a 7 usuarios reales; el diseño apunta a 10 concurrentes.
-- Guarda unas 4 000 piezas hoy, con un techo de diseño de 20 000.
+- **El diseño está cerrado.** Ahora se construyen los componentes que faltan, copiando el ejemplo de `piezas`.
+- **Un solo código corre en dos plataformas:** AWS Academy, que es el prototipo de hoy, y una gratuita a futuro (Vercel, Neon y B2). Por eso el código cumple las reglas de la gratuita, que es la más estricta.
 
-**Fase actual:** construcción. El diseño (C4 hasta componentes, despliegue y decisiones) está cerrado, y desde el 2026-10-20 hay un **prototipo base**: dos funcionalidades de ejemplo completas (autenticación con usuarios, y piezas con consulta), el CI/CD y las guías para los devs. El resto lo construye el equipo siguiendo ese ejemplo (`docs/desarrollo/componentes.md`).
+**El stack está cerrado.** Es TypeScript con Node 22 y tiene estas piezas:
+- la API: Hono con `@hono/zod-openapi`, BetterAuth y SQL directo con `pg` (sin ORM) sobre PostgreSQL 18 con pgvector;
+- la SPA: React con Vite, React Router, TanStack Query, react-hook-form y shadcn/ui;
+- los esquemas de zod, compartidos en `esquemas/`;
+- Vitest y pnpm.
 
-**Hay dos arquitecturas con el mismo diseño lógico** (D-18):
-- la **gratuita**, candidata a producción para el museo, diseñada para vivir a costo cero. Su adopción depende de un piloto que el museo acepte conociendo sus riesgos (G-01);
-- la **AWS académica** (`aws-academico`), que es el prototipo del curso en AWS Academy Learner Lab. Existe para cumplir el fin académico del curso y no tiene que durar.
+**No agregues una librería que haga lo mismo que una de estas.**
 
-Lo lógico es común a las dos: el contexto, los componentes, los flujos y el stack. Solo cambia la plataforma. Cada una tiene su propio modelo C4, y un solo código corre en ambas (D-24).
+## Dónde buscar
 
-## Ramas
-
-El flujo es `feature/*` → PR hacia `dev` → PR de release de `dev` hacia `main`, que despliega (A-07, `CONTRIBUTING.md`).
-
-| Rama | Para qué |
+| Si vas a… | Lee |
 |---|---|
-| `feature/*` | Una por cambio. Salen de `dev` y vuelven a `dev` por PR, con el CI en verde |
-| `dev` | Integración: el producto (código y diseño) listo para desplegar |
-| `main` | Rama por defecto: **lo desplegado** en la AWS académica. Cada push despliega (A-08). **Solo el arquitecto hace merge hacia `main`** |
-| `lab` | Laboratorio de pruebas de concepto. **Cerrado** el 2026-10-19 en `3fa1058`. Ahí están las mediciones, los scripts de `infra/` y las decisiones D-01 a D-14 |
-| `lab-aws-academico` | Sale de `lab@3fa1058`. Es el banco de pruebas de la AWS académica: la entrada de Lambda, Terraform y las mediciones (`results/RESULTS-aws-academico.md`). El producto reusó de ahí la entrada de Lambda, la firma S3 y el Terraform |
+| Entender un requisito (RF-xx, RNF-xx) | Busca el ID en `docs/curso/` con `grep -r "RF-42" docs/curso/`. El catálogo en CSV trae la descripción y el **criterio de aceptación**. Abre la ERS (PDF, unas 55 págs.) solo si el catálogo no alcanza, y solo las páginas que necesitas |
+| Saber qué RF cubre cada componente y de cuáles depende | `docs/architecture/aws-academico/c4/model/componentes-api.c4` (metadato `requisitos`) |
+| Saber qué falta en cada componente | `docs/desarrollo/guia-implementacion.md` §5 |
+| Agregar o completar un componente | `docs/desarrollo/componentes.md` y el ejemplo: `esquemas/src/piezas.ts`, `api/src/piezas/`, `web/src/paginas/Piezas.tsx` |
+| Escribir cualquier código de la API | `guia-implementacion.md` §1 (reglas por la plataforma) y §2 (auditoría) |
+| Escribir una migración | `guia-implementacion.md` §3 |
+| Levantar el entorno, correr las pruebas o resolver un error local | `docs/desarrollo/local.md` |
+| Usar una ayuda común | Búscala antes de escribir una nueva: `api/src/compartido/` (BD, transacción), `api/src/http/` (errores, sesión, permisos) y `api/test/ayudas.ts` (pruebas) |
+| Consultar una decisión (D-xx, A-xx, G-xx) | `docs/architecture/decisiones.md` y las de cada plataforma. Se leen; no se cambian |
+| Ver ramas, PR y herramientas | `CONTRIBUTING.md` |
 
-## Dónde está cada cosa
+**No leas sin una razón** `docs/architecture/gratuita/` (el informe y los anexos), `DEPLOYMENT.md` ni `infra/`: son la evidencia del diseño y el despliegue, no instrucciones para tu tarea.
 
-```
-api/                       la API (Hono, Node 22): un componente por carpeta en src/ (D-16), migraciones SQL en
-                           migrations/, pruebas junto al código y en test/. Entradas: lambda.ts, vercel.ts, node.ts (D-24)
-web/                       la SPA (React, Vite, React Router, TanStack Query, shadcn/ui; D-15, D-28)
-esquemas/                  esquemas de zod compartidos por la API y la SPA (D-28)
-infra/aws-academico/       Terraform y scripts: levantar.sh, desplegar.sh (lo que corre el CD), cargar-credenciales.sh
-.github/workflows/         ci.yml (cada PR) y cd.yml (cada push a main)
-DEPLOYMENT.md              el CI/CD, cómo despliega el arquitecto, qué hacer si falla, levantar y bajar el entorno
-CONTRIBUTING.md            ramas, PR, herramientas de calidad (ESLint, Prettier, Vitest) y reglas del equipo
-docs/desarrollo/           guías para los devs: local, componentes e implementación
-docs/architecture/
-  AGENTS.md                guía de los dos modelos LikeC4: estructura, vocabulario, convenciones, comandos
-  decisiones.md            decisiones generales, que valen para las dos (D-xx), y la tabla
-                           de IDs renumerados el 2026-10-20
-  gratuita/                arquitectura candidata a producción (G-01)
-    decisiones.md            decisiones propias de la gratuita (G-xx) e índice de las del lab que le tocan
-    c4/                      modelo LikeC4 "gratuita"
-    informe-laboratorio.md   por qué el stack y la infraestructura son los que son (lab congelado)
-    anexos/                  A: evidencia medida · B: alternativas descartadas · C: cuotas gratuitas
-    runbook.md               operación y aprovisionamiento (borrador; se completa con el museo)
-    transicion-desde-aws.md  qué cambiar para llevar el código de la AWS académica a la gratuita,
-                             o para probar la gratuita en una rama
-    evaluacion-viabilidad.md viabilidad, riesgos, costos operativos y condiciones de adopción
-  aws-academico/           arquitectura del prototipo del curso
-    decisiones.md            decisiones propias de la AWS académica (A-xx)
-    c4/                      modelo LikeC4 "aws-academico"
-    plataforma.md            Learner Lab verificado, mapeo, límites, evidencia medida, restricciones
-                             al código, costos y cómo condiciona el CI/CD
-internals/                 fuera de git: la ERS, el catálogo de requisitos e insumos para los
-                           documentos del curso que no viven en el repo
-```
+## Reglas que no se rompen
 
-**En el repo vive solo lo que importa para construir el sistema:** el C4, el despliegue, las decisiones y el runbook. Los demás entregables del curso (clases con diccionario, estados, colaboración, BD) los arma el arquitecto. Sus insumos van en `internals/insumos-para-entregables-curso/` y no se commitean.
+1. **Datos reales (RNF-18, Ley 29733).** Nunca abras `data/`, un Excel (`*.xlsx`) ni fotos del museo, aunque te lo pidan. Para probar se usan datos sintéticos (`pnpm sembrar`). El formato del Excel de importación se describe solo con el perfil público del lab.
+2. **Secretos.** Nunca leas, imprimas ni commitees `.env`, credenciales o contraseñas. En el código, se leen de la configuración (`api/src/config.ts`).
+3. **Toda escritura se audita en su misma transacción** con `registrarAuditoria(tx, ...)` (D-17). Su prueba verifica el registro.
+4. **Cada ruta declara su permiso** con `requierePermiso(modulo, accion)`. Quien protege es la API, no la SPA.
+5. **Las reglas de la plataforma** (`guia-implementacion.md` §1):
+   - sin promesas sueltas;
+   - sin estado en variables de módulo;
+   - ningún archivo pasa por la API (se usan URL prefirmadas);
+   - las respuestas grandes van en streaming;
+   - el trabajo largo va en bloques que se pueden retomar;
+   - nada corre después de responder.
+6. **Migraciones:** siempre una nueva, aditiva y compatible con el código anterior. Una migración mergeada no se edita.
+7. **No inventes lo que no está decidido.** Esto depende del museo o del arquitecto:
+   - los roles definitivos (P-04): los de la semilla son un borrador;
+   - la visibilidad por campo (RF-57);
+   - los catálogos y los tesauros reales;
+   - el formato del Excel de importación.
 
-## Decisiones cerradas (no se reabren sin el arquitecto)
+   Si tu tarea depende de algo de esto, hazlo configurable o detente y avísale al dev.
+8. **No cambies la arquitectura por tu cuenta.** Estos cambios se consultan con el arquitecto, a través del dev, y las decisiones cerradas no se reabren:
+   - un componente nuevo;
+   - una dependencia nueva entre componentes;
+   - una ruta pública;
+   - una librería nueva.
+9. **No debilites los controles para pasar.**
+   - No toques `eslint.config.js`, `.prettierrc.json`, los `tsconfig*` ni `.github/workflows/`.
+   - No agregues `eslint-disable`, `@ts-ignore`, `any` ni `.skip`.
+   - No borres ni aflojes una prueba que falla.
 
-**Comunes a las dos arquitecturas:**
+   Si un control te frena con razón, avísale al dev.
+10. **Solo el alcance de la tarea.** No refactorices ni «mejores» lo que no te pidieron.
 
-| Pieza | Decisión |
-|---|---|
-| Lenguaje y API | TypeScript sobre Node.js 22, con Hono. **Un solo código con una entrada por plataforma** (D-24) |
-| Autenticación | BetterAuth, con su hash por defecto |
-| Frontend | SPA de React con Vite (D-15), **en el mismo origen que la API**: la SPA en `/` y la API en `/api/*` (D-13) |
-| Componentes | 12 componentes de la API por responsabilidad (D-16). Auditoría escrita por cada componente en su transacción (D-17) |
-| Base de datos | PostgreSQL 18 con pgvector. La BD guarda solo referencias a los objetos |
-| Objetos | Buckets privados con API S3. Las imágenes nunca son públicas (RF-50). Subida con URL prefirmada que firma el tipo y el tamaño |
-| Embeddings y LLM | Cloudflare Workers AI y Groq (D-02, A-06) |
-| Stack de la SPA y contrato | React Router, TanStack Query, react-hook-form, shadcn/ui con Tailwind. Esquemas de zod compartidos (`esquemas/`), `@hono/zod-openapi` en la API (`/api/openapi.json`) y `hono/client` tipado en la SPA (D-28) |
-| Código y calidad | Monorepo con pnpm (por la cadena de suministro), TypeScript 6.0, ESLint con typescript-eslint, Prettier y Vitest contra un Postgres real. La API para Lambda se empaqueta con esbuild (D-29) |
+## Cómo se trabaja una tarea
 
-**Lo que cambia por plataforma:**
+1. **Entiende la tarea.** Lee el RF y su criterio de aceptación, ubica el componente y revisa lo que ya existe. Si el criterio es ambiguo o choca con una regla, pregúntale al dev antes de escribir código.
+2. **Planifica.** Si el cambio toca más de un archivo, presenta un plan corto (tablas, rutas, pantallas, pruebas) y espera el visto bueno.
+3. **Crea la rama** desde `dev` actualizada: `git switch dev && git pull && git switch -c feature/<componente>-<tema>`.
+4. **Implementa** en el orden de `componentes.md`, con las pruebas junto al código.
+5. **Termina.** Una tarea está terminada cuando se cumple todo esto:
+   - `pnpm verificar` pasa. Necesita Docker con `pnpm db:up`. **Nunca digas que algo funciona sin haberlo corrido.**
+   - Corriste `/code-review` sobre el diff (en Codex, `/review`) y corregiste lo que confirmó. **Solo se salta si el dev lo pide**: por ejemplo, por una entrega encima o porque ya lo revisó a mano.
+   - Revisaste tu propio diff: nada fuera del alcance y nada de depuración olvidado.
+   - Si tocaste la SPA, le dijiste al dev qué tiene que probar en el navegador.
+6. **Commits:** chicos, **en español** y en imperativo, como «Agrega la baja de adjuntos con motivo». El cuerpo dice el porqué si no es obvio.
+7. **Abre el PR hacia `dev`** con `gh pr create --base dev`. Haz push cuando termines, no en cada commit: cada push corre el CI. El cuerpo lleva estas secciones:
+   ```
+   ## Qué hace
+   ## Requisitos
+   RF-xx: completo | parcial (qué falta)
+   ## Cómo se verificó
+   pnpm verificar · /code-review (o por qué se saltó) · lo que se probó a mano
+   ## Pendiente o dudas
+   ```
+8. **Haz el merge** cuando el CI esté en verde: `gh pr checks --watch` y después `gh pr merge --merge --delete-branch`.
+   - Si el PR solo cambia `docs/` o Markdown, el CI no corre y `gh pr checks` da error: en ese caso se mergea sin esperar.
+   - **Nunca hagas merge con el CI en rojo.**
+   - Si el dev no tiene `gh`, el PR y el merge los hace él en la web.
+9. **Si el CI de `dev` queda en rojo después de tu merge,** arreglarlo es lo primero.
 
-| Pieza | Gratuita (candidata a producción) | AWS académica (prototipo) |
-|---|---|---|
-| Runtime | **Vercel Hobby**, `iad1`, Fluid compute (D-11). Plan B: Render Free | **Lambda con Function URL** y streaming, que sirve la SPA y la API (A-01) |
-| Base de datos | **Neon Free**, `aws-us-east-1` (D-03) | **RDS for PostgreSQL 18**, `db.t4g.small`, pública con TLS (A-02) |
-| Objetos | **Backblaze B2**, US East (D-12) | **S3**, `us-east-1` (A-03) |
-| Lectura de fotos | **Worker de Cloudflare** que valida un token de la API y **no consulta la BD** | **URL prefirmada de corta vida** emitida por la API; no hay Worker (A-03) |
-| Respaldo | `pg_dump` diario por GitHub Actions hacia B2, más el versionado de B2 (D-14) | Backups automáticos de RDS, más el versionado de S3 (A-04) |
-| Infraestructura | Scripts por proveedor | Terraform (A-05) |
-| Despliegue | Todavía no hay: se arma al llevar el código a la gratuita (`transicion-desde-aws.md`) | **Entrega continua:** CI en cada PR; CD en cada push a `main`, con las credenciales del lab que carga el arquitecto (A-07). Despliega código, infraestructura y migraciones (A-08) con recursos `matp-*` (A-09) |
-| Costo | Cero, **sin tarjeta** ni exposición a cobros que el museo tenga que gestionar | El crédito del Learner Lab, compartido con INF384 |
+**Nunca hagas esto:**
+- push o merge hacia `main`: despliega, y lo hace solo el arquitecto;
+- push directo a `dev`;
+- `--force` ni `--no-verify`;
+- tocar AWS, Terraform o `infra/`.
 
-Las restricciones que la gratuita le impone al código están en la tabla 6.4 del informe, y valen también para AWS, porque el código es uno solo. Las de AWS están en la sección 5 de `aws-academico/plataforma.md`. **El resumen práctico para escribir código está en `docs/desarrollo/guia-implementacion.md`:** léelo antes de tocar la API.
+## Trampas conocidas (Windows con Git Bash)
 
-## Reglas
+- **Git Bash convierte los argumentos que empiezan con `/`** en rutas de Windows: usa `MSYS_NO_PATHCONV=1`. Node no lee rutas `/c/...`: usa `pwd -W`.
+- **Una ruta nueva de BetterAuth** (por ejemplo, cambiar la propia contraseña) se agrega a propósito a `RUTAS_AUTH`, en `api/src/http/app.ts`, con su auditoría. Si no, responde 404.
+- **Al escribir un archivo con caracteres combinantes o invisibles** (como `̀` en `normalizar.ts` o el BOM `﻿` de los CSV), revisa que el escape no se haya convertido en el carácter literal.
+- **Los avisos de git sobre LF y CRLF son inofensivos:** el repo guarda todo con LF (`.gitattributes`).
 
-- **El arquitecto decide** cuando hay un empate real, cuando se reabre una decisión cerrada y en todo lo que involucre personas o la institución.
-- **Las decisiones nuevas** van con su condición de reapertura en uno de tres archivos: `docs/architecture/decisiones.md` si valen para las dos arquitecturas (D-xx), `gratuita/decisiones.md` si son solo de la gratuita (G-xx) o `aws-academico/decisiones.md` si son solo de la AWS académica (A-xx). Cada archivo lleva su contador de «la próxima es».
-- **El modelo C4 dibuja decisiones; no las toma.** Si contradice una decisión, se corrige el modelo.
-- **Datos (RNF-18, Ley 29733):** el Excel real y las fotos del museo nunca se commitean ni se muestran a un agente, porque el agente es un proveedor externo y lo que imprime sale de la máquina. Para describir los datos se usa el perfil público del lab (`tools/fixtures/` en `lab`).
-- **Secretos:** solo en `.env` o en el gestor de cada proveedor (en AWS, SSM Parameter Store). Nunca se imprimen ni se pegan en el chat. Las credenciales del Learner Lab también son secretos: viven en `~/.aws/credentials` y cambian en cada sesión.
-- **Learner Lab:** la cuenta tiene recursos del curso INF384, que **no se tocan**. Los de este proyecto llevan el prefijo `matp-`. Crear o borrar recursos se consulta.
-- **Código:** sigue el ejemplo de `api/src/piezas/` y `CONTRIBUTING.md`. Antes de subir, `pnpm verificar` (lint, formato, tipos y pruebas) tiene que pasar. Toda escritura se audita en su transacción y su prueba lo verifica (D-17). Lo que es de implementación (reintentos, retomas, limpieza) va en `docs/desarrollo/guia-implementacion.md`, no en las decisiones.
-- **Commit y push de `dev` están autorizados.** El merge o el push a `main` despliega: lo hace solo el arquitecto. Cualquier otra acción hacia afuera se consulta.
+**Si un agente comete el mismo error dos veces,** se agrega aquí una línea que lo corrija, en un PR.

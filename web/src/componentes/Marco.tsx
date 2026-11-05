@@ -1,56 +1,262 @@
-// Marco de las pantallas con sesión: cabecera, navegación según permisos y la pantalla actual.
-import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
+// Marco de las pantallas con sesión: menú lateral por temas, con lo que espera trabajo contado (RF-06, RF-27, RF-40), según
+// los permisos; búsqueda rápida siempre a mano y la pantalla actual. En un teléfono, el menú se abre con un botón (RNF-01).
+import { type FormEvent, type ReactNode, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  BookOpen,
+  ClipboardCheck,
+  CodeXml,
+  FileChartColumn,
+  FileUp,
+  FolderTree,
+  House,
+  ImageOff,
+  ListX,
+  Menu,
+  Plus,
+  ScanSearch,
+  Search,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  X,
+} from "lucide-react";
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { CambiarContrasena } from "@/componentes/CambiarContrasena";
+import { useResumen } from "@/componentes/comunes";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { api, leer } from "@/lib/api";
 import { useCerrarSesion, useSesion } from "@/lib/sesion";
 import { cn } from "@/lib/utils";
+
+interface Enlace {
+  a: string;
+  texto: string;
+  icono: ReactNode;
+  ver: boolean;
+  contador?: number | null;
+  /** Solo se marca en la ruta exacta: «Piezas» no se ilumina en una de sus listas. */
+  exacto?: boolean;
+}
 
 export function Marco() {
   const { sesion, isPending, puede } = useSesion();
   const cerrarSesion = useCerrarSesion();
   const ubicacion = useLocation();
+  const navegar = useNavigate();
+  const [menuAbierto, setMenuAbierto] = useState(false);
+  const conCatalogo = Boolean(sesion) && puede("consulta:ver");
+  // El logo de la institución (RF-59). Si el bucket no está disponible, el menú sigue sin él.
+  const logo = useQuery({
+    queryKey: ["logo-institucion"],
+    queryFn: () => leer(api.adjuntos.institucion.logo.$get()),
+    enabled: conCatalogo,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const resumen = useResumen();
 
   if (isPending) return <p className="p-8 text-muted-foreground">Cargando…</p>;
   if (!sesion) return <Navigate to="/ingresar" replace state={{ desde: ubicacion.pathname }} />;
 
-  const enlace = ({ isActive }: { isActive: boolean }) =>
-    cn(
-      "rounded-md px-3 py-1.5 text-sm",
-      isActive ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground",
-    );
+  const r = resumen.data;
+  const grupos: { titulo: string; enlaces: Enlace[] }[] = [
+    {
+      titulo: "Trabajo",
+      enlaces: [
+        { a: "/", texto: "Inicio", icono: <House />, ver: true, exacto: true },
+        { a: "/piezas", texto: "Piezas", icono: <Search />, ver: conCatalogo, exacto: true },
+        { a: "/piezas/nueva", texto: "Nueva pieza", icono: <Plus />, ver: puede("piezas:crear") },
+        { a: "/colecciones", texto: "Colecciones", icono: <FolderTree />, ver: puede("colecciones:ver") },
+        { a: "/piezas/significado", texto: "Buscar por significado", icono: <Sparkles />, ver: Boolean(sesion.ia) },
+      ],
+    },
+    {
+      titulo: "Por atender",
+      enlaces: [
+        {
+          a: "/piezas/pendientes-de-codigo",
+          texto: "Pendientes de código",
+          icono: <ScanSearch />,
+          ver: conCatalogo && typeof r?.pendientesDeCodigo === "number",
+          contador: r?.pendientesDeCodigo,
+        },
+        {
+          a: "/piezas/incompletas",
+          texto: "Fichas incompletas",
+          icono: <ListX />,
+          ver: conCatalogo,
+          contador: r?.incompletas,
+        },
+        {
+          a: "/piezas/sin-fotos",
+          texto: "Sin fotografías",
+          icono: <ImageOff />,
+          ver: conCatalogo && typeof r?.sinFotos === "number",
+          contador: r?.sinFotos,
+        },
+        {
+          a: "/piezas/curacion",
+          texto: "Curación",
+          icono: <ClipboardCheck />,
+          ver: puede("piezas:aprobar"),
+          contador: r?.enCuracion,
+        },
+      ],
+    },
+    {
+      titulo: "Catálogos e informes",
+      enlaces: [
+        { a: "/importacion", texto: "Importación", icono: <FileUp />, ver: puede("importacion:ver") },
+        {
+          a: "/vocabularios",
+          texto: "Vocabularios",
+          icono: <BookOpen />,
+          ver: puede("configuracion:ver") || puede("piezas:editar"),
+        },
+        { a: "/reportes", texto: "Reportes", icono: <FileChartColumn />, ver: conCatalogo },
+      ],
+    },
+    {
+      titulo: "Administración",
+      enlaces: [
+        { a: "/seguridad", texto: "Usuarios, roles y auditoría", icono: <ShieldCheck />, ver: puede("seguridad:ver") },
+        { a: "/configuracion", texto: "Configuración", icono: <Settings />, ver: puede("configuracion:ver") },
+        {
+          a: "/documentacion-api",
+          texto: "Documentación de la API",
+          icono: <CodeXml />,
+          ver: puede("configuracion:ver"),
+        },
+      ],
+    },
+  ];
+
+  /** Un código o una palabra desde cualquier pantalla: abre la búsqueda con ese texto (RF-41, RF-42). */
+  const buscar = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const entrada = new FormData(e.currentTarget).get("q");
+    const q = String(entrada ?? "").trim();
+    setMenuAbierto(false);
+    void navegar(q ? `/piezas?q=${encodeURIComponent(q)}` : "/piezas");
+    e.currentTarget.reset();
+  };
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
-          <Link to="/piezas" className="font-heading font-semibold">
-            Colecciones MATP
-          </Link>
-          <nav className="flex gap-1">
-            {puede("consulta:ver") && (
-              <NavLink to="/piezas" className={enlace}>
-                Piezas
-              </NavLink>
+    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)] print:block">
+      {menuAbierto && (
+        <button
+          type="button"
+          aria-label="Cerrar el menú"
+          className="fixed inset-0 z-30 bg-black/40 lg:hidden print:hidden"
+          onClick={() => setMenuAbierto(false)}
+        />
+      )}
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col overflow-y-auto bg-sidebar text-sidebar-foreground transition-transform",
+          "lg:sticky lg:top-0 lg:h-screen lg:w-auto lg:translate-x-0 print:hidden",
+          menuAbierto ? "translate-x-0" : "max-lg:invisible",
+        )}
+      >
+        <div className="flex items-center gap-2 border-b border-sidebar-border px-4 py-4">
+          <Link to="/" className="flex min-w-0 flex-1 items-center gap-2" onClick={() => setMenuAbierto(false)}>
+            {logo.data?.url ? (
+              <img src={logo.data.url} alt="" className="size-9 rounded-md bg-white object-contain p-0.5" />
+            ) : (
+              <span className="grid size-9 shrink-0 place-items-center rounded-md bg-sidebar-primary text-sm font-bold text-sidebar-primary-foreground">
+                M
+              </span>
             )}
-            {puede("seguridad:ver") && (
-              <NavLink to="/usuarios" className={enlace}>
-                Usuarios
-              </NavLink>
-            )}
-          </nav>
-          <div className="ml-auto flex items-center gap-3 text-sm">
-            <span className="text-muted-foreground">
-              {sesion.usuario.nombre}
-              {sesion.rol && ` · ${sesion.rol}`}
+            <span className="min-w-0 leading-tight">
+              <span className="block font-heading text-sm font-semibold">Colecciones MATP</span>
+              <span className="block truncate text-xs opacity-75">Gestión del museo</span>
             </span>
-            <Button variant="outline" size="sm" onClick={() => void cerrarSesion()}>
-              Cerrar sesión
-            </Button>
-          </div>
+          </Link>
+          <button type="button" aria-label="Cerrar el menú" className="lg:hidden" onClick={() => setMenuAbierto(false)}>
+            <X className="size-5" />
+          </button>
         </div>
-      </header>
-      <main className="mx-auto max-w-6xl px-4 py-6">
-        <Outlet />
-      </main>
+        <nav aria-label="Principal" className="flex-1 space-y-4 px-2 py-3">
+          {grupos.map((g) => {
+            const visibles = g.enlaces.filter((e) => e.ver);
+            if (!visibles.length) return null;
+            return (
+              <div key={g.titulo}>
+                <p className="px-2 pb-1 text-[0.68rem] font-medium tracking-wider uppercase opacity-70">{g.titulo}</p>
+                <ul className="space-y-0.5">
+                  {visibles.map((e) => (
+                    <li key={e.a}>
+                      <NavLink
+                        to={e.a}
+                        end={e.exacto}
+                        onClick={() => setMenuAbierto(false)}
+                        className={({ isActive }) =>
+                          cn(
+                            "flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm [&_svg]:size-4 [&_svg]:shrink-0",
+                            isActive ? "bg-sidebar-accent font-medium" : "hover:bg-sidebar-accent/60",
+                          )
+                        }
+                      >
+                        {e.icono}
+                        <span className="min-w-0 flex-1 truncate">{e.texto}</span>
+                        {Boolean(e.contador) && (
+                          <span className="rounded-full bg-sidebar-primary px-1.5 text-xs font-medium text-sidebar-primary-foreground tabular-nums">
+                            {e.contador!.toLocaleString("es-PE")}
+                          </span>
+                        )}
+                      </NavLink>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </nav>
+      </aside>
+
+      <div className="flex min-w-0 flex-col">
+        <header className="sticky top-0 z-20 border-b bg-card/95 backdrop-blur print:hidden">
+          <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 lg:px-6">
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Abrir el menú"
+              aria-expanded={menuAbierto}
+              className="lg:hidden"
+              onClick={() => setMenuAbierto(true)}
+            >
+              <Menu />
+            </Button>
+            {conCatalogo && (
+              <form onSubmit={buscar} role="search" className="relative min-w-40 flex-1 sm:max-w-md">
+                <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  name="q"
+                  type="search"
+                  aria-label="Buscar piezas por código o por texto"
+                  placeholder="Buscar por código o por texto…"
+                  className="pl-8"
+                />
+              </form>
+            )}
+            <div className="ml-auto flex items-center gap-2 text-sm">
+              <span className="hidden text-right leading-tight md:block">
+                <span className="block font-medium">{sesion.usuario.nombre}</span>
+                {sesion.rol && <span className="block text-xs text-muted-foreground">{sesion.rol}</span>}
+              </span>
+              <CambiarContrasena />
+              <Button variant="outline" size="sm" onClick={() => void cerrarSesion()}>
+                Salir
+              </Button>
+            </div>
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-6">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }

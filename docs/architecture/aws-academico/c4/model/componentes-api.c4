@@ -114,12 +114,12 @@ model {
       }
     }
 
-    ia = componente 'IA asistiva' {
+    ia = componente 'Inteligencia Artificial' {
       #fuera-del-nucleo
       technology 'TypeScript, pgvector'
-      description 'Búsqueda semántica sobre los campos visibles y funciones con LLM. Consume el núcleo sin cambiar sus tablas ni sus reglas (RNF-16), y si falla no afecta al resto'
+      description 'Búsqueda semántica sobre los campos visibles (RIA-02) y extracción de datos desde texto libre con LLM (RIA-01). Consume el núcleo sin cambiar sus tablas ni sus reglas (RNF-16), y si falla no afecta al resto'
       metadata {
-        requisitos ['RNF-16', 'RNF-18']
+        requisitos ['RIA-01', 'RIA-02', 'RNF-16', 'RNF-18']
         codigo 'api/src/ia'
         decision ['D-02', 'D-04']
       }
@@ -178,5 +178,5 @@ model {
   sistema.api.adjuntos -[s3]-> sistema.medios 'verifica los objetos subidos y concilia huérfanos'
 
   sistema.api.ia -[https]-> workers-ai 'pide los embeddings de las piezas y de la consulta'
-  sistema.api.ia -[https]-> groq 'pide las funciones de IA asistiva'
+  sistema.api.ia -[https]-> groq 'pide la extracción de datos desde texto libre'
 }

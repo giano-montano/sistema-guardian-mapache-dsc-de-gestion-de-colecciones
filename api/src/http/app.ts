@@ -3,12 +3,19 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { bodyLimit } from "hono/body-limit";
 import { rutasAcceso } from "../acceso/rutas";
+import { rutasAdjuntos } from "../adjuntos/rutas";
+import { rutasAuditoria } from "../auditoria/rutas";
+import { rutasImportacion } from "../importacion/rutas";
+import { rutasIa } from "../ia/rutas";
+import { rutasReportes } from "../reportes/rutas";
 import { auth } from "../autenticacion/auth";
 import { rutasSesion } from "../autenticacion/rutas";
 import { config } from "../config";
 import { rutasConfiguracion } from "../configuracion/rutas";
 import { rutasConsulta } from "../consulta/rutas";
 import { rutasPiezas } from "../piezas/rutas";
+import { rutasColecciones, rutasUbicaciones } from "../piezas/rutas-catalogos";
+import { rutasVocabularios } from "../vocabularios/rutas";
 import { manejarError } from "./errores";
 import { requiereSesion } from "./sesion";
 import type { Entorno } from "./tipos";
@@ -53,6 +60,14 @@ export const app = base
   .route("/api/acceso", rutasAcceso)
   .route("/api/configuracion", rutasConfiguracion)
   .route("/api/piezas", rutasPiezas)
-  .route("/api/consulta", rutasConsulta);
+  .route("/api/colecciones", rutasColecciones)
+  .route("/api/ubicaciones", rutasUbicaciones)
+  .route("/api/adjuntos", rutasAdjuntos)
+  .route("/api/consulta", rutasConsulta)
+  .route("/api/vocabularios", rutasVocabularios)
+  .route("/api/auditoria", rutasAuditoria)
+  .route("/api/importacion", rutasImportacion)
+  .route("/api/reportes", rutasReportes)
+  .route("/api/ia", rutasIa);
 
 export type AppType = typeof app;

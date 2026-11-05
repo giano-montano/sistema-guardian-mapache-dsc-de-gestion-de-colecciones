@@ -69,3 +69,36 @@ describe("acceso: siempre queda un administrador activo (RF-53)", () => {
     expect((await admin.pedir("GET", "/api/sesion")).status).toBe(200);
   });
 });
+
+describe("acceso: editar el nombre y restablecer la contraseña (RF-51)", () => {
+  it("cambia el nombre y lo audita", async () => {
+    const otro = await sesionDe("consulta");
+    expect((await admin.pedir("PATCH", `/api/acceso/usuarios/${otro.id}`, { nombre: "Nombre nuevo" })).status).toBe(
+      200,
+    );
+    expect((await auditoriaDe("usuario", otro.id)).at(-1)).toMatchObject({
+      operacion: "editar",
+      valor_nuevo: { nombre: "Nombre nuevo" },
+    });
+  });
+
+  it("la contraseña restablecida reemplaza a la anterior y cierra sus sesiones; no queda en la auditoría", async () => {
+    const otro = await sesionDe("consulta");
+    const nueva = `restablecida-${azar()}`;
+    const res = await admin.pedir("POST", `/api/acceso/usuarios/${otro.id}/contrasena`, { contrasena: nueva });
+    expect(res.status).toBe(200);
+    expect((await otro.pedir("GET", "/api/sesion")).status).toBe(401);
+    expect(await iniciarSesion(otro.usuario, otro.contrasena)).toBeNull();
+    expect(await iniciarSesion(otro.usuario, nueva)).not.toBeNull();
+    const ultima = (await auditoriaDe("usuario", otro.id)).at(-1);
+    expect(ultima).toMatchObject({ operacion: "restablecer_contrasena", usuario_id: admin.id });
+    expect(JSON.stringify(ultima)).not.toContain(nueva);
+  });
+
+  it("sin seguridad:editar no se restablece, y una contraseña corta da 400", async () => {
+    const otro = await sesionDe("consulta");
+    const ruta = `/api/acceso/usuarios/${otro.id}/contrasena`;
+    expect((await otro.pedir("POST", ruta, { contrasena: "una-clave-larga-123" })).status).toBe(403);
+    expect((await admin.pedir("POST", ruta, { contrasena: "corta" })).status).toBe(400);
+  });
+});

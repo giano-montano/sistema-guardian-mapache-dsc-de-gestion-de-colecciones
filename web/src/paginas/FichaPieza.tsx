@@ -1,221 +1,288 @@
-// Ficha de una pieza (RF-44), su edición (RF-01) y la baja o restauración (RF-13), según los permisos.
-// PROTOTIPO DE ARQUITECTURA: faltan fotos, documentos, historiales, datos de origen y el resto de los campos.
-import { useState } from "react";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Baja, PiezaCambios } from "@matp/esquemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
-import { Link, useParams } from "react-router";
-import { toast } from "sonner";
+// Ficha de una pieza (RF-44): su cabecera con la imagen principal y las acciones, y pestañas para lo demás, según los
+// permisos y la visibilidad del rol (RF-57). Marca la información incompleta (RF-27). La edición de los datos está en
+// `EditarPieza.tsx`; las acciones con su propio flujo (identificadores, estado, ubicación, curación, baja), en
+// `ficha/Acciones.tsx`, y las fotos y los documentos (RF-10, RF-11), en `ficha/Adjuntos.tsx`. Los datos de origen de cada
+// importación que tocó la pieza tienen su pestaña (RF-37).
+import { ETIQUETAS_REVISION, type FichaPieza as Ficha } from "@matp/esquemas";
+import { useQuery } from "@tanstack/react-query";
+import { ImageOff, Pencil, Printer } from "lucide-react";
+import { Link, useParams, useSearchParams } from "react-router";
 import type { z } from "zod";
+import { type Campo, type ValorCampo, camposEditables, porGrupo } from "@/componentes/CamposFicha";
+import { CLAVES, ErrorDe, fecha, useCampos, useDiccionarios } from "@/componentes/comunes";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
+import { cn } from "@/lib/utils";
+import { CambiarEstado, CambiarUbicacion, Curacion, DarDeBaja, Identificadores, Restaurar } from "./ficha/Acciones";
+import { Documentos, Fotos, useAdjuntos } from "./ficha/Adjuntos";
+import { Historial } from "./ficha/Historial";
+import { PropuestasIa } from "./ficha/PropuestasIa";
 
-const fecha = (iso: string) => new Date(iso).toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short" });
+export type DatosDeFicha = z.infer<typeof Ficha>;
 
 export function FichaPieza() {
   const id = useParams().id!;
-  const { puede } = useSesion();
+  const { puede, ve, sesion } = useSesion();
+  const [params, setParams] = useSearchParams();
+  const campos = useCampos();
   const ficha = useQuery({
-    queryKey: ["pieza", id],
+    queryKey: [CLAVES.pieza, id],
     queryFn: () => leer(api.consulta.piezas[":id"].$get({ param: { id } })),
   });
+  const adjuntos = useAdjuntos(Number(id), ve("fotos") || ve("documentos"));
 
-  if (ficha.isPending) return <p className="text-muted-foreground">Cargando…</p>;
-  if (ficha.error)
-    return (
-      <Alert variant="destructive">
-        <AlertDescription>{ficha.error.message}</AlertDescription>
-      </Alert>
-    );
+  if (ficha.isPending || campos.isPending) return <p className="text-muted-foreground">Cargando…</p>;
+  if (ficha.error || campos.error) return <ErrorDe error={ficha.error ?? campos.error} />;
   const p = ficha.data;
+  const editable = puede("piezas:editar") && !p.bajaEn;
+  const principal = adjuntos.data?.fotos.find((f) => f.principal);
+
+  const pestanas = [
+    { id: "datos", texto: "Datos", ver: true },
+    { id: "fotos", texto: `Fotografías${adjuntos.data ? ` (${adjuntos.data.fotos.length})` : ""}`, ver: ve("fotos") },
+    {
+      id: "documentos",
+      texto: `Documentos${adjuntos.data ? ` (${adjuntos.data.documentos.length})` : ""}`,
+      ver: ve("documentos"),
+    },
+    { id: "historial", texto: "Historial de cambios", ver: puede("piezas:aprobar") },
+    { id: "origen", texto: "Datos de origen", ver: p.origen.length > 0 },
+  ].filter((t) => t.ver);
+  const pedida = params.get("seccion");
+  const activa = pestanas.some((t) => t.id === pedida) ? pedida : "datos";
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-      <Card>
-        <CardHeader className="flex flex-row items-start justify-between gap-2">
-          <div>
-            <CardTitle className="text-xl">{p.denominacion}</CardTitle>
-            <div className="mt-2 flex flex-wrap gap-1">
+    <div className="space-y-4">
+      <Card className="print:border-0 print:shadow-none">
+        <CardContent className="flex flex-col gap-4 sm:flex-row">
+          {ve("fotos") && (
+            <button
+              type="button"
+              aria-label={principal ? "Ver las fotografías" : "Sin fotografía: ir a la pestaña Fotografías"}
+              onClick={() => setParams({ seccion: "fotos" }, { replace: true })}
+              className="size-32 shrink-0 overflow-hidden rounded-lg bg-muted sm:size-36"
+            >
+              {principal ? (
+                <img
+                  src={principal.urlMiniatura ?? principal.url}
+                  alt={principal.descripcion ?? p.denominacion}
+                  className="size-full object-cover"
+                />
+              ) : (
+                <span className="grid size-full place-items-center gap-1 text-xs text-muted-foreground">
+                  <span className="grid justify-items-center gap-1">
+                    <ImageOff className="size-6" />
+                    {editable ? "Agregar foto" : "Sin foto"}
+                  </span>
+                </span>
+              )}
+            </button>
+          )}
+          <div className="min-w-0 flex-1 space-y-2">
+            <p className="text-sm text-muted-foreground print:hidden">
+              <Link to="/piezas" className="hover:underline">
+                ← Piezas
+              </Link>
+            </p>
+            <h1 className="font-heading text-2xl font-semibold text-balance">{p.denominacion}</h1>
+            <div className="flex flex-wrap gap-1">
+              {p.estado && <Badge variant="secondary">{p.estado.nombre}</Badge>}
+              {p.bajaEn && <Badge variant="destructive">Dada de baja</Badge>}
+              {p.faltantes.length > 0 && <Badge variant="outline">Incompleta</Badge>}
+              {p.revision && <Badge variant="outline">Curación: {ETIQUETAS_REVISION[p.revision].toLowerCase()}</Badge>}
               {p.identificadores.map((i) => (
-                <Badge key={i.id} variant="secondary">
+                <Badge key={i.id} variant="outline" title={i.tipo}>
                   {i.tipo}: {i.valorOriginal}
                 </Badge>
               ))}
             </div>
+            <div className="flex flex-wrap gap-2 pt-1 print:hidden">
+              {editable && (
+                <Button asChild>
+                  <Link to={`/piezas/${p.id}/editar`}>
+                    <Pencil data-icon="inline-start" /> Editar ficha
+                  </Link>
+                </Button>
+              )}
+              <Button variant="outline" onClick={() => window.print()}>
+                <Printer data-icon="inline-start" /> Imprimir
+              </Button>
+            </div>
           </div>
-          {p.bajaEn && <Badge variant="destructive">Dada de baja</Badge>}
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {p.bajaEn ? (
-            <Alert>
-              <AlertDescription>
-                Dada de baja el {fecha(p.bajaEn)}. Motivo: {p.bajaMotivo}
-              </AlertDescription>
-            </Alert>
-          ) : null}
-          {puede("piezas:editar") && !p.bajaEn ? (
-            <EditarFicha id={id} denominacion={p.denominacion} descripcion={p.descripcion ?? ""} />
-          ) : (
-            <p className="whitespace-pre-line">
-              {p.descripcion || <span className="text-muted-foreground">Sin descripción</span>}
-            </p>
-          )}
         </CardContent>
       </Card>
 
-      <div className="space-y-4">
-        <Card>
-          <CardContent className="space-y-1 text-sm">
-            <p>
-              <span className="text-muted-foreground">Registrada por</span> {p.creadoPor}, {fecha(p.creadoEn)}
-            </p>
-            <p>
-              <span className="text-muted-foreground">Último cambio</span> {p.modificadoPor}, {fecha(p.modificadoEn)}
-            </p>
-          </CardContent>
-        </Card>
-        {puede("piezas:aprobar") && (p.bajaEn ? <Restaurar id={id} /> : <DarDeBaja id={id} />)}
-        <Button variant="ghost" asChild>
-          <Link to="/piezas">← Volver a la búsqueda</Link>
-        </Button>
+      {p.bajaEn && (
+        <Alert>
+          <AlertDescription>
+            Dada de baja el {fecha(p.bajaEn)}. Motivo: {p.bajaMotivo}
+          </AlertDescription>
+        </Alert>
+      )}
+      {p.faltantes.length > 0 && (
+        <Alert className="print:hidden">
+          <AlertDescription>
+            <span>
+              Información incompleta. Faltan: {p.faltantes.map((f) => f.etiqueta).join(", ")}.
+              {editable && (
+                <>
+                  {" "}
+                  <Link to={`/piezas/${p.id}/editar`} className="font-medium underline">
+                    Completar ahora
+                  </Link>
+                </>
+              )}
+            </span>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)] print:block">
+        <div className="min-w-0 space-y-4">
+          <nav aria-label="Secciones de la ficha" className="flex flex-wrap gap-1 border-b pb-2 print:hidden">
+            {pestanas.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                aria-current={t.id === activa ? "page" : undefined}
+                onClick={() => setParams({ seccion: t.id }, { replace: true })}
+                className={cn(
+                  "rounded-md px-3 py-1.5 text-sm",
+                  t.id === activa ? "bg-secondary font-medium" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {t.texto}
+              </button>
+            ))}
+          </nav>
+          {activa === "datos" && (
+            <>
+              <Card>
+                <CardContent>
+                  <VerFicha ficha={p} campos={campos.data} />
+                </CardContent>
+              </Card>
+              {editable && sesion?.ia && <PropuestasIa ficha={p} />}
+            </>
+          )}
+          {activa === "fotos" && <Fotos piezaId={p.id} editable={editable} />}
+          {activa === "documentos" && <Documentos piezaId={p.id} editable={editable} />}
+          {activa === "historial" && <Historial piezaId={p.id} />}
+          {activa === "origen" && <DatosOrigen origen={p.origen} />}
+        </div>
+
+        <aside className="space-y-4 print:hidden">
+          {ve("identificadores") && <Identificadores ficha={p} editable={editable} />}
+          {ve("estado") && <CambiarEstado ficha={p} editable={editable} />}
+          {ve("ubicacion") && <CambiarUbicacion ficha={p} editable={editable} />}
+          {p.revision && <Curacion ficha={p} />}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Registro</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1 text-sm">
+              <p>
+                <span className="text-muted-foreground">Registrada por</span> {p.creadoPor}, {fecha(p.creadoEn)}
+              </p>
+              <p>
+                <span className="text-muted-foreground">Último cambio</span> {p.modificadoPor}, {fecha(p.modificadoEn)}
+              </p>
+            </CardContent>
+          </Card>
+          {puede("piezas:aprobar") && (p.bajaEn ? <Restaurar id={id} /> : <DarDeBaja id={id} />)}
+        </aside>
       </div>
     </div>
   );
 }
 
-function useRefrescarPieza(id: string) {
-  const cliente = useQueryClient();
-  return () =>
-    Promise.all([
-      cliente.invalidateQueries({ queryKey: ["pieza", id] }),
-      cliente.invalidateQueries({ queryKey: ["piezas"] }),
-    ]);
-}
-
-function EditarFicha({ id, denominacion, descripcion }: { id: string; denominacion: string; descripcion: string }) {
-  const refrescar = useRefrescarPieza(id);
-  const form = useForm<z.input<typeof PiezaCambios>, unknown, z.output<typeof PiezaCambios>>({
-    resolver: zodResolver(PiezaCambios),
-    values: { denominacion, descripcion },
-  });
-  const guardar = useMutation({
-    mutationFn: (cambios: z.output<typeof PiezaCambios>) =>
-      leer(api.piezas[":id"].$patch({ param: { id }, json: cambios })),
-    onSuccess: async () => {
-      await refrescar();
-      toast.success("Cambios guardados");
-    },
-  });
-  const errores = form.formState.errors;
+function VerFicha({ ficha, campos }: { ficha: DatosDeFicha; campos: Campo[] }) {
+  const diccionarios = useDiccionarios();
+  const valores = ficha.valores as Record<string, ValorCampo>;
+  const texto = (c: Campo): string | null => {
+    if (c.tipo === "termino") {
+      const terminos = ficha.terminos.filter((t) => t.campoId === c.id);
+      return terminos.length
+        ? terminos.map((t) => t.etiqueta ?? `${t.valorOriginal} (sin normalizar)`).join(", ")
+        : null;
+    }
+    const v = valores[c.clave];
+    if (v === undefined || v === null) return null;
+    if (c.tipo === "si_no") return v ? "Sí" : "No";
+    if (c.tipo === "diccionario")
+      return diccionarios.data?.flatMap((d) => d.valores).find((x) => x.id === v)?.etiqueta ?? "…";
+    return String(v);
+  };
+  const { ve } = useSesion();
+  const generales = (
+    [
+      ["coleccion", "Colección", ficha.coleccion?.nombre ?? null],
+      ["regimen_tenencia", "Régimen de tenencia", ficha.regimen?.nombre ?? null],
+      ["regimen_tenencia", "Condiciones de uso", ficha.condicionesUso],
+      ["ubicacion", "Ubicación", ficha.ubicacion?.nombre ?? null],
+    ] as const
+  ).filter(([clave]) => ve(clave));
 
   return (
-    <form onSubmit={(e) => void form.handleSubmit((d) => guardar.mutate(d))(e)} noValidate>
-      <FieldGroup>
-        {guardar.error && (
-          <Alert variant="destructive">
-            <AlertDescription>{guardar.error.message}</AlertDescription>
-          </Alert>
-        )}
-        <Field data-invalid={Boolean(errores.denominacion)}>
-          <FieldLabel htmlFor="denominacion">Denominación</FieldLabel>
-          <Input id="denominacion" {...form.register("denominacion")} />
-          <FieldError errors={[errores.denominacion]} />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="descripcion">Descripción</FieldLabel>
-          <Textarea id="descripcion" rows={5} {...form.register("descripcion")} />
-        </Field>
-        <div>
-          <Button type="submit" disabled={guardar.isPending || !form.formState.isDirty}>
-            {guardar.isPending ? "Guardando…" : "Guardar cambios"}
-          </Button>
-        </div>
-      </FieldGroup>
-    </form>
+    <div className="space-y-5">
+      <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[12rem_1fr]">
+        {generales.map(([, etiqueta, valor]) => (
+          <Fila key={etiqueta} etiqueta={etiqueta} valor={valor} />
+        ))}
+      </dl>
+      {porGrupo(
+        camposEditables(
+          campos.filter((c) => ve(c.clave)),
+          valores,
+        ),
+      ).map(([grupo, delGrupo]) => (
+        <section key={grupo}>
+          <h2 className="mb-2 border-b pb-1 text-sm font-semibold">{grupo}</h2>
+          <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[12rem_1fr]">
+            {delGrupo.map((c) => (
+              <Fila key={c.clave} etiqueta={c.etiqueta} valor={texto(c)} />
+            ))}
+          </dl>
+        </section>
+      ))}
+    </div>
   );
 }
 
-function DarDeBaja({ id }: { id: string }) {
-  const [abierto, setAbierto] = useState(false);
-  const refrescar = useRefrescarPieza(id);
-  const form = useForm({ resolver: zodResolver(Baja), defaultValues: { motivo: "" } });
-  const baja = useMutation({
-    mutationFn: (datos: z.output<typeof Baja>) => leer(api.piezas[":id"].baja.$post({ param: { id }, json: datos })),
-    onSuccess: async () => {
-      setAbierto(false);
-      await refrescar();
-      toast.success("Pieza dada de baja");
-    },
-  });
-
+/** Los valores del archivo de cada importación (RF-37), tal como venían, aunque no tengan un campo en la ficha. */
+function DatosOrigen({ origen }: { origen: DatosDeFicha["origen"] }) {
   return (
-    <Dialog open={abierto} onOpenChange={setAbierto}>
-      <DialogTrigger asChild>
-        <Button variant="destructive" className="w-full">
-          Dar de baja
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <form onSubmit={(e) => void form.handleSubmit((d) => baja.mutate(d))(e)} noValidate>
-          <DialogHeader>
-            <DialogTitle>Dar de baja la pieza</DialogTitle>
-            <DialogDescription>
-              No se borra: deja de salir en las búsquedas y conserva su historial. Se puede restaurar.
-            </DialogDescription>
-          </DialogHeader>
-          <FieldGroup className="my-4">
-            {baja.error && (
-              <Alert variant="destructive">
-                <AlertDescription>{baja.error.message}</AlertDescription>
-              </Alert>
-            )}
-            <Field data-invalid={Boolean(form.formState.errors.motivo)}>
-              <FieldLabel htmlFor="motivo">Motivo</FieldLabel>
-              <Textarea id="motivo" {...form.register("motivo")} />
-              <FieldError errors={[form.formState.errors.motivo]} />
-            </Field>
-          </FieldGroup>
-          <DialogFooter>
-            <Button type="submit" variant="destructive" disabled={baja.isPending}>
-              Confirmar la baja
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Datos de origen</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4 text-sm">
+        {origen.map((o) => (
+          <section key={`${o.loteId}-${o.fila}`}>
+            <h3 className="mb-2 text-muted-foreground">
+              {o.archivo}, fila {o.fila} · {fecha(o.en)}
+            </h3>
+            <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[14rem_1fr]">
+              {o.datos.map(([k, v]) => (
+                <Fila key={k} etiqueta={k} valor={v} />
+              ))}
+            </dl>
+          </section>
+        ))}
+      </CardContent>
+    </Card>
   );
 }
 
-function Restaurar({ id }: { id: string }) {
-  const refrescar = useRefrescarPieza(id);
-  const restaurar = useMutation({
-    mutationFn: () => leer(api.piezas[":id"].restaurar.$post({ param: { id } })),
-    onSuccess: async () => {
-      await refrescar();
-      toast.success("Pieza restaurada");
-    },
-    onError: (e) => toast.error(e.message),
-  });
+function Fila({ etiqueta, valor }: { etiqueta: string; valor: string | null }) {
   return (
-    <Button variant="outline" className="w-full" disabled={restaurar.isPending} onClick={() => restaurar.mutate()}>
-      Restaurar la pieza
-    </Button>
+    <>
+      <dt className="text-muted-foreground">{etiqueta}</dt>
+      <dd className="whitespace-pre-line">{valor ?? <span className="text-muted-foreground">—</span>}</dd>
+    </>
   );
 }

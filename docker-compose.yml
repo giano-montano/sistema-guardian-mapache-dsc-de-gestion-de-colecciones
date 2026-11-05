@@ -1,6 +1,9 @@
 name: matp
-# Postgres local para desarrollo y pruebas: la misma versión mayor que RDS y Neon (18), con pgvector.
-# La BD de pruebas (matp_test) la crea Vitest al empezar.
+# Servicios locales para desarrollo y pruebas:
+# - Postgres, con la misma versión mayor que RDS y Neon (18) y pgvector. La BD de pruebas (matp_test) la crea Vitest.
+# - MinIO, un almacenamiento compatible con S3 que hace de bucket de medios (A-03): la SPA sube y lee directo en él con
+#   URL prefirmadas, como en AWS. La imagen oficial dejó de publicarse; esta es la de Bitnami, que crea el bucket al
+#   arrancar. Las credenciales son solo locales.
 services:
   db:
     image: pgvector/pgvector:pg18
@@ -14,5 +17,18 @@ services:
       test: ["CMD-SHELL", "pg_isready -U matp -d matp"]
       interval: 2s
       retries: 30
+  medios:
+    image: bitnamilegacy/minio:2025.4.22
+    environment:
+      MINIO_ROOT_USER: matp
+      MINIO_ROOT_PASSWORD: matp-medios-local
+      MINIO_DEFAULT_BUCKETS: matp-medios
+    ports: ["127.0.0.1:9000:9000"] # la API S3; la consola (9001) no se expone
+    volumes: [medios:/bitnami/minio/data]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9000/minio/health/ready"]
+      interval: 2s
+      retries: 30
 volumes:
   pgdata: {}
+  medios: {}

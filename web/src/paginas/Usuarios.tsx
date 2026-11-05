@@ -1,7 +1,8 @@
-// Administración de usuarios (RF-51, RF-53): lista, alta con rol, activar o desactivar y cambiar el rol.
-// PROTOTIPO DE ARQUITECTURA: faltan editar el nombre, restablecer la contraseña (RF-51) y editar roles (RF-52).
+// Administración de usuarios (RF-51, RF-53): lista, alta con rol, editar el nombre, activar o desactivar, cambiar el rol
+// y restablecer la contraseña. Los roles se editan en Seguridad › Roles (RF-52).
+import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { UsuarioNuevo } from "@matp/esquemas";
+import { ContrasenaRestablecida, UsuarioNuevo } from "@matp/esquemas";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -10,10 +11,20 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ErrorDe } from "@/componentes/comunes";
 import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
 
@@ -43,7 +54,7 @@ export function Usuarios() {
   return (
     <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
       <div className="space-y-3">
-        <h1 className="font-heading text-xl font-semibold">Usuarios</h1>
+        <h2 className="font-heading text-lg font-semibold">Usuarios</h2>
         {usuarios.error && (
           <Alert variant="destructive">
             <AlertDescription>{usuarios.error.message}</AlertDescription>
@@ -83,7 +94,8 @@ export function Usuarios() {
                       u.rol
                     )}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="space-x-1 text-right whitespace-nowrap">
+                    {puede("seguridad:editar") && <EditarUsuario usuario={u} propio={u.id === sesion?.usuario.id} />}
                     {puede("seguridad:editar") && u.id !== sesion?.usuario.id && (
                       <Button
                         variant="outline"
@@ -102,6 +114,95 @@ export function Usuarios() {
       </div>
       {puede("seguridad:crear") && <NuevoUsuario roles={roles.data ?? []} />}
     </div>
+  );
+}
+
+/** Cambiar el nombre y poner una contraseña nueva (RF-51). La nueva cierra las sesiones abiertas del usuario. */
+/** `propio`: la fila del que edita. Su contraseña se cambia con «Mi contraseña»: restablecerla cerraría su sesión. */
+function EditarUsuario({
+  usuario,
+  propio,
+}: {
+  usuario: { id: string; nombre: string; usuario: string };
+  propio: boolean;
+}) {
+  const cliente = useQueryClient();
+  const [abierto, setAbierto] = useState(false);
+  const [nombre, setNombre] = useState(usuario.nombre);
+  const form = useForm<z.input<typeof ContrasenaRestablecida>, unknown, z.output<typeof ContrasenaRestablecida>>({
+    resolver: zodResolver(ContrasenaRestablecida),
+    defaultValues: { contrasena: "" },
+  });
+  const renombrar = useMutation({
+    mutationFn: () => leer(api.acceso.usuarios[":id"].$patch({ param: { id: usuario.id }, json: { nombre } })),
+    onSuccess: async () => {
+      await cliente.invalidateQueries({ queryKey: ["usuarios"] });
+      toast.success("Nombre cambiado");
+    },
+  });
+  const restablecer = useMutation({
+    mutationFn: (json: z.output<typeof ContrasenaRestablecida>) =>
+      leer(api.acceso.usuarios[":id"].contrasena.$post({ param: { id: usuario.id }, json })),
+    onSuccess: () => {
+      form.reset();
+      toast.success("Contraseña restablecida. Entrégasela al usuario por un medio seguro.");
+    },
+  });
+
+  return (
+    <Dialog open={abierto} onOpenChange={setAbierto}>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm">
+          Editar
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Editar a {usuario.usuario}</DialogTitle>
+          <DialogDescription>Cada cambio queda en la auditoría.</DialogDescription>
+        </DialogHeader>
+        <FieldGroup>
+          <ErrorDe error={renombrar.error ?? restablecer.error} />
+          <Field>
+            <FieldLabel htmlFor={`nombre-${usuario.id}`}>Nombre</FieldLabel>
+            <div className="flex gap-2">
+              <Input id={`nombre-${usuario.id}`} value={nombre} onChange={(e) => setNombre(e.target.value)} />
+              <Button
+                variant="secondary"
+                disabled={renombrar.isPending || !nombre.trim() || nombre === usuario.nombre}
+                onClick={() => renombrar.mutate()}
+              >
+                Guardar
+              </Button>
+            </div>
+          </Field>
+          {!propio && (
+            <form onSubmit={(e) => void form.handleSubmit((d) => restablecer.mutate(d))(e)} noValidate>
+              <Field data-invalid={Boolean(form.formState.errors.contrasena)}>
+                <FieldLabel htmlFor={`contrasena-${usuario.id}`}>Contraseña nueva</FieldLabel>
+                <div className="flex gap-2">
+                  <Input
+                    id={`contrasena-${usuario.id}`}
+                    type="password"
+                    autoComplete="new-password"
+                    {...form.register("contrasena")}
+                  />
+                  <Button type="submit" variant="secondary" disabled={restablecer.isPending}>
+                    Restablecer
+                  </Button>
+                </div>
+                <FieldError errors={[form.formState.errors.contrasena]} />
+              </Field>
+            </form>
+          )}
+        </FieldGroup>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => setAbierto(false)}>
+            Cerrar
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

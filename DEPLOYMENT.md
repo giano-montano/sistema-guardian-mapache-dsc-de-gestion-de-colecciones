@@ -115,6 +115,41 @@ Crea (A-09) `matp-api` (Lambda y su URL), `matp-bd` (RDS), `matp-medios-<cuenta>
 MSYS_NO_PATHCONV=1 aws ssm get-parameter --name /matp-infra/ADMIN_CONTRASENA --with-decryption --query Parameter.Value --output text
 ```
 
+### Encender la IA (RIA-01, RIA-02)
+
+La IA viene apagada (`config.ts`). Para encenderla en la nube, se crean cuatro parámetros bajo `/matp/`. Al arrancar, la Lambda copia a su entorno todo lo que hay bajo esa ruta (`api/src/lambda.ts`), así que no hace falta tocar Terraform, el CD ni los secretos de GitHub. **Se hace una vez por entorno, no en cada despliegue.** Solo hay que repetirlo después de `levantar.sh bajar`, que borra `/matp/`, o si el lab se resetea.
+
+**Por qué no van en un `.env` ni en Terraform:** la Lambda no ve tu `.env`. Si las claves fueran variables definidas en Terraform, quedarían en texto plano en el estado y en la consola de la Lambda. SSM es el mismo lugar que usan `DB_PASSWORD` y `BETTER_AUTH_SECRET`.
+
+**Las claves:**
+
+| Parámetro | De dónde sale |
+|---|---|
+| `GROQ_API_KEY` | console.groq.com › API Keys › Create API Key |
+| `CLOUDFLARE_ACCOUNT_ID` | dash.cloudflare.com: barra derecha de Workers & Pages, o la URL del panel |
+| `CLOUDFLARE_API_TOKEN` | My Profile › API Tokens › Create Token, plantilla **Workers AI** (permiso *Account · Workers AI · Read*), limitado a la cuenta. Se muestra una sola vez |
+
+**Cómo se cargan:** en tu terminal de Git Bash, no en un chat ni con `!` de Claude Code, que no es interactivo. Primero, las credenciales vigentes del lab en `~/.aws/credentials`.
+
+Corre **una línea a la vez**. Con `read -rs` el cursor queda quieto y no muestra nada: pega el valor y pulsa Enter. Si pegas varias líneas juntas, cada `read` se queda con la línea siguiente como valor.
+
+```bash
+export AWS_REGION=us-east-1 MSYS_NO_PATHCONV=1
+read -rs V && aws ssm put-parameter --name /matp/GROQ_API_KEY --type SecureString --overwrite --value "$V"
+read -rs V && aws ssm put-parameter --name /matp/CLOUDFLARE_ACCOUNT_ID --type SecureString --overwrite --value "$V"
+read -rs V && aws ssm put-parameter --name /matp/CLOUDFLARE_API_TOKEN --type SecureString --overwrite --value "$V"
+aws ssm put-parameter --name /matp/IA_HABILITADA --type String --overwrite --value si
+unset V
+```
+
+Para comprobar que están, sin ver los valores:
+
+```bash
+aws ssm describe-parameters --parameter-filters "Key=Path,Values=/matp/" --query "Parameters[].Name" --output text
+```
+
+**Cuándo rigen:** desde el próximo despliegue, o cuando la Lambda arranque instancias nuevas. Las que ya están corriendo conservan los valores de cuando arrancaron. **Para apagar la IA,** pon `IA_HABILITADA` en `no` y despliega. **Mientras el museo no lo autorice, solo con datos sintéticos** (D-01, RNF-18): con la IA encendida, el texto de las piezas sale a Groq y a Cloudflare.
+
 ## Respaldo
 
 Lo define A-04: backups automáticos de RDS (7 días, con recuperación a un punto en el tiempo) y versionado de S3. **Antes de cada demo o entrega, saca un snapshot manual:**

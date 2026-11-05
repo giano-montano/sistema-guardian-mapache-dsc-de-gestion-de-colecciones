@@ -12,7 +12,9 @@
     "test": "vitest run",
     "migrar": "tsx src/cli/migrar.ts",
     "crear-admin": "tsx src/cli/crear-admin.ts",
-    "sembrar": "tsx src/cli/sembrar.ts"
+    "sembrar": "tsx src/cli/sembrar.ts",
+    "medir-consulta": "tsx src/cli/medir-consulta.ts",
+    "medir-importacion": "tsx src/cli/medir-importacion.ts"
   },
   "dependencies": {
     "@hono/aws-lambda": "^1.0.1",
@@ -23,11 +25,14 @@
     "aws4fetch": "^1.0.20",
     "better-auth": "^1.7.7",
     "hono": "^4.13.13",
+    "pdfkit": "0.17.2",
     "pg": "^8.23.1",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
+    "@types/pdfkit": "0.17.3",
     "@types/pg": "^8.23.1",
     "esbuild": "^0.28.2",
     "tsx": "^4.23.15",

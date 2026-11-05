@@ -50,3 +50,7 @@ export async function transaccion<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
 /** Código de error de PostgreSQL de una violación de unicidad. */
 export const esViolacionDeUnicidad = (e: unknown): e is pg.DatabaseError =>
   e instanceof pg.DatabaseError && e.code === "23505";
+
+/** Código de error de PostgreSQL de una violación de llave foránea: lo que se quiere borrar todavía se usa. */
+export const esViolacionDeReferencia = (e: unknown): e is pg.DatabaseError =>
+  e instanceof pg.DatabaseError && e.code === "23503";

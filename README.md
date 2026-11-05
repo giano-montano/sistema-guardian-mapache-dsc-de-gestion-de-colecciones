@@ -1,4 +1,4 @@
-# Sistema de Gestión y Digitalización de Colecciones Museográficas
+# Sistema Guardián Mapache DSC de Gestión de Colecciones
 
 Sistema del Museo de Artes y Tradiciones Populares «Luis Repetto Málaga». Lo hace el Grupo 11 (1INF47, PUCP, 2026-2).
 
@@ -28,7 +28,8 @@ Para entrar, usa `admin`, `responsable`, `catalogador` o `consulta`, con la cont
 | `infra/aws-academico/` | Terraform y los scripts del despliegue en AWS Academy Learner Lab |
 | `docs/desarrollo/` | **Guías para desarrollar**: [local](docs/desarrollo/local.md), [componentes](docs/desarrollo/componentes.md) y [reglas de implementación](docs/desarrollo/guia-implementacion.md) |
 | `docs/architecture/` | La arquitectura: decisiones, los dos modelos C4 y la evidencia |
+| `docs/curso/` | Los documentos del curso: la ERS (PDF) y el catálogo de requisitos con sus criterios de aceptación (CSV) |
 
 ## Para colaborar
 
-Lee [`CONTRIBUTING.md`](CONTRIBUTING.md): ahí están las ramas, los PR, las herramientas de calidad y las reglas que no se negocian. El CI/CD y el despliegue están en [`DEPLOYMENT.md`](DEPLOYMENT.md).
+Si trabajas con un agente de IA, el agente sigue [`AGENTS.md`](AGENTS.md). Lee [`CONTRIBUTING.md`](CONTRIBUTING.md): ahí están las ramas, los PR, las herramientas de calidad y las reglas que no se negocian. El CI/CD y el despliegue están en [`DEPLOYMENT.md`](DEPLOYMENT.md).

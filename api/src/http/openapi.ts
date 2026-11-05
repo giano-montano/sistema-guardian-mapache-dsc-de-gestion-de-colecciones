@@ -12,6 +12,7 @@ const DESCRIPCIONES = {
   404: "No existe o no tienes acceso",
   409: "Conflicto con el estado actual",
   422: "No cumple una regla de negocio",
+  503: "Un servicio externo no está configurado o no responde",
 } as const;
 
 /** Documenta las respuestas de error de una ruta (todas con el mismo cuerpo, ErrorApi). */

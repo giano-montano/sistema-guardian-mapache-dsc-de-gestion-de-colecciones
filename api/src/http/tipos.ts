@@ -8,6 +8,8 @@ export interface Principal {
   usuario: string;
   rol: string | null;
   permisos: ReadonlySet<Permiso>;
+  /** Lo que el rol no ve (RF-57): claves de campos de la ficha, `fotos` o `documentos`. */
+  ocultos: ReadonlySet<string>;
 }
 
 /**

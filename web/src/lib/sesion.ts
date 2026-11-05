@@ -26,6 +26,8 @@ export function useSesion() {
     ...consulta,
     sesion,
     puede: (permiso: Permiso) => Boolean(sesion?.permisos.includes(permiso)),
+    /** Si el rol ve ese campo de la ficha, `fotos` o `documentos` (RF-57). */
+    ve: (clave: string) => !sesion?.ocultos.includes(clave),
   };
 }
 

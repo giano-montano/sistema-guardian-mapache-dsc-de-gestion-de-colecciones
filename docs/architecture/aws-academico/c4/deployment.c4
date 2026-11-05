@@ -43,7 +43,7 @@ deployment {
   }
 
   proveedor cloudflare 'Cloudflare' {
-    description 'Solo Workers AI, para los embeddings (fuera del núcleo)'
+    description 'Solo Workers AI, para los embeddings de la búsqueda semántica (RIA-02)'
     metadata {
       decision ['D-02', 'A-06']
     }

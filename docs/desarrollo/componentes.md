@@ -134,6 +134,7 @@ Las pruebas comparten la BD: crea tus propios datos con nombres al azar (`azar()
 ## Antes del PR
 
 - [ ] `pnpm verificar` pasa.
+- [ ] Corriste `/code-review` sobre el diff, o tienes una razón para saltarlo (`CONTRIBUTING.md`).
 - [ ] Cada escritura audita en su transacción, y la prueba lo verifica.
 - [ ] Cada ruta declara su permiso.
 - [ ] Si agregaste tablas, la migración es nueva y compatible con el código anterior.
