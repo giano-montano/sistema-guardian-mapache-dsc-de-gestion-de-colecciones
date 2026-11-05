@@ -16,20 +16,20 @@ function saludo() {
   return hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches";
 }
 
+/** Lo que espera trabajo: la cifra manda; el punto ocre dice que hay algo por atender. Se eleva 2 px al pasar. */
 function Tarea({ a, icono, cifra, texto }: { a: string; icono: ReactNode; cifra: number; texto: string }) {
   return (
     <Link
       to={a}
-      className="flex items-center gap-3 rounded-lg border bg-card p-4 transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring"
+      className="group flex flex-col gap-2 rounded-lg border bg-card p-4 transition-[transform,box-shadow,border-color] duration-200 ease-salida hover:-translate-y-0.5 hover:border-input hover:shadow-[0_6px_16px_-6px_rgb(0_0_0/0.14)] focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span className="grid size-10 shrink-0 place-items-center rounded-md bg-secondary text-secondary-foreground [&_svg]:size-5">
+      <span className="flex items-start gap-1.5 text-sm text-muted-foreground [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0">
         {icono}
+        <span className="min-w-0 flex-1 line-clamp-2">{texto}</span>
+        {cifra > 0 && <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full bg-atencion" />}
       </span>
-      <span>
-        <span className="block font-heading text-2xl leading-none font-semibold tabular-nums">
-          {cifra.toLocaleString("es-PE")}
-        </span>
-        <span className="text-sm text-muted-foreground">{texto}</span>
+      <span className="font-heading text-3xl leading-none font-semibold tracking-tight tabular-nums">
+        {cifra.toLocaleString("es-PE")}
       </span>
     </Link>
   );
@@ -93,7 +93,7 @@ export function Inicio() {
 
       <ErrorDe error={resumen.error} />
       {r && (
-        <section aria-label="Lo que espera trabajo" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <section aria-label="Lo que espera trabajo" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {r.pendientesDeCodigo !== null && (
             <Tarea
               a="/piezas/pendientes-de-codigo"
