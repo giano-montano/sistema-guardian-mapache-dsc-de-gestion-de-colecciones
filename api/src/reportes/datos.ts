@@ -164,14 +164,15 @@ export async function agrupado(
   const clave = por === "estados" ? "estado" : "ubicacion";
   if (principal.ocultos.has(clave))
     throw new ErrorDeNegocio(403, "Tu rol no ve ese campo: no puedes generar este reporte");
-  const grupo =
+  const [id, grupo] =
     por === "estados"
-      ? "(select etiqueta from valor_diccionario v where v.id = p.estado_id)"
-      : "public.matp_ruta_ubicacion(p.ubicacion_id)";
+      ? ["p.estado_id", "(select etiqueta from valor_diccionario v where v.id = p.estado_id)"]
+      : ["p.ubicacion_id", "public.matp_ruta_ubicacion(p.ubicacion_id)"];
   const [{ rows }, cifras] = await Promise.all([
-    pool.query<{ grupo: string | null; total: number }>(
-      `select ${grupo} as grupo, count(*)::int as total from pieza p where ${a.condiciones.join(" and ")}
-        group by 1 order by 1 nulls last`,
+    pool.query<{ id: number | null; grupo: string | null; total: number }>(
+      `select ${id}::int as id, ${grupo} as grupo, count(*)::int as total from pieza p
+        where ${a.condiciones.join(" and ")}
+        group by 1, 2 order by 2 nulls last`,
       a.params,
     ),
     resumen(a, principal),

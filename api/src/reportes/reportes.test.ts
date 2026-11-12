@@ -91,10 +91,14 @@ describe("reportes en pantalla (RF-45 a RF-47)", () => {
       grupos: { grupo: string; total: number }[];
     };
     expect(r.total).toBe(3);
-    expect(r.grupos).toEqual([
+    expect(r.grupos).toMatchObject([
       { grupo: "Almacenado", total: 1 },
       { grupo: "Exhibido", total: 2 },
     ]);
+    // Cada grupo trae el id de su estado: con él, la búsqueda lista exactamente las piezas del grupo.
+    const exhibido = (r.grupos as unknown as { id: number; total: number }[])[1]!;
+    const listado = await consulta.pedir("GET", `/api/consulta/piezas?estadoId=${exhibido.id}&coleccionId=${padre}`);
+    expect(((await listado.json()) as { total: number }).total).toBe(exhibido.total);
   });
 
   it("lista las incompletas con lo que les falta y la completitud por colección (RF-47)", async () => {
