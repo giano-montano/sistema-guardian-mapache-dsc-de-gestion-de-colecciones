@@ -5,10 +5,10 @@
 // importación que tocó la pieza tienen su pestaña (RF-37).
 import { ETIQUETAS_REVISION, type FichaPieza as Ficha } from "@matp/esquemas";
 import { useQuery } from "@tanstack/react-query";
-import { ImageOff, Pencil, Printer } from "lucide-react";
+import { Columns2, ImageOff, Pencil, Printer } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router";
 import type { z } from "zod";
-import { type Campo, type ValorCampo, camposEditables, porGrupo } from "@/componentes/CamposFicha";
+import type { Campo } from "@/componentes/CamposFicha";
 import { CLAVES, ErrorDe, fecha, useCampos, useDiccionarios } from "@/componentes/comunes";
 import { clasePestana, FILA_PESTANAS } from "@/componentes/Secciones";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -20,6 +20,7 @@ import { useSesion } from "@/lib/sesion";
 import { cn } from "@/lib/utils";
 import { CambiarEstado, CambiarUbicacion, Curacion, DarDeBaja, Identificadores, Restaurar } from "./ficha/Acciones";
 import { Documentos, Fotos, useAdjuntos } from "./ficha/Adjuntos";
+import { etiquetasDe, filasDeFicha } from "./ficha/filas";
 import { Historial } from "./ficha/Historial";
 import { PropuestasIa } from "./ficha/PropuestasIa";
 
@@ -109,6 +110,11 @@ export function FichaPieza() {
                   </Link>
                 </Button>
               )}
+              <Button variant="outline" asChild>
+                <Link to={`/piezas/comparar?a=${p.id}`}>
+                  <Columns2 data-icon="inline-start" /> Comparar con otra
+                </Link>
+              </Button>
               <Button variant="outline" onClick={() => window.print()}>
                 <Printer data-icon="inline-start" /> Imprimir
               </Button>
@@ -200,49 +206,17 @@ export function FichaPieza() {
 
 function VerFicha({ ficha, campos }: { ficha: DatosDeFicha; campos: Campo[] }) {
   const diccionarios = useDiccionarios();
-  const valores = ficha.valores as Record<string, ValorCampo>;
-  const texto = (c: Campo): string | null => {
-    if (c.tipo === "termino") {
-      const terminos = ficha.terminos.filter((t) => t.campoId === c.id);
-      return terminos.length
-        ? terminos.map((t) => t.etiqueta ?? `${t.valorOriginal} (sin normalizar)`).join(", ")
-        : null;
-    }
-    const v = valores[c.clave];
-    if (v === undefined || v === null) return null;
-    if (c.tipo === "si_no") return v ? "Sí" : "No";
-    if (c.tipo === "diccionario")
-      return diccionarios.data?.flatMap((d) => d.valores).find((x) => x.id === v)?.etiqueta ?? "…";
-    return String(v);
-  };
   const { ve } = useSesion();
-  const generales = (
-    [
-      ["coleccion", "Colección", ficha.coleccion?.nombre ?? null],
-      ["regimen_tenencia", "Régimen de tenencia", ficha.regimen?.nombre ?? null],
-      ["regimen_tenencia", "Condiciones de uso", ficha.condicionesUso],
-      ["ubicacion", "Ubicación", ficha.ubicacion?.nombre ?? null],
-    ] as const
-  ).filter(([clave]) => ve(clave));
+  const grupos = filasDeFicha(ficha, campos, etiquetasDe(diccionarios.data), ve);
 
   return (
     <div className="space-y-5">
-      <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[12rem_1fr]">
-        {generales.map(([, etiqueta, valor]) => (
-          <Fila key={etiqueta} etiqueta={etiqueta} valor={valor} />
-        ))}
-      </dl>
-      {porGrupo(
-        camposEditables(
-          campos.filter((c) => ve(c.clave)),
-          valores,
-        ),
-      ).map(([grupo, delGrupo]) => (
-        <section key={grupo}>
-          <h2 className="mb-2 border-b pb-1 text-sm font-semibold">{grupo}</h2>
+      {grupos.map((g) => (
+        <section key={g.grupo ?? ""}>
+          {g.grupo && <h2 className="mb-2 border-b pb-1 text-sm font-semibold">{g.grupo}</h2>}
           <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[12rem_1fr]">
-            {delGrupo.map((c) => (
-              <Fila key={c.clave} etiqueta={c.etiqueta} valor={texto(c)} />
+            {g.filas.map((fila) => (
+              <Fila key={fila.clave} etiqueta={fila.etiqueta} valor={fila.valor} />
             ))}
           </dl>
         </section>
