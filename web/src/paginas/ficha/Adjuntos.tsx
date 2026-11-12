@@ -5,7 +5,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Retiro, TIPOS_ADJUNTO } from "@matp/esquemas";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ImagePlus, Star } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ImagePlus, Rotate3d, Star } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
@@ -27,11 +27,14 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { api, leer } from "@/lib/api";
+import { Giro360 } from "@/componentes/Giro360";
 import { VisorFoto } from "@/componentes/VisorFoto";
 import { miniatura, subirAlBucket, tamanoLegible } from "@/lib/subir";
 import { cn } from "@/lib/utils";
 
 const CLAVE = "adjuntos";
+/** Con menos fotos no hay vuelta que dar. */
+const MINIMO_PARA_GIRAR = 3;
 
 export function useAdjuntos(piezaId: number, activa = true) {
   return useQuery({
@@ -93,6 +96,7 @@ export function Fotos({ piezaId, editable }: { piezaId: number; editable: boolea
   const [progreso, setProgreso] = useState<string | null>(null);
   const [encima, setEncima] = useState(false);
   const [visor, setVisor] = useState<number | null>(null);
+  const [giro, setGiro] = useState(false);
   const param = { id: String(piezaId) };
   const fotos = adjuntos.data?.fotos ?? [];
 
@@ -159,25 +163,32 @@ export function Fotos({ piezaId, editable }: { piezaId: number; editable: boolea
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2">
         <CardTitle className="text-base">Fotografías</CardTitle>
-        {editable && (
-          <Button variant="outline" size="sm" asChild disabled={subir.isPending}>
-            <label className="cursor-pointer">
-              {progreso ?? "Agregar fotos"}
-              <input
-                type="file"
-                multiple
-                accept={TIPOS_ADJUNTO.foto.join(",")}
-                className="sr-only"
-                disabled={subir.isPending}
-                onChange={(e) => {
-                  const archivos = [...(e.target.files ?? [])];
-                  e.target.value = "";
-                  if (archivos.length) subir.mutate(archivos);
-                }}
-              />
-            </label>
-          </Button>
-        )}
+        <div className="flex flex-wrap justify-end gap-2">
+          {fotos.length >= MINIMO_PARA_GIRAR && (
+            <Button variant="outline" size="sm" onClick={() => setGiro(true)}>
+              <Rotate3d data-icon="inline-start" /> Girar la pieza
+            </Button>
+          )}
+          {editable && (
+            <Button variant="outline" size="sm" asChild disabled={subir.isPending}>
+              <label className="cursor-pointer">
+                {progreso ?? "Agregar fotos"}
+                <input
+                  type="file"
+                  multiple
+                  accept={TIPOS_ADJUNTO.foto.join(",")}
+                  className="sr-only"
+                  disabled={subir.isPending}
+                  onChange={(e) => {
+                    const archivos = [...(e.target.files ?? [])];
+                    e.target.value = "";
+                    if (archivos.length) subir.mutate(archivos);
+                  }}
+                />
+              </label>
+            </Button>
+          )}
+        </div>
       </CardHeader>
       <CardContent>
         <ErrorDe error={adjuntos.error} />
@@ -278,6 +289,17 @@ export function Fotos({ piezaId, editable }: { piezaId: number; editable: boolea
           ))}
         </ul>
       </CardContent>
+      <Dialog open={giro} onOpenChange={setGiro}>
+        <DialogContent className="sm:max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>Girar la pieza</DialogTitle>
+            <DialogDescription>
+              Sus {fotos.length} fotografías, una tras otra, como una vuelta alrededor.
+            </DialogDescription>
+          </DialogHeader>
+          <Giro360 fotos={fotos} alt="Fotografías de la pieza" />
+        </DialogContent>
+      </Dialog>
       {visor !== null && fotos[visor] && (
         <Visor fotos={fotos} indice={visor} onCambiar={setVisor} onCerrar={() => setVisor(null)} />
       )}
