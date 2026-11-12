@@ -10,11 +10,15 @@ import {
   TITULOS_REPORTE,
 } from "@matp/esquemas";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { FileSpreadsheet, FileText } from "lucide-react";
+import { ChevronRight, FileSpreadsheet, FileText } from "lucide-react";
+import { useState } from "react";
+import { Encabezado } from "@/componentes/Encabezado";
+import { GaleriaPiezas } from "@/componentes/ListaPiezas";
+import { cn } from "@/lib/utils";
 import { Link, useSearchParams } from "react-router";
 import type { z } from "zod";
 import { Cifras, GraficoBarras } from "@/componentes/Graficos";
-import { ErrorDe, fecha, useColecciones } from "@/componentes/comunes";
+import { CLAVES, ErrorDe, fecha, useColecciones } from "@/componentes/comunes";
 import { clasePestana, FILA_PESTANAS } from "@/componentes/Secciones";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -26,6 +30,14 @@ import { useSesion } from "@/lib/sesion";
 
 type Tipo = (typeof TIPOS_REPORTE)[number];
 const TAMANO = 50;
+/** Para qué sirve cada reporte, en una línea. */
+const PROPOSITO: Record<Tipo, string> = {
+  inventario: "La lista completa de las piezas activas, con sus códigos, su colección y su estado.",
+  estados: "Cuántas piezas hay en cada estado. Abre un estado para ver cuáles son.",
+  ubicaciones: "Cuántas piezas hay en cada lugar. Abre una ubicación para ver cuáles son.",
+  incompletas: "Las piezas a las que les falta algún dato obligatorio, y qué dato le falta a cada una.",
+};
+
 type Reporte = z.infer<typeof ReporteInventario> | z.infer<typeof ReporteAgrupado> | z.infer<typeof ReporteIncompletas>;
 
 /** El gráfico que corresponde a cada reporte, con los datos que ya trae. */
@@ -127,46 +139,42 @@ export function Reportes() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="font-heading text-2xl font-semibold">Reportes</h1>
-          {r && (
-            <p className="text-sm text-muted-foreground">
-              Generado {fecha(r.generadoEn)} · {r.filtros.join("; ")}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {ve("coleccion") && (
-            <NativeSelect
-              aria-label="Colección"
-              value={coleccionId}
-              onChange={(e) => cambiar({ coleccion: e.target.value, pagina: "" })}
-            >
-              <NativeSelectOption value="">Todas las colecciones</NativeSelectOption>
-              {colecciones.data?.map((c) => (
-                <NativeSelectOption key={c.id} value={c.id}>
-                  {c.ruta}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          )}
-          {puede("consulta:exportar") && (
-            <>
-              <Button variant="outline" asChild>
-                <a href={descarga("xlsx")}>
-                  <FileSpreadsheet data-icon="inline-start" /> Descargar Excel
-                </a>
-              </Button>
-              <Button variant="outline" asChild>
-                <a href={descarga("pdf")}>
-                  <FileText data-icon="inline-start" /> Descargar PDF
-                </a>
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
+      <Encabezado
+        titulo="Reportes"
+        descripcion="Resúmenes del catálogo para revisar o entregar. Elige un reporte, filtra por colección si quieres y descárgalo en Excel o PDF."
+        acciones={
+          <>
+            {ve("coleccion") && (
+              <NativeSelect
+                aria-label="Colección"
+                value={coleccionId}
+                onChange={(e) => cambiar({ coleccion: e.target.value, pagina: "" })}
+              >
+                <NativeSelectOption value="">Todas las colecciones</NativeSelectOption>
+                {colecciones.data?.map((c) => (
+                  <NativeSelectOption key={c.id} value={c.id}>
+                    {c.ruta}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            )}
+            {puede("consulta:exportar") && (
+              <>
+                <Button variant="outline" asChild>
+                  <a href={descarga("xlsx")}>
+                    <FileSpreadsheet data-icon="inline-start" /> Descargar Excel
+                  </a>
+                </Button>
+                <Button variant="outline" asChild>
+                  <a href={descarga("pdf")}>
+                    <FileText data-icon="inline-start" /> Descargar PDF
+                  </a>
+                </Button>
+              </>
+            )}
+          </>
+        }
+      />
 
       <nav aria-label="Tipo de reporte" className={FILA_PESTANAS}>
         {tipos.map((t) => (
@@ -182,30 +190,36 @@ export function Reportes() {
         ))}
       </nav>
 
+      <p className="max-w-[72ch] text-sm text-pretty text-muted-foreground">
+        {PROPOSITO[tipo]}
+        {r && (
+          <span className="block text-xs">
+            Generado {fecha(r.generadoEn)} · {r.filtros.join("; ")}
+          </span>
+        )}
+      </p>
+
       <ErrorDe error={reporte.error} />
       {!r && reporte.isPending && <p className="text-sm text-muted-foreground">Cargando el reporte…</p>}
       {r && <Cifras cifras={cifras} />}
       {grafico && <GraficoBarras {...grafico} />}
 
       {r && "grupos" in r && (
-        <Card className="py-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{tipo === "estados" ? "Estado" : "Ubicación"}</TableHead>
-                <TableHead className="text-right">Piezas</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {r.grupos.map((g) => (
-                <TableRow key={g.grupo ?? ""}>
-                  <TableCell>{g.grupo ?? <span className="text-muted-foreground">(sin dato)</span>}</TableCell>
-                  <TableCell className="text-right tabular-nums">{g.total.toLocaleString("es-PE")}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
+        <section aria-label={tipo === "estados" ? "Piezas de cada estado" : "Piezas de cada ubicación"}>
+          <Card className="gap-0 divide-y py-0">
+            {r.grupos.map((g) => (
+              <Grupo
+                key={g.id ?? "sin-dato"}
+                por={tipo === "estados" ? "estados" : "ubicaciones"}
+                grupo={g}
+                coleccionId={coleccionId}
+              />
+            ))}
+            {!r.grupos.length && (
+              <p className="p-6 text-center text-sm text-muted-foreground">No hay piezas en este reporte.</p>
+            )}
+          </Card>
+        </section>
       )}
 
       {r && "completitud" in r && (
@@ -300,6 +314,93 @@ export function Reportes() {
             </div>
           )}
         </section>
+      )}
+    </div>
+  );
+}
+
+const PIEZAS_POR_GRUPO = 12;
+
+/**
+ * Un estado o una ubicación del reporte: su total y, al abrirlo, sus piezas con foto (RF-46). Se piden recién al abrir,
+ * con la misma búsqueda de Piezas, así que el enlace «ver todas» lleva exactamente a esas piezas.
+ */
+function Grupo({
+  por,
+  grupo,
+  coleccionId,
+}: {
+  por: "estados" | "ubicaciones";
+  grupo: z.infer<typeof ReporteAgrupado>["grupos"][number];
+  coleccionId: string;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const filtro: Record<string, string> = {
+    ...(por === "estados"
+      ? grupo.id === null
+        ? { sinEstado: "si" }
+        : { estadoId: String(grupo.id) }
+      : grupo.id === null
+        ? { sinUbicacion: "si" }
+        : { ubicacionId: String(grupo.id), ubicacionExacta: "si" }),
+    ...(coleccionId && { coleccionId }),
+  };
+  const piezas = useQuery({
+    queryKey: [CLAVES.piezas, "grupo-de-reporte", filtro],
+    queryFn: () =>
+      leer(api.consulta.piezas.$get({ query: { ...filtro, pagina: "1", tamano: String(PIEZAS_POR_GRUPO) } })),
+    enabled: abierto,
+    // Las URL de las miniaturas vencen a los 5 minutos: se renuevan antes (A-03).
+    refetchInterval: 4 * 60_000,
+  });
+  const nombre = grupo.grupo ?? (por === "estados" ? "Sin estado" : "Sin ubicación");
+  const verTodas = `/piezas?${new URLSearchParams(filtro).toString()}`;
+
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={abierto}
+        onClick={() => setAbierto(!abierto)}
+        className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm transition-colors duration-150 hover:bg-muted/60"
+      >
+        <ChevronRight
+          className={cn(
+            "size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-salida",
+            abierto && "rotate-90",
+          )}
+        />
+        <span className={cn("min-w-0 flex-1 font-medium", grupo.grupo === null && "text-muted-foreground")}>
+          {nombre}
+        </span>
+        <span className="text-muted-foreground tabular-nums">
+          {grupo.total.toLocaleString("es-PE")} {grupo.total === 1 ? "pieza" : "piezas"}
+        </span>
+      </button>
+      {abierto && (
+        <div className="space-y-3 px-4 pt-1 pb-4">
+          <ErrorDe error={piezas.error} />
+          {piezas.isPending && <p className="text-sm text-muted-foreground">Cargando las piezas…</p>}
+          {piezas.data && (
+            <>
+              <GaleriaPiezas compacta items={piezas.data.items} vacio="No hay piezas en este grupo." />
+              {piezas.data.total > piezas.data.items.length ? (
+                <p className="text-sm text-muted-foreground">
+                  Se muestran {piezas.data.items.length} de {piezas.data.total.toLocaleString("es-PE")}.{" "}
+                  <Link to={verTodas} className="font-medium text-foreground underline underline-offset-2">
+                    Ver todas en Piezas
+                  </Link>
+                </p>
+              ) : (
+                <p className="text-sm">
+                  <Link to={verTodas} className="underline underline-offset-2">
+                    Abrir este grupo en Piezas
+                  </Link>
+                </p>
+              )}
+            </>
+          )}
+        </div>
       )}
     </div>
   );
