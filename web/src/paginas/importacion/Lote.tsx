@@ -18,7 +18,8 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
-import { CLAVE_LOTES, ETIQUETA_ESTADO } from "./Cargas";
+import { Pasos } from "@/componentes/Pasos";
+import { CLAVE_LOTES, ETIQUETA_ESTADO, PASOS_CARGA } from "./Cargas";
 import { CLAVE_PLANTILLAS, usePlantillas } from "./Plantillas";
 
 const CLAVE_LOTE = "lote-importacion";
@@ -47,6 +48,17 @@ export function Lote() {
         </div>
         <Badge variant="secondary">{ETIQUETA_ESTADO[l.estado]}</Badge>
       </div>
+      {l.estado !== "cancelado" && (
+        <Card>
+          <CardContent>
+            <Pasos
+              etiqueta="Pasos de esta carga"
+              pasos={PASOS_CARGA}
+              actual={{ mapeo: 1, listo: 2, aplicando: 3, aplicado: 4 }[l.estado]}
+            />
+          </CardContent>
+        </Card>
+      )}
       {(l.estado === "mapeo" || l.estado === "listo") && <Mapeo lote={l} />}
       {l.estado !== "mapeo" && <Revision lote={l} />}
       <Button variant="ghost" asChild>

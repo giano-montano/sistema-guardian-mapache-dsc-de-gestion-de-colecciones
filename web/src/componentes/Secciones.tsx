@@ -1,5 +1,8 @@
-// Pantalla con secciones: título, pestañas de navegación (una ruta hija por sección) y la sección actual.
-import { NavLink, Outlet } from "react-router";
+// Pantalla con secciones: título y propósito, pestañas de navegación (una ruta hija por sección), una línea que dice para
+// qué sirve la sección abierta y la sección actual.
+import type { ReactNode } from "react";
+import { NavLink, Outlet, useLocation } from "react-router";
+import { Encabezado } from "@/componentes/Encabezado";
 import { cn } from "@/lib/utils";
 
 /** La fila de pestañas: una sola línea que se desplaza si no cabe (no se parte en dos filas). */
@@ -15,23 +18,31 @@ export const clasePestana = (activa: boolean) =>
       : "border-transparent text-muted-foreground hover:border-input hover:text-foreground",
   );
 
+/** Una sección: su ruta hija, su nombre y, si se quiere, para qué sirve. */
+export type Seccion = readonly [ruta: string, nombre: string, proposito?: string];
+
 export function Secciones({
   titulo,
+  descripcion,
   secciones,
 }: {
   titulo: string;
-  secciones: readonly (readonly [string, string])[];
+  descripcion?: ReactNode;
+  secciones: readonly Seccion[];
 }) {
+  const { pathname } = useLocation();
+  const abierta = secciones.find(([ruta]) => pathname.split("/").includes(ruta));
   return (
     <div className="space-y-4">
-      <h1 className="font-heading text-xl font-semibold">{titulo}</h1>
-      <nav aria-label={titulo} className={FILA_PESTANAS}>
+      <Encabezado titulo={titulo} descripcion={descripcion} />
+      <nav aria-label={titulo} className={FILA_PESTANAS} data-recorrido="pestanas">
         {secciones.map(([ruta, nombre]) => (
           <NavLink key={ruta} to={ruta} className={({ isActive }) => clasePestana(isActive)}>
             {nombre}
           </NavLink>
         ))}
       </nav>
+      {abierta?.[2] && <p className="max-w-[72ch] text-sm text-pretty text-muted-foreground">{abierta[2]}</p>}
       <Outlet />
     </div>
   );

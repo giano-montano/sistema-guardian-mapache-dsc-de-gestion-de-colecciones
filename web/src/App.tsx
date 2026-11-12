@@ -12,6 +12,8 @@ import { Respaldo } from "@/paginas/configuracion/Respaldo";
 import { ReglasImportacion } from "@/paginas/configuracion/ReglasImportacion";
 import { TiposIdentificador } from "@/paginas/configuracion/TiposIdentificador";
 import { Ubicaciones } from "@/paginas/configuracion/Ubicaciones";
+import { CompararPiezas } from "@/paginas/CompararPiezas";
+import { MapaUbicaciones } from "@/paginas/MapaUbicaciones";
 import { FichaPieza } from "@/paginas/FichaPieza";
 import { Cargas } from "@/paginas/importacion/Cargas";
 import { Importacion } from "@/paginas/importacion/Importacion";
@@ -49,6 +51,8 @@ export function App() {
         <Route path="/piezas/incompletas" element={<ListaTrabajo lista="incompletas" />} />
         <Route path="/piezas/sin-fotos" element={<ListaTrabajo lista="fotos" />} />
         <Route path="/piezas/curacion" element={<ListaTrabajo lista="curacion" />} />
+        <Route path="/piezas/comparar" element={<CompararPiezas />} />
+        <Route path="/ubicaciones" element={<MapaUbicaciones />} />
         <Route path="/piezas/:id" element={<FichaPieza />} />
         <Route path="/piezas/:id/editar" element={<EditarPieza />} />
         <Route path="/documentacion-api" element={<DocumentacionApi />} />

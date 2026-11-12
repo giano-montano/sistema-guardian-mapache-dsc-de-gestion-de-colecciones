@@ -4,9 +4,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useSesion } from "@/lib/sesion";
 
 const SECCIONES = [
-  ["usuarios", "Usuarios"],
-  ["roles", "Roles"],
-  ["auditoria", "Auditoría"],
+  ["usuarios", "Usuarios", "Las personas que usan el sistema y el rol de cada una."],
+  ["roles", "Roles", "Qué puede ver y hacer cada rol, y qué datos de la ficha no se le muestran."],
+  ["auditoria", "Auditoría", "El registro de todos los cambios: quién lo hizo, cuándo y qué valor había antes."],
 ] as const;
 
 export function Seguridad() {
@@ -18,5 +18,11 @@ export function Seguridad() {
       </Alert>
     );
 
-  return <Secciones titulo="Seguridad" secciones={SECCIONES} />;
+  return (
+    <Secciones
+      titulo="Usuarios, roles y auditoría"
+      descripcion="Quién entra al sistema, qué puede hacer y qué cambios hizo."
+      secciones={SECCIONES}
+    />
+  );
 }

@@ -51,8 +51,9 @@ export function DocumentacionApi() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-heading text-2xl font-semibold">Documentación de la API</h1>
-          <p className="text-sm text-muted-foreground">
-            Generada por el servidor.{" "}
+          <p className="max-w-[72ch] text-sm text-pretty text-muted-foreground">
+            Para el equipo técnico: las operaciones que otros programas pueden pedirle al sistema. La genera el propio
+            servidor.{" "}
             <a href="/api/openapi.json" className="underline">
               Ver el OpenAPI en JSON
             </a>

@@ -7,6 +7,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
+import { Encabezado } from "@/componentes/Encabezado";
 import { CLAVES, ErrorDe, useAlGuardar, useColecciones, useRegimenes } from "@/componentes/comunes";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -44,14 +45,16 @@ export function Colecciones() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-heading text-xl font-semibold">Colecciones</h1>
-        {puede("colecciones:crear") && <FormularioColeccion />}
-      </div>
-      <p className="text-sm text-muted-foreground">
-        Una colección inactiva no se ofrece en fichas nuevas; las piezas que ya la tienen la conservan. Una pieza puede
-        no pertenecer a ninguna colección.
-      </p>
+      <Encabezado
+        titulo="Colecciones"
+        descripcion="Los grupos en que el museo organiza sus piezas. Una colección puede tener subcolecciones, y una pieza puede no pertenecer a ninguna."
+        pasos={[
+          "Crea una colección con «Nueva colección». Para una subcolección, elige dentro de cuál va.",
+          "Al registrar o editar una pieza, elige su colección en la ficha.",
+          "Si una colección ya no se usa, desactívala: deja de ofrecerse en fichas nuevas, y las piezas que la tienen la conservan.",
+        ]}
+        acciones={puede("colecciones:crear") && <FormularioColeccion />}
+      />
       <ErrorDe error={colecciones.error} />
       <div className="rounded-md border">
         <Table>

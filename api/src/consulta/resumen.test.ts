@@ -102,6 +102,9 @@ describe("consulta: listas de trabajo (RF-06, RF-10)", () => {
     });
     expect(registro.status).toBe(201);
     expect(ids(await buscar(catalogador, "sinFotos=si"))).not.toContain(id);
+    expect(ids(await buscar(catalogador, "sinFotos=no"))).toContain(id);
+    // Los grupos «sin dato» de los reportes: la pieza no tiene estado ni ubicación.
+    expect(ids(await buscar(catalogador, "sinEstado=si&sinUbicacion=si"))).toContain(id);
     const item = (await buscar(catalogador, "")).find((i) => i.id === id);
     expect(item?.miniatura).toContain(clave);
   });
