@@ -1,11 +1,24 @@
 // Inicio: qué hay en el catálogo, qué espera trabajo y las tareas frecuentes, a un clic (RNF-02). Cada bloque aparece
 // solo si el rol puede verlo o usarlo (RF-52, RF-57).
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardCheck, FileChartColumn, FileUp, ImageOff, ListX, Plus, ScanSearch, Search } from "lucide-react";
+import {
+  ClipboardCheck,
+  FileChartColumn,
+  FileUp,
+  ImageOff,
+  ListX,
+  Plus,
+  Route,
+  ScanSearch,
+  Search,
+} from "lucide-react";
 import { Link } from "react-router";
 import { Operacion } from "@/componentes/Auditoria";
-import { ErrorDe, fecha, useResumen } from "@/componentes/comunes";
+import { CLAVES, ErrorDe, fecha, useResumen } from "@/componentes/comunes";
+import { GaleriaPiezas } from "@/componentes/ListaPiezas";
+import { RECORRIDO_GENERAL } from "@/componentes/Marco";
+import { iniciarRecorrido, marcarRecorridoVisto, recorridoVisto } from "@/lib/recorrido";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, leer } from "@/lib/api";
@@ -35,8 +48,57 @@ function Tarea({ a, icono, cifra, texto }: { a: string; icono: ReactNode; cifra:
   );
 }
 
+/** La primera vez de cada persona en este navegador: se le ofrece el recorrido, sin obligarla. */
+function Bienvenida({ usuarioId }: { usuarioId: string }) {
+  const [oculta, setOculta] = useState(() => recorridoVisto(usuarioId));
+  if (oculta) return null;
+  const cerrar = () => {
+    marcarRecorridoVisto(usuarioId);
+    setOculta(true);
+  };
+  return (
+    <section
+      aria-label="Bienvenida"
+      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg bg-primary p-5 text-primary-foreground"
+    >
+      <div className="min-w-0 flex-1 basis-72 space-y-1">
+        <h2 className="font-heading text-lg font-semibold">¿Primera vez por aquí?</h2>
+        <p className="max-w-[60ch] text-sm text-pretty text-primary-foreground/85">
+          En un minuto te mostramos dónde está cada cosa: cómo buscar una pieza, cómo registrar una nueva y qué espera
+          trabajo.
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="secondary"
+          onClick={() => {
+            cerrar();
+            void iniciarRecorrido(RECORRIDO_GENERAL);
+          }}
+        >
+          <Route data-icon="inline-start" /> Empezar el recorrido
+        </Button>
+        <Button
+          variant="ghost"
+          className="text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
+          onClick={cerrar}
+        >
+          Ahora no
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 export function Inicio() {
-  const { sesion, puede } = useSesion();
+  const { sesion, puede, ve } = useSesion();
+  const conFotos = useQuery({
+    queryKey: [CLAVES.piezas, "con-fotos-recientes"],
+    queryFn: () => leer(api.consulta.piezas.$get({ query: { sinFotos: "no", pagina: "1", tamano: "6" } })),
+    enabled: puede("consulta:ver") && ve("fotos"),
+    // Las URL de las miniaturas vencen a los 5 minutos: se renuevan antes (A-03).
+    refetchInterval: 4 * 60_000,
+  });
   const conCatalogo = puede("consulta:ver");
   const resumen = useResumen();
   const actividad = useQuery({
@@ -50,6 +112,7 @@ export function Inicio() {
 
   return (
     <div className="space-y-6">
+      {sesion && <Bienvenida usuarioId={sesion.usuario.id} />}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-heading text-2xl font-semibold">
@@ -93,7 +156,11 @@ export function Inicio() {
 
       <ErrorDe error={resumen.error} />
       {r && (
-        <section aria-label="Lo que espera trabajo" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <section
+          aria-label="Lo que espera trabajo"
+          className="grid grid-cols-2 gap-3 xl:grid-cols-4"
+          data-recorrido="inicio-tareas"
+        >
           {r.pendientesDeCodigo !== null && (
             <Tarea
               a="/piezas/pendientes-de-codigo"
@@ -109,6 +176,24 @@ export function Inicio() {
           {puede("piezas:aprobar") && (
             <Tarea a="/piezas/curacion" icono={<ClipboardCheck />} cifra={r.enCuracion} texto="En curación" />
           )}
+        </section>
+      )}
+
+      {conFotos.data && conFotos.data.items.length > 0 && (
+        <section aria-labelledby="titulo-recientes" className="space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="titulo-recientes" className="font-heading text-base font-semibold">
+              Últimas piezas fotografiadas
+            </h2>
+            <Link
+              to="/piezas"
+              viewTransition
+              className="text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground"
+            >
+              Ver todas las piezas
+            </Link>
+          </div>
+          <GaleriaPiezas compacta items={conFotos.data.items} vacio={null} />
         </section>
       )}
 

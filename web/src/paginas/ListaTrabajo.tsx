@@ -5,6 +5,7 @@ import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { CLAVES, ErrorDe, useAlGuardar, useResumen } from "@/componentes/comunes";
+import { Encabezado } from "@/componentes/Encabezado";
 import { type PiezaDeLista, Paginador, TablaPiezas } from "@/componentes/ListaPiezas";
 import { Button } from "@/components/ui/button";
 import { api, leer } from "@/lib/api";
@@ -98,10 +99,7 @@ export function ListaTrabajo({ lista }: { lista: Lista }) {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="font-heading text-2xl font-semibold">{textos.titulo}</h1>
-        <p className="text-sm text-muted-foreground">{textos.ayuda}</p>
-      </div>
+      <Encabezado titulo={textos.titulo} descripcion={textos.ayuda} />
       {lista === "curacion" && (
         <nav aria-label="Pasos de la curación" className="flex flex-wrap gap-1 border-b pb-2">
           {REVISIONES.map((r) => (

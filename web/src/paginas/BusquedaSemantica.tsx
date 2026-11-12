@@ -3,6 +3,7 @@
 import { type FormEvent, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
+import { Encabezado } from "@/componentes/Encabezado";
 import { ErrorDe } from "@/componentes/comunes";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -33,11 +34,10 @@ export function BusquedaSemantica() {
 
   return (
     <div className="space-y-4">
-      <h1 className="font-heading text-xl font-semibold">Búsqueda por significado</h1>
-      <p className="text-sm text-muted-foreground">
-        Describe lo que buscas con tus palabras, por ejemplo «máscaras usadas en danzas del altiplano». Encuentra piezas
-        parecidas aunque no tengan esas palabras exactas.
-      </p>
+      <Encabezado
+        titulo="Búsqueda por significado"
+        descripcion="Describe lo que buscas con tus palabras, por ejemplo «máscaras usadas en danzas del altiplano». Encuentra piezas parecidas aunque su ficha no tenga esas palabras exactas."
+      />
       <form onSubmit={buscar} className="flex gap-2">
         <Input name="q" defaultValue={q} placeholder="¿Qué buscas?" className="flex-1" />
         <Button type="submit" variant="secondary">

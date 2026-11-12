@@ -5,14 +5,34 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useSesion } from "@/lib/sesion";
 
 const SECCIONES = [
-  ["campos", "Campos de la ficha"],
-  ["identificadores", "Tipos de identificador"],
-  ["tenencia", "Regímenes de tenencia"],
-  ["ubicaciones", "Ubicaciones"],
-  ["importacion", "Reglas de importación"],
-  ["institucion", "Institución"],
-  ["respaldo", "Respaldo"],
-  ["ia", "Índice de IA"],
+  [
+    "campos",
+    "Campos de la ficha",
+    "Qué datos tiene la ficha de una pieza, cuáles son obligatorios y de qué lista se eligen.",
+  ],
+  [
+    "identificadores",
+    "Tipos de identificador",
+    "Los códigos que puede llevar una pieza, como el código I, y las reglas de cada uno.",
+  ],
+  [
+    "tenencia",
+    "Regímenes de tenencia",
+    "A qué título tiene el museo cada pieza (propiedad, comodato o préstamo) y qué códigos admite cada caso.",
+  ],
+  ["ubicaciones", "Ubicaciones", "Los lugares donde puede estar una pieza: sedes, salas, depósitos y muebles."],
+  [
+    "importacion",
+    "Reglas de importación",
+    "Quién aprueba una carga de Excel y cuándo dos piezas se consideran posibles duplicados.",
+  ],
+  [
+    "institucion",
+    "Institución",
+    "El nombre, los datos y el logo del museo que aparecen en la pantalla y en los reportes.",
+  ],
+  ["respaldo", "Respaldo", "Descarga todo el catálogo en un archivo."],
+  ["ia", "Índice de IA", "Prepara las piezas para la búsqueda por significado."],
 ] as const;
 
 export function Configuracion() {
@@ -24,5 +44,11 @@ export function Configuracion() {
       </Alert>
     );
 
-  return <Secciones titulo="Configuración" secciones={SECCIONES} />;
+  return (
+    <Secciones
+      titulo="Configuración"
+      descripcion="Lo que el museo puede ajustar por su cuenta, sin pedir cambios al equipo técnico."
+      secciones={SECCIONES}
+    />
+  );
 }

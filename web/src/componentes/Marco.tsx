@@ -16,6 +16,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  Route,
   ScanSearch,
   Search,
   Settings,
@@ -29,8 +30,62 @@ import { useResumen } from "@/componentes/comunes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, leer } from "@/lib/api";
+import { type PasoRecorrido, iniciarRecorrido } from "@/lib/recorrido";
 import { useCerrarSesion, useSesion } from "@/lib/sesion";
 import { cn } from "@/lib/utils";
+
+/** El recorrido de bienvenida: dónde está cada cosa. Los pasos de lo que el rol no ve se saltan solos. */
+export const RECORRIDO_GENERAL: PasoRecorrido[] = [
+  {
+    titulo: "Bienvenido a Colecciones MATP",
+    texto:
+      "Aquí se registran y se consultan las piezas del museo. Este recorrido dura un minuto y te muestra dónde está cada cosa.",
+  },
+  {
+    en: "[data-recorrido=menu-trabajo]",
+    titulo: "Tu trabajo de todos los días",
+    texto: "En Piezas buscas y consultas el catálogo. Con Nueva pieza registras una. Colecciones las agrupa.",
+    lado: "right",
+  },
+  {
+    en: "[data-recorrido=menu-por-atender]",
+    titulo: "Lo que espera trabajo",
+    texto:
+      "El número ocre dice cuántas piezas esperan algo: un código, datos obligatorios, fotografías o revisión. Entra y resuélvelas una por una.",
+    lado: "right",
+  },
+  {
+    en: "[data-recorrido=menu-catalogos-e-informes]",
+    titulo: "Cargas, vocabularios y reportes",
+    texto:
+      "Importación registra muchas piezas desde un Excel. Vocabularios guarda las palabras que el museo acepta. Reportes resume el catálogo.",
+    lado: "right",
+  },
+  {
+    en: "[data-recorrido=menu-administracion]",
+    titulo: "Administración",
+    texto: "Usuarios y permisos, el registro de todos los cambios y lo que el museo puede ajustar por su cuenta.",
+    lado: "right",
+  },
+  {
+    en: "[data-recorrido=buscar-global]",
+    titulo: "Busca desde cualquier pantalla",
+    texto: "Escribe un código en cualquier formato, o parte del nombre de una pieza, y presiona Enter.",
+    lado: "bottom",
+  },
+  {
+    en: "[data-recorrido=inicio-tareas]",
+    titulo: "Empieza por aquí",
+    texto: "Cada recuadro abre la lista de piezas que esperan algo. Es la forma más rápida de saber qué hacer hoy.",
+    lado: "bottom",
+  },
+  {
+    en: "[data-recorrido=boton-recorrido]",
+    titulo: "Vuelve a verlo cuando quieras",
+    texto: "Este botón repite el recorrido. Muchas pantallas tienen además el suyo y un «¿Cómo funciona?».",
+    lado: "bottom",
+  },
+];
 
 interface Enlace {
   a: string;
@@ -232,7 +287,14 @@ export function Marco() {
             const visibles = g.enlaces.filter((e) => e.ver);
             if (!visibles.length) return null;
             return (
-              <div key={g.titulo}>
+              <div
+                key={g.titulo}
+                data-recorrido={`menu-${g.titulo
+                  .normalize("NFD")
+                  .replace(/\p{M}/gu, "")
+                  .toLowerCase()
+                  .replaceAll(" ", "-")}`}
+              >
                 <p
                   className={cn(
                     "px-2 pb-1 text-[0.7rem] font-medium tracking-wide text-muted-foreground uppercase",
@@ -248,6 +310,7 @@ export function Marco() {
                       <NavLink
                         to={e.a}
                         end={e.exacto}
+                        viewTransition
                         onClick={() => setMenuAbierto(false)}
                         title={
                           colapsado
@@ -313,7 +376,12 @@ export function Marco() {
               {colapsado ? <PanelLeftOpen /> : <PanelLeftClose />}
             </Button>
             {conCatalogo && (
-              <form onSubmit={buscar} role="search" className="relative min-w-40 flex-1 sm:max-w-md">
+              <form
+                onSubmit={buscar}
+                role="search"
+                className="relative min-w-40 flex-1 sm:max-w-md"
+                data-recorrido="buscar-global"
+              >
                 <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   name="q"
@@ -329,6 +397,15 @@ export function Marco() {
                 <span className="block font-medium">{sesion.usuario.nombre}</span>
                 {sesion.rol && <span className="block text-xs text-muted-foreground">{sesion.rol}</span>}
               </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                data-recorrido="boton-recorrido"
+                onClick={() => void iniciarRecorrido(RECORRIDO_GENERAL)}
+              >
+                <Route data-icon="inline-start" />
+                <span className="max-sm:sr-only">Recorrido</span>
+              </Button>
               <CambiarContrasena />
               <Button variant="outline" size="sm" onClick={() => void cerrarSesion()}>
                 Salir
