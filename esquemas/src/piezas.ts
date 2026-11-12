@@ -204,8 +204,13 @@ export const FiltrosPiezas = Paginacion.extend({
   sinTipoId: z.coerce.number().int().positive().optional(),
   /** Como `sinTipoId`, pero solo las piezas cuyo régimen admite ese tipo: una en comodato no espera código I (RF-06). */
   pendienteTipoId: z.coerce.number().int().positive().optional(),
-  /** Sin ninguna fotografía vigente: lista de trabajo del catalogador (RF-10). */
-  sinFotos: z.enum(["si"]).optional(),
+  /** «si»: sin ninguna fotografía vigente, la lista de trabajo del catalogador (RF-10). «no»: solo las que tienen. */
+  sinFotos: z.enum(["si", "no"]).optional(),
+  /** Sin estado o sin ubicación registrados: los grupos «sin dato» de los reportes (RF-46). */
+  sinEstado: z.enum(["si"]).optional(),
+  sinUbicacion: z.enum(["si"]).optional(),
+  /** Con `ubicacionId`: solo las piezas que están exactamente ahí, sin las de las ubicaciones que dependen de ella. */
+  ubicacionExacta: z.enum(["si"]).optional(),
   /** Con campos obligatorios vacíos (RF-27). */
   incompletas: z.enum(["si", "no"]).optional(),
   estadoId: z.coerce.number().int().positive().optional(),

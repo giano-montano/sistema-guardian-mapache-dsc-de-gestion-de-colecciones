@@ -21,6 +21,8 @@ const FILTRO_DEL_CAMPO: [keyof FiltrosBusqueda, string][] = [
   ["pendienteTipoId", "identificadores"],
   ["sinFotos", "fotos"],
   ["estadoId", "estado"],
+  ["sinEstado", "estado"],
+  ["sinUbicacion", "ubicacion"],
   ["coleccionId", "coleccion"],
   ["ubicacionId", "ubicacion"],
   ["regimenId", "regimen_tenencia"],
@@ -31,7 +33,8 @@ const PENDIENTE_DE_CODIGO = `not exists (select 1 from identificador i where i.p
   and (p.regimen_id is null or exists (select 1 from tipo_identificador_regimen r where r.regimen_id = p.regimen_id and r.tipo_id = $?))`;
 /** Le falta un campo obligatorio que el rol ve: lo oculto no cuenta, como en la ficha (RF-27, RF-57). */
 const FALTA_ALGO = `exists (select 1 from pieza_faltante pf where pf.pieza_id = p.id and pf.clave <> all($?::text[]))`;
-const SIN_FOTOS = `not exists (select 1 from adjunto a where a.pieza_id = p.id and a.clase = 'foto' and a.retirado_en is null)`;
+const CON_FOTOS = `exists (select 1 from adjunto a where a.pieza_id = p.id and a.clase = 'foto' and a.retirado_en is null)`;
+const SIN_FOTOS = `not ${CON_FOTOS}`;
 
 /**
  * Las condiciones del WHERE (sobre `pieza p`) y sus parámetros, con los permisos y la visibilidad del usuario. Las
@@ -80,12 +83,18 @@ export async function condicionesDeBusqueda(f: FiltrosBusqueda, principal: Princ
   if (f.sinTipoId)
     agregar("not exists (select 1 from identificador i where i.pieza_id = p.id and i.tipo_id = $?)", f.sinTipoId);
   if (f.pendienteTipoId) agregar(PENDIENTE_DE_CODIGO, f.pendienteTipoId, f.pendienteTipoId);
-  if (f.sinFotos) condiciones.push(SIN_FOTOS);
+  if (f.sinFotos) condiciones.push(f.sinFotos === "si" ? SIN_FOTOS : CON_FOTOS);
+  if (f.sinEstado) condiciones.push("p.estado_id is null");
+  if (f.sinUbicacion) condiciones.push("p.ubicacion_id is null");
   if (f.incompletas) agregar(`${f.incompletas === "si" ? "" : "not "}${FALTA_ALGO}`, [...ocultos]);
   if (f.estadoId) agregar("p.estado_id = $?", f.estadoId);
   if (f.revision) agregar("p.revision = $?", f.revision);
   if (f.coleccionId) agregar(`p.coleccion_id in ${conDescendientes("coleccion")}`, f.coleccionId);
-  if (f.ubicacionId) agregar(`p.ubicacion_id in ${conDescendientes("ubicacion")}`, f.ubicacionId);
+  if (f.ubicacionId)
+    agregar(
+      f.ubicacionExacta ? "p.ubicacion_id = $?" : `p.ubicacion_id in ${conDescendientes("ubicacion")}`,
+      f.ubicacionId,
+    );
   if (f.regimenId) agregar("p.regimen_id = $?", f.regimenId);
   await filtrarPorCampos([f.campo ?? []].flat(), ocultos, agregar);
   return { condiciones, params };

@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ThemeProvider } from "next-themes";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { Toaster } from "@/components/ui/sonner";
 import { App } from "./App";
@@ -26,8 +27,17 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <QueryClientProvider client={cliente}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
+    {/* Tema claro u oscuro: sigue al del equipo hasta que la persona elige uno, y se recuerda en este navegador. */}
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="system"
+      enableSystem
+      storageKey="matp:tema"
+      disableTransitionOnChange
+    >
+      <QueryClientProvider client={cliente}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </ThemeProvider>
   </StrictMode>,
 );

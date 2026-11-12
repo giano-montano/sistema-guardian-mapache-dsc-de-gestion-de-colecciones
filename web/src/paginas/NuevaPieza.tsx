@@ -85,9 +85,9 @@ export function NuevaPieza() {
       <SalirSinGuardar hayCambios={isDirty} guardado={creada} />
       <CardHeader>
         <CardTitle className="text-2xl">Nueva pieza</CardTitle>
-        <CardDescription>
-          Basta la denominación: lo demás se puede completar después. Al registrarla podrás agregar sus fotografías y
-          documentos.
+        <CardDescription className="text-pretty">
+          Registra una pieza en el catálogo. Basta la denominación: lo demás se puede completar después, y la ficha
+          avisará qué falta. Al registrarla pasarás a agregar sus fotografías.
         </CardDescription>
       </CardHeader>
       <CardContent>

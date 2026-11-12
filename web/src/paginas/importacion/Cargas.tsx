@@ -5,6 +5,7 @@ import { ESTADOS_LOTE, TIPOS_EXCEL } from "@matp/esquemas";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
 import { ErrorDe, fecha } from "@/componentes/comunes";
+import { Pasos } from "@/componentes/Pasos";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -91,7 +92,7 @@ export function Cargas() {
             {lotes.data?.items.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5} className="text-center text-muted-foreground">
-                  Todavía no hay cargas.
+                  Todavía no hay cargas. La primera que subas aparecerá aquí con su estado.
                 </TableCell>
               </TableRow>
             )}
@@ -115,6 +116,14 @@ export function Cargas() {
   );
 }
 
+/** El camino de una carga, del archivo al catálogo (RF-28 a RF-36). Lo muestran esta pantalla y la de cada carga. */
+export const PASOS_CARGA = [
+  { titulo: "Subir el Excel", detalle: "El archivo se lee, pero el catálogo no cambia." },
+  { titulo: "Relacionar columnas", detalle: "Dices qué columna es qué dato de la ficha." },
+  { titulo: "Revisar las filas", detalle: "Ves qué se crearía o cambiaría y decides los duplicados." },
+  { titulo: "Aprobar", detalle: "Recién aquí las piezas entran al catálogo." },
+] as const;
+
 function NuevaCarga() {
   const [archivo, setArchivo] = useState<File | null>(null);
   const navegar = useNavigate();
@@ -135,10 +144,11 @@ function NuevaCarga() {
         <CardTitle className="text-base">Nueva carga</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-sm text-muted-foreground">
-          Sube el inventario en Excel. La primera fila son los encabezados. Antes de que cambie cualquier pieza vas a
-          elegir a qué campo va cada columna, revisar las filas y aprobar la carga.
+        <p className="max-w-[72ch] text-sm text-pretty text-muted-foreground">
+          Sube el inventario en Excel, con los títulos de las columnas en la primera fila. Subirlo no cambia nada
+          todavía: la carga sigue estos pasos.
         </p>
+        <Pasos etiqueta="Pasos de una carga" actual={0} pasos={PASOS_CARGA} />
         <ErrorDe error={cargar.error} />
         <div className="flex flex-wrap gap-2">
           <Input

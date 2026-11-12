@@ -77,7 +77,8 @@ export const ReporteInventario = CabeceraReporte.extend({
 
 /** Por estado o por ubicación (RF-46): cada grupo con su subtotal. `grupo` null: sin estado o sin ubicación. */
 export const ReporteAgrupado = CabeceraReporte.extend({
-  grupos: z.array(z.object({ grupo: z.string().nullable(), total: z.number() })),
+  /** `id`: el del estado o la ubicación, para listar las piezas del grupo. Null: las piezas sin ese dato. */
+  grupos: z.array(z.object({ id: z.number().nullable(), grupo: z.string().nullable(), total: z.number() })),
 });
 
 /** RF-47: la completitud por colección y cada pieza incompleta con lo que le falta. */

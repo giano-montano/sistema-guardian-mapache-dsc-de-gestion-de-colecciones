@@ -9,9 +9,24 @@ export function Vocabularios() {
   const { puede } = useSesion();
   const { pathname } = useLocation();
   const secciones = [
-    puede("configuracion:ver") && (["tesauros", "Tesauros"] as const),
-    puede("configuracion:ver") && (["diccionarios", "Diccionarios"] as const),
-    puede("piezas:editar") && (["normalizacion", "Normalizar valores históricos"] as const),
+    puede("configuracion:ver") &&
+      ([
+        "tesauros",
+        "Tesauros",
+        "Palabras ordenadas de lo general a lo específico, con sus otros nombres. Por ejemplo, los materiales o las técnicas.",
+      ] as const),
+    puede("configuracion:ver") &&
+      ([
+        "diccionarios",
+        "Diccionarios",
+        "Listas cortas y fijas de las que se elige un solo valor, como el estado de la pieza o su estado de conservación.",
+      ] as const),
+    puede("piezas:editar") &&
+      ([
+        "normalizacion",
+        "Normalizar valores históricos",
+        "Textos antiguos que llegaron escritos de distintas formas. Aquí se asigna cada uno a su término del tesauro, sin perder el texto original.",
+      ] as const),
   ].filter((s) => s !== false);
 
   if (!secciones.length)
@@ -24,5 +39,11 @@ export function Vocabularios() {
   // Sin sección elegida, la primera que el rol puede ver.
   if (pathname === "/vocabularios" || pathname === "/vocabularios/") return <Navigate to={secciones[0]![0]} replace />;
 
-  return <Secciones titulo="Vocabularios" secciones={secciones} />;
+  return (
+    <Secciones
+      titulo="Vocabularios"
+      descripcion="Las listas de palabras que el museo acepta al llenar una ficha. Con ellas todos escriben igual y las piezas se encuentran al buscar."
+      secciones={secciones}
+    />
+  );
 }
