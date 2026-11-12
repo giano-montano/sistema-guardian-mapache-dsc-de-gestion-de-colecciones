@@ -13,6 +13,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { BuscadorTermino, type TerminoElegido } from "@/componentes/BuscadorTermino";
+import { Encabezado } from "@/componentes/Encabezado";
+import { Badge } from "@/components/ui/badge";
+import type { PasoRecorrido } from "@/lib/recorrido";
 import { GaleriaPiezas, Paginador, TablaPiezas } from "@/componentes/ListaPiezas";
 import {
   CLAVES,
@@ -30,6 +33,9 @@ const TAMANO = 25;
 /** Filtros de la URL que pasan tal cual a la API. */
 const FILTROS = [
   "q",
+  "sinEstado",
+  "sinUbicacion",
+  "ubicacionExacta",
   "codigo",
   "texto",
   "estadoId",
@@ -47,6 +53,41 @@ const ROTULO = "rotulo:";
 /** Los filtros de la URL que entiende la API, sin la página ni las etiquetas de los términos. */
 const exportable = (params: URLSearchParams) =>
   new URLSearchParams([...params].filter(([k]) => k !== "pagina" && k !== "vista" && !k.startsWith(ROTULO))).toString();
+const CLAVE_VISTA = "matp:vista-piezas";
+/** La forma de ver las piezas que se eligió la última vez en este navegador. Sin elección: galería. */
+function vistaGuardada() {
+  try {
+    return localStorage.getItem(CLAVE_VISTA) === "tabla" ? "tabla" : "galeria";
+  } catch {
+    return "galeria";
+  }
+}
+
+const RECORRIDO: PasoRecorrido[] = [
+  {
+    en: "[data-recorrido=buscar-piezas]",
+    titulo: "Busca como te salga",
+    texto: "Escribe un código en cualquier formato (I-123, i 00123) o una parte del nombre de la pieza.",
+  },
+  {
+    en: "[data-recorrido=filtros-piezas]",
+    titulo: "Acota con filtros",
+    texto: "Combina estado, colección, ubicación o cualquier dato de la ficha. Los filtros se suman entre sí.",
+  },
+  {
+    en: "[data-recorrido=vista-piezas]",
+    titulo: "Galería o tabla",
+    texto:
+      "La galería muestra las fotos en grande; la tabla, más piezas por pantalla. El sistema recuerda tu elección.",
+  },
+  {
+    en: "[data-recorrido=lista-piezas]",
+    titulo: "Abre una pieza",
+    texto: "Haz clic en cualquier pieza para ver su ficha completa, sus fotos y su historial.",
+    lado: "top",
+  },
+];
+
 /** Lo que se puede usar en un filtro por campo: los del sistema tienen su propio filtro. */
 const FILTRABLES = new Set(["texto", "texto_largo", "medida", "numero", "fecha", "termino", "diccionario", "si_no"]);
 
@@ -55,7 +96,8 @@ export function Piezas() {
   const [params, setParams] = useSearchParams();
   const filtros = Object.fromEntries(FILTROS.flatMap((f) => (params.get(f) ? [[f, params.get(f)!]] : [])));
   const q = params.get("q") ?? params.get("codigo") ?? params.get("texto") ?? "";
-  const galeria = params.get("vista") === "galeria";
+  // La galería es la vista de entrada; quien prefiere la tabla la elige una vez y se recuerda.
+  const galeria = (params.get("vista") ?? vistaGuardada()) !== "tabla";
   const campos = params.getAll("campo");
   const pagina = Number(params.get("pagina") ?? 1);
   const estado = params.get("estado") === "bajas" ? "bajas" : "activas";
@@ -96,15 +138,25 @@ export function Piezas() {
       if (rotulo) nuevos.set(ROTULO + clave, String(rotulo));
     }
     if (estado === "bajas") nuevos.set("estado", "bajas");
-    if (galeria) nuevos.set("vista", "galeria");
+    if (!galeria) nuevos.set("vista", "tabla");
     setParams(nuevos);
   };
   const cambiarVista = (vista: "tabla" | "galeria") => {
     const nuevos = new URLSearchParams(params);
-    if (vista === "galeria") nuevos.set("vista", "galeria");
-    else nuevos.delete("vista");
+    nuevos.set("vista", vista);
+    try {
+      localStorage.setItem(CLAVE_VISTA, vista);
+    } catch {
+      // Sin almacenamiento (ventana privada): la elección dura mientras siga en la URL.
+    }
     setParams(nuevos, { replace: true });
   };
+  // Filtros que vienen de un reporte y no tienen control en el formulario: se dicen para que no pasen inadvertidos.
+  const delReporte = [
+    params.get("sinEstado") && "sin estado",
+    params.get("sinUbicacion") && "sin ubicación",
+    params.get("ubicacionExacta") && "solo en esa ubicación, sin las que contiene",
+  ].filter((t): t is string => Boolean(t));
   const hayFiltros = [...params.keys()].some((k) => k !== "pagina" && k !== "vista" && k !== "estado");
   const vacio = hayFiltros ? (
     <>
@@ -124,63 +176,75 @@ export function Piezas() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-heading text-2xl font-semibold">
-          {estado === "bajas" ? "Piezas dadas de baja" : "Piezas"}
-        </h1>
-        <div className="flex flex-wrap gap-2">
-          <div role="group" aria-label="Forma de ver las piezas" className="flex rounded-lg border bg-card p-0.5">
-            <Button
-              variant={galeria ? "ghost" : "secondary"}
-              size="icon-sm"
-              aria-label="Ver en tabla"
-              aria-pressed={!galeria}
-              onClick={() => cambiarVista("tabla")}
+      <Encabezado
+        titulo={estado === "bajas" ? "Piezas dadas de baja" : "Piezas"}
+        descripcion={
+          estado === "bajas"
+            ? "Piezas retiradas del catálogo. No se borran: conservan su ficha y su historial, y se pueden restaurar."
+            : "Todas las piezas del catálogo. Busca por código o por nombre, o combina filtros para encontrar lo que necesitas."
+        }
+        recorrido={RECORRIDO}
+        acciones={
+          <>
+            <div
+              role="group"
+              aria-label="Forma de ver las piezas"
+              className="flex rounded-lg border bg-card p-0.5"
+              data-recorrido="vista-piezas"
             >
-              <List />
-            </Button>
-            <Button
-              variant={galeria ? "secondary" : "ghost"}
-              size="icon-sm"
-              aria-label="Ver en galería"
-              aria-pressed={galeria}
-              onClick={() => cambiarVista("galeria")}
-            >
-              <LayoutGrid />
-            </Button>
-          </div>
-          {puede("piezas:aprobar") && (
-            <Button variant="outline" asChild>
-              <Link to={estado === "bajas" ? "/piezas" : "/piezas?estado=bajas"}>
-                {estado === "bajas" ? "Ver activas" : "Ver dadas de baja"}
-              </Link>
-            </Button>
-          )}
-          {sesion?.ia && (
-            <Button variant="outline" asChild>
-              <Link to="/piezas/significado">Buscar por significado</Link>
-            </Button>
-          )}
-          {puede("consulta:exportar") && (
-            // Todas las páginas, con los mismos filtros (RF-48). Los campos ocultos para el rol no salen (RF-57).
-            <Button variant="outline" asChild>
-              <a href={`/api/reportes/busqueda?${exportable(params)}`}>Exportar a Excel</a>
-            </Button>
-          )}
-          {puede("piezas:crear") && (
-            <Button asChild>
-              <Link to="/piezas/nueva">Nueva pieza</Link>
-            </Button>
-          )}
-        </div>
-      </div>
+              <Button
+                variant={galeria ? "ghost" : "secondary"}
+                size="icon-sm"
+                aria-label="Ver en tabla"
+                aria-pressed={!galeria}
+                onClick={() => cambiarVista("tabla")}
+              >
+                <List />
+              </Button>
+              <Button
+                variant={galeria ? "secondary" : "ghost"}
+                size="icon-sm"
+                aria-label="Ver en galería"
+                aria-pressed={galeria}
+                onClick={() => cambiarVista("galeria")}
+              >
+                <LayoutGrid />
+              </Button>
+            </div>
+            {puede("piezas:aprobar") && (
+              <Button variant="outline" asChild>
+                <Link to={estado === "bajas" ? "/piezas" : "/piezas?estado=bajas"}>
+                  {estado === "bajas" ? "Ver activas" : "Ver dadas de baja"}
+                </Link>
+              </Button>
+            )}
+            {sesion?.ia && (
+              <Button variant="outline" asChild>
+                <Link to="/piezas/significado">Buscar por significado</Link>
+              </Button>
+            )}
+            {puede("consulta:exportar") && (
+              // Todas las páginas, con los mismos filtros (RF-48). Los campos ocultos para el rol no salen (RF-57).
+              <Button variant="outline" asChild>
+                <a href={`/api/reportes/busqueda?${exportable(params)}`}>Exportar a Excel</a>
+              </Button>
+            )}
+            {puede("piezas:crear") && (
+              <Button asChild>
+                <Link to="/piezas/nueva">Nueva pieza</Link>
+              </Button>
+            )}
+          </>
+        }
+      />
 
-      <form onSubmit={buscar} className="flex flex-wrap gap-2" key={exportable(params)}>
+      <form onSubmit={buscar} className="flex flex-wrap gap-2" key={exportable(params)} data-recorrido="filtros-piezas">
         <Input
           name="q"
           type="search"
           defaultValue={q}
           aria-label="Buscar por código o por texto"
+          data-recorrido="buscar-piezas"
           placeholder="Código (I-00123, i 123…) o parte de la denominación o la descripción"
           className="min-w-64 flex-1 bg-card"
         />
@@ -191,19 +255,34 @@ export function Piezas() {
         <MasFiltros filtros={filtros} campos={campos} params={params} />
       </form>
 
+      {delReporte.length > 0 && (
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Viendo solo:</span>
+          {delReporte.map((t) => (
+            <Badge key={t} variant="secondary">
+              {t}
+            </Badge>
+          ))}
+          <Link to="/piezas" className="underline underline-offset-2">
+            Ver todas
+          </Link>
+        </p>
+      )}
+
       {error && (
         <Alert variant="destructive">
           <AlertDescription>{error.message}</AlertDescription>
         </Alert>
       )}
-
-      {data &&
-        (galeria ? (
-          <GaleriaPiezas items={data.items} vacio={vacio} />
-        ) : (
-          <TablaPiezas items={data.items} vacio={vacio} />
-        ))}
-      {data && <Paginador pagina={pagina} total={data.total} tamano={TAMANO} actualizando={isFetching} irA={irA} />}
+      <div data-recorrido="lista-piezas" className="space-y-4">
+        {data &&
+          (galeria ? (
+            <GaleriaPiezas items={data.items} vacio={vacio} />
+          ) : (
+            <TablaPiezas items={data.items} vacio={vacio} />
+          ))}
+        {data && <Paginador pagina={pagina} total={data.total} tamano={TAMANO} actualizando={isFetching} irA={irA} />}
+      </div>
     </div>
   );
 }

@@ -12,15 +12,19 @@ import { cn } from "@/lib/utils";
 
 export type PiezaDeLista = z.infer<typeof ListadoPiezas>["items"][number];
 
-function Foto({ pieza, className }: { pieza: PiezaDeLista; className?: string }) {
+function Foto({ pieza, className, rotulo }: { pieza: PiezaDeLista; className?: string; rotulo?: boolean }) {
   return pieza.miniatura ? (
     <img src={pieza.miniatura} alt="" loading="lazy" className={cn("rounded-md bg-muted object-cover", className)} />
   ) : (
     <span
       aria-hidden
-      className={cn("grid place-items-center rounded-md bg-muted text-muted-foreground [&_svg]:size-4", className)}
+      className={cn(
+        "grid place-content-center justify-items-center gap-1.5 rounded-md bg-muted text-xs text-muted-foreground [&_svg]:size-4",
+        className,
+      )}
     >
       <ImageOff />
+      {rotulo && "Sin fotografía"}
     </span>
   );
 }
@@ -110,22 +114,53 @@ export function TablaPiezas({
   );
 }
 
-export function GaleriaPiezas({ items, vacio }: { items: PiezaDeLista[]; vacio: ReactNode }) {
+/**
+ * Las piezas como tarjetas con su imagen principal grande: en el museo una pieza se reconoce primero por cómo se ve.
+ * `compacta`: tarjetas más chicas, para mostrar unas pocas dentro de otra pantalla (los grupos de un reporte).
+ */
+export function GaleriaPiezas({
+  items,
+  vacio,
+  compacta = false,
+}: {
+  items: PiezaDeLista[];
+  vacio: ReactNode;
+  compacta?: boolean;
+}) {
   if (!items.length)
     return <div className="rounded-lg border bg-card py-10 text-center text-muted-foreground">{vacio}</div>;
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+    <ul
+      className={cn(
+        "grid gap-3",
+        compacta
+          ? "grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]"
+          : "grid-cols-2 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]",
+      )}
+    >
       {items.map((p) => (
         <li key={p.id}>
           <Link
             to={`/piezas/${p.id}`}
-            className="block h-full overflow-hidden rounded-lg border bg-card transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring"
+            viewTransition
+            className="group block h-full overflow-hidden rounded-lg border bg-card transition-[box-shadow,border-color] duration-200 ease-salida hover:border-input hover:shadow-[0_8px_20px_-8px_rgb(0_0_0/0.18)] focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Foto pieza={p} className="aspect-square w-full rounded-none [&_svg]:size-8" />
-            <span className="block space-y-1 p-2.5">
-              <span className="line-clamp-2 block text-sm font-medium">{p.denominacion}</span>
+            <span className="block overflow-hidden bg-muted">
+              <Foto
+                pieza={p}
+                rotulo={!compacta}
+                className={cn(
+                  "w-full rounded-none transition-transform duration-300 ease-salida group-hover:scale-[1.03] [&_svg]:size-7",
+                  compacta ? "aspect-square" : "aspect-[4/3]",
+                )}
+              />
+            </span>
+            <span className={cn("block space-y-1", compacta ? "p-2" : "p-3")}>
+              <span className={cn("line-clamp-2 block font-medium", compacta ? "text-xs" : "text-sm")}>
+                {p.denominacion}
+              </span>
               {codigos(p) && <span className="block truncate text-xs text-muted-foreground">{codigos(p)}</span>}
-              <Marcas pieza={p} />
+              {!compacta && <Marcas pieza={p} />}
             </span>
           </Link>
         </li>

@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { api, leer } from "@/lib/api";
+import { VisorFoto } from "@/componentes/VisorFoto";
 import { miniatura, subirAlBucket, tamanoLegible } from "@/lib/subir";
 import { cn } from "@/lib/utils";
 
@@ -317,11 +318,8 @@ function Visor({
           </DialogTitle>
           <DialogDescription>{foto.descripcion ?? foto.nombreArchivo}</DialogDescription>
         </DialogHeader>
-        <img
-          src={foto.url}
-          alt={foto.descripcion ?? `Foto ${indice + 1}`}
-          className="max-h-[70vh] w-full rounded-md bg-muted object-contain"
-        />
+        {/* Otra foto: el visor empieza sin acercar. */}
+        <VisorFoto key={foto.id} src={foto.url} alt={foto.descripcion ?? `Foto ${indice + 1}`} />
         {fotos.length > 1 && (
           <DialogFooter>
             <Button variant="outline" onClick={() => pasar(-1)}>
