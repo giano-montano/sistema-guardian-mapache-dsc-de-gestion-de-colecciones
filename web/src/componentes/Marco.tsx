@@ -12,7 +12,9 @@ import {
   House,
   ImageOff,
   ListX,
+  MapPinned,
   Menu,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -22,8 +24,10 @@ import {
   Settings,
   ShieldCheck,
   Sparkles,
+  Sun,
   X,
 } from "lucide-react";
+import { useTheme } from "next-themes";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { CambiarContrasena } from "@/componentes/CambiarContrasena";
 import { useResumen } from "@/componentes/comunes";
@@ -108,8 +112,25 @@ function leerColapsado() {
   }
 }
 
+/** Cambia entre el tema claro y el oscuro. El ícono muestra a cuál se pasa. */
+function BotonTema() {
+  const { resolvedTheme, setTheme } = useTheme();
+  const oscuro = resolvedTheme === "dark";
+  return (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-label={oscuro ? "Cambiar al tema claro" : "Cambiar al tema oscuro"}
+      title={oscuro ? "Tema claro" : "Tema oscuro"}
+      onClick={() => setTheme(oscuro ? "light" : "dark")}
+    >
+      {oscuro ? <Sun /> : <Moon />}
+    </Button>
+  );
+}
+
 export function Marco() {
-  const { sesion, isPending, puede } = useSesion();
+  const { sesion, isPending, puede, ve } = useSesion();
   const cerrarSesion = useCerrarSesion();
   const ubicacion = useLocation();
   const navegar = useNavigate();
@@ -149,6 +170,7 @@ export function Marco() {
         { a: "/piezas", texto: "Piezas", icono: <Search />, ver: conCatalogo, exacto: true },
         { a: "/piezas/nueva", texto: "Nueva pieza", icono: <Plus />, ver: puede("piezas:crear") },
         { a: "/colecciones", texto: "Colecciones", icono: <FolderTree />, ver: puede("colecciones:ver") },
+        { a: "/ubicaciones", texto: "Mapa de ubicaciones", icono: <MapPinned />, ver: conCatalogo && ve("ubicacion") },
         { a: "/piezas/significado", texto: "Buscar por significado", icono: <Sparkles />, ver: Boolean(sesion.ia) },
       ],
     },
@@ -406,6 +428,7 @@ export function Marco() {
                 <Route data-icon="inline-start" />
                 <span className="max-sm:sr-only">Recorrido</span>
               </Button>
+              <BotonTema />
               <CambiarContrasena />
               <Button variant="outline" size="sm" onClick={() => void cerrarSesion()}>
                 Salir
