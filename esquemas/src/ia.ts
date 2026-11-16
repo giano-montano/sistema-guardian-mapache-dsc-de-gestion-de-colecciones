@@ -32,6 +32,9 @@ export const Propuesta = z.object({
   nota: z.string().nullable(),
 });
 
+/** Lo mínimo que tiene que haber escrito en la ficha para sugerir campos vacíos (EI-04): la SPA y la API usan el mismo. */
+export const MINIMO_TEXTO_SUGERENCIAS = 40;
+
 export const ResultadoExtraccion = z.object({ motor: z.string(), propuestas: z.array(Propuesta) });
 
 // ---------------------------------------------------------------- búsqueda semántica (RIA-02)

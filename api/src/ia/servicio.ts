@@ -1,6 +1,12 @@
 // Componente `ia`: la búsqueda semántica (RIA-02) y la extracción de datos desde texto libre (RIA-01). Solo lee: la IA
 // propone y el usuario guarda con las rutas del núcleo, que validan y auditan (RNF-16).
-import type { BusquedaSemantica, Propuesta, ResultadoParecidas, ResultadoSemantico } from "@matp/esquemas";
+import {
+  MINIMO_TEXTO_SUGERENCIAS,
+  type BusquedaSemantica,
+  type Propuesta,
+  ResultadoParecidas,
+  ResultadoSemantico,
+} from "@matp/esquemas";
 import { z } from "zod";
 import { pool, type Tx, transaccion } from "../compartido/db";
 import { firmador, mediosConfigurados } from "../compartido/medios";
@@ -271,8 +277,7 @@ Si no hay datos que correspondan, devuelve {"items": []}. Responde solo con JSON
   return { motor: ia.nombre, propuestas: propuestas.sort((a, b) => b.confianza - a.confianza) };
 }
 
-/** Lo mínimo que tiene que haber escrito en la ficha para que valga la pena leerla, y lo máximo que se manda (EI-04). */
-const MINIMO_TEXTO_FICHA = 40;
+/** Lo máximo que se manda al modelo desde la ficha (EI-04). El mínimo está en el esquema compartido. */
 const MAXIMO_TEXTO = 8000;
 
 /**
@@ -299,7 +304,7 @@ export async function sugerirDesdeLaFicha(piezaId: number, principal: Principal)
     .map((f) => `${f.etiqueta}: ${f.valor}`)
     .join("\n")
     .slice(0, MAXIMO_TEXTO);
-  if (texto.length < MINIMO_TEXTO_FICHA) return { motor: ia.nombre, propuestas: [] };
+  if (texto.length < MINIMO_TEXTO_SUGERENCIAS) return { motor: ia.nombre, propuestas: [] };
   return extraer(piezaId, texto, principal, { soloVacios: true });
 }
 
