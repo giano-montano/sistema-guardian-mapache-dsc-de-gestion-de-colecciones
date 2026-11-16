@@ -21,14 +21,14 @@ const ajustarBusquedaVectorial = (tx: Tx) =>
 
 // ---------------------------------------------------------------- búsqueda semántica (RIA-02)
 
+/** Los filtros de la lista de piezas que la búsqueda por significado también respeta (EI-01). */
+export type FiltrosSemanticos = Omit<z.infer<typeof BusquedaSemantica>, "q" | "limite" | "minimo">;
+
 /**
  * Las piezas más cercanas en significado a la consulta, entre las que el usuario puede ver: las condiciones salen de
  * `consulta` (el C4: `ia → consulta`), así que valen los mismos permisos que en la búsqueda normal. Solo cuentan los
  * vectores con la firma vigente: si un rol pasó a ocultar un campo, los calculados con ese campo no se usan.
  */
-/** Los filtros de la lista de piezas que la búsqueda por significado también respeta (EI-01). */
-export type FiltrosSemanticos = Omit<z.infer<typeof BusquedaSemantica>, "q" | "limite" | "minimo">;
-
 export async function buscarPorSignificado(
   q: string,
   limite: number,
@@ -40,8 +40,8 @@ export async function buscarPorSignificado(
   // La consulta escrita va al vector, no a las condiciones: aquí solo entran los filtros de la lista. Siempre activas.
   const { condiciones, params } = await condicionesDeBusqueda({ ...filtros, estado: "activas" }, principal);
   const n = params.length;
-  // Sin `minimo` no se descarta nada: la distancia coseno nunca pasa de 2.
-  const distanciaMaxima = minimo === undefined ? 2 : 1 - minimo;
+  // Sin `minimo` (o con 0) no se descarta nada: la distancia coseno nunca pasa de 2.
+  const distanciaMaxima = minimo ? 1 - minimo : 2;
   const rows = await transaccion(async (tx) => {
     await ajustarBusquedaVectorial(tx);
     // Primero las `limite` más cercanas que el usuario puede ver y después el corte: así el escaneo del índice se
