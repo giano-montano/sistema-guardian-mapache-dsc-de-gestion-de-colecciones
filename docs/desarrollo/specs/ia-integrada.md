@@ -1,12 +1,13 @@
 # Especificación: la IA integrada en el trabajo diario
 
-Estado: **aprobada para implementar** · Versión de la especificación: **1.0** · Componente: `ia` (ya existe; no se crea ninguno) · Requisitos de origen: RIA-01, RIA-02
+Estado: **aprobada para implementar** · Versión de la especificación: **1.1** · Componente: `ia` (ya existe; no se crea ninguno) · Requisitos de origen: RIA-01, RIA-02
 
 | Versión | Cambio |
 |---|---|
 | 0.1 | Primer borrador: EI-01 a EI-05 |
 | 0.2 | Se agregan §10 (librerías y costo cero) y §11 (versionado y entregas) y las pruebas de calidad de la IA (§6) |
 | 1.0 | Aprobada por el dev al iniciar la implementación (2026-11-16). Sin cambios de alcance |
+| 1.1 | Ajustes al implementar EI-03 y EI-02: la ruta de indexar pide solo `piezas:editar` (`requierePermiso` admite un permiso); el umbral de EI-02 es `IA_UMBRAL_PARECIDAS` (0.5 inicial), distinto del de EI-01; EI-02 trata una pieza dada de baja como inexistente (404) para quien no puede restaurarla, igual que la ficha; EI-02 recorta por parecido sobre las `limite` más cercanas para no recorrer todo el índice; EI-03 audita con el id de la pieza como registro y la SPA no repite el pedido de indexado al reabrir la misma ficha |
 
 ## 1. Por qué
 
@@ -73,9 +74,9 @@ Quien cataloga no tiene por qué saber que existe. **La IA tiene que aparecer do
 **Criterios de aceptación**
 
 1. Usa el **vector que la pieza ya tiene**: no llama al proveedor. Funciona aunque Workers AI o Groq estén caídos.
-2. Excluye la propia pieza y las dadas de baja, y aplica las condiciones y la visibilidad del rol (mismas condiciones de `consulta`).
+2. Excluye la propia pieza y las dadas de baja, y aplica las condiciones y la visibilidad del rol (mismas condiciones de `consulta`). Si la pieza consultada está dada de baja, solo quien puede restaurarla (`piezas:aprobar`) la ve (sin parecidas); para los demás responde 404, como la ficha.
 3. Si la pieza no tiene vector vigente, la API responde `pendiente: true` y la SPA pide indexarla (EI-03) y vuelve a consultar una sola vez. Mientras tanto el bloque no se muestra.
-4. Sin resultados por encima del umbral: el bloque no se muestra.
+4. Sin resultados por encima del umbral (`IA_UMBRAL_PARECIDAS`, 0.5 de inicio, a calibrar): el bloque no se muestra. El corte se aplica sobre las `limite` más cercanas, para que el escaneo del índice se detenga pronto.
 5. Un enlace «Comparar» lleva a la comparación ya existente con la pieza elegida.
 
 **Cambios.** API: `GET /api/ia/piezas/{id}/parecidas?limite=5` (`consulta:ver`) en `ia/rutas.ts`, con su lógica en `ia/servicio.ts`. Web: `FichaPieza.tsx` y un componente nuevo en `ficha/`.
@@ -90,7 +91,7 @@ Quien cataloga no tiene por qué saber que existe. **La IA tiene que aparecer do
 2. La ruta indexa solo esa pieza: una llamada al proveedor, reutilizando el cálculo de texto, de huella y de firma de `indice.ts`. Si la huella no cambió, no se vuelve a pedir el vector.
 3. El trabajo ocurre **dentro de la petición**, nunca después de responder (guía §1). No hay estado en variables de módulo.
 4. Se audita en la misma transacción que escribe el vector, como hoy (`registrarAuditoria`, entidad `embedding_pieza`), y su prueba lo verifica.
-5. Pide `piezas:editar` o `piezas:crear`, y solo indexa piezas activas. El texto del embedding no cambia: sigue sin llevar los campos ocultos por algún rol, los datos de origen ni las condiciones de uso (RNF-18, RF-57).
+5. Pide `piezas:editar` (la ruta declara un solo permiso), y solo indexa piezas activas. Una pieza inexistente es 404. El texto del embedding no cambia: sigue sin llevar los campos ocultos por algún rol, los datos de origen ni las condiciones de uso (RNF-18, RF-57).
 6. **Se conserva** `POST /api/ia/indice` y la pantalla de Configuración, pero ya no como requisito para usar la IA: quedan como «reparación» para la primera carga masiva o para cuando cambia la firma (un rol pasa a ocultar un campo). Su texto en pantalla se reescribe en consecuencia.
 
 **Cambios.** API: se extrae de `actualizarIndice` una función que indexa una lista de ids, la usan la ruta masiva y la nueva. Una ruta nueva en `ia/rutas.ts`. Web: llamada tras guardar en `NuevaPieza`, `EditarPieza` y `PropuestasIa`; `IndiceIa.tsx` solo cambia de texto.
@@ -132,7 +133,7 @@ Quien cataloga no tiene por qué saber que existe. **La IA tiene que aparecer do
 |---|---|---|
 | `GET /api/ia/busqueda` | Nuevo parámetro opcional `minimo` (0 a 1) | `consulta:ver` |
 | `GET /api/ia/piezas/{id}/parecidas` | **Nueva** | `consulta:ver` |
-| `POST /api/ia/piezas/{id}/indice` | **Nueva** | `piezas:editar` o `piezas:crear` |
+| `POST /api/ia/piezas/{id}/indice` | **Nueva** | `piezas:editar` |
 | `POST /api/ia/piezas/{id}/sugerencias` | **Nueva** | `piezas:editar` |
 | `POST /api/ia/piezas/{id}/extraccion` | Sin cambios | `piezas:editar` |
 | `GET` y `POST /api/ia/indice` | Sin cambios de contrato | `configuracion:ver` y `configuracion:editar` |
