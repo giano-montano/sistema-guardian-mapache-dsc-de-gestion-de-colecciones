@@ -1,12 +1,13 @@
 // Componente `ia` (RIA-01, RIA-02): montadas en /api/ia. Fuera del núcleo: si la IA no está habilitada o el proveedor
 // falla, responde 503 y nada más se rompe (RNF-16). Extraer pide `piezas:editar` y buscar, `consulta:ver` (ERS);
-// actualizar el índice, `configuracion:editar`.
+// actualizar el índice, `configuracion:editar`; indexar la pieza recién guardada, `piezas:editar` (EI-03).
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
   BusquedaSemantica,
   EstadoIndice,
   IdEnRuta,
   PedidoExtraccion,
+  PiezaIndexada,
   ResultadoExtraccion,
   ResultadoSemantico,
 } from "@matp/esquemas";
@@ -14,7 +15,7 @@ import { config } from "../config";
 import { json, respuestasDeError } from "../http/openapi";
 import { requierePermiso } from "../http/sesion";
 import type { Entorno } from "../http/tipos";
-import { actualizarIndice, estadoIndice } from "./indice";
+import { actualizarIndice, estadoIndice, indexarPieza } from "./indice";
 import { proveedor } from "./proveedores";
 import { buscarPorSignificado, extraer } from "./servicio";
 
@@ -36,6 +37,24 @@ export const rutasIa = new OpenAPIHono<Entorno>()
       const { id } = c.req.valid("param");
       const { texto } = c.req.valid("json");
       return c.json(await extraer(id, texto, c.var.principal), 200);
+    },
+  )
+  .openapi(
+    createRoute({
+      method: "post",
+      path: "/piezas/{id}/indice",
+      tags: ["ia"],
+      summary: "Indexa esta pieza para la búsqueda por significado; la SPA la pide al guardar (EI-03)",
+      middleware: [requierePermiso("piezas", "editar")] as const,
+      request: { params: IdEnRuta },
+      responses: {
+        200: { description: "Resultado", ...json(PiezaIndexada) },
+        ...respuestasDeError(401, 403, 404, 503),
+      },
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      return c.json(await indexarPieza(id, c.var.principal.usuarioId), 200);
     },
   )
   .openapi(

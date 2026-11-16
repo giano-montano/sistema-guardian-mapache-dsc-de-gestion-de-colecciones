@@ -1,7 +1,7 @@
 // Pruebas de la IA (RIA-01, RIA-02) con el proveedor simulado: sin red, sin cuota y sin datos afuera (RNF-18).
 import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { azar, sesionDe } from "../../test/ayudas";
+import { auditoriaDe, azar, sesionDe } from "../../test/ayudas";
 import { pool } from "../compartido/db";
 import { textosDePiezas } from "./indice";
 
@@ -140,6 +140,101 @@ describe("ia: búsqueda semántica (RIA-02)", () => {
 
   it("actualizar el índice pide configuracion:editar", async () => {
     expect((await catalogador.pedir("POST", "/api/ia/indice")).status).toBe(403);
+  });
+});
+
+describe("ia: el índice se mantiene solo (EI-03)", () => {
+  const filasDe = async (id: number) =>
+    (
+      await pool.query<{ huella: string; version: string }>(
+        `select huella, version::text from embedding_pieza where pieza_id = $1`,
+        [id],
+      )
+    ).rows;
+  const auditoriasDelUsuario = async (usuarioId: string) =>
+    Number(
+      (
+        await pool.query<{ n: string }>(
+          `select count(*) as n from auditoria where entidad = 'embedding_pieza' and usuario_id = $1`,
+          [usuarioId],
+        )
+      ).rows[0]!.n,
+    );
+
+  it("indexa solo la pieza guardada y la deja disponible en la búsqueda", async () => {
+    const id = await pieza(`Tejido de Taquile ${marca}`, {
+      valores: { descripcion: "Chullo con motivos geométricos" },
+    });
+    expect(await filasDe(id)).toHaveLength(0);
+
+    const res = await catalogador.pedir("POST", `/api/ia/piezas/${id}/indice`);
+    expect(res.status, await res.clone().text()).toBe(200);
+    expect(await res.json()).toEqual({ indexada: true });
+    expect(await filasDe(id)).toHaveLength(1);
+
+    const busqueda = await consulta.pedir(
+      "GET",
+      `/api/ia/busqueda?q=${encodeURIComponent(`Tejido de Taquile ${marca}`)}&limite=50`,
+    );
+    const { items } = (await busqueda.json()) as { items: { id: number }[] };
+    expect(items.map((i) => i.id)).toContain(id);
+  });
+
+  it("audita el vector nuevo en la misma transacción y no repite el trabajo si nada cambió", async () => {
+    const id = await pieza(`Keru ceremonial ${marca}`);
+    await catalogador.pedir("POST", `/api/ia/piezas/${id}/indice`);
+    const antes = await filasDe(id);
+    const auditorias = await auditoriasDelUsuario(catalogador.id);
+    const registro = await pool.query<{ valor_nuevo: { piezas: number[] } }>(
+      `select valor_nuevo from auditoria where entidad = 'embedding_pieza' and usuario_id = $1 order by id desc limit 1`,
+      [catalogador.id],
+    );
+    expect(registro.rows[0]!.valor_nuevo.piezas).toEqual([id]);
+    // La auditoría de una sola pieza se puede filtrar por ella.
+    expect((await auditoriaDe("embedding_pieza", id)).length).toBe(1);
+
+    const otra = await catalogador.pedir("POST", `/api/ia/piezas/${id}/indice`);
+    expect(await otra.json()).toEqual({ indexada: true });
+    expect(await filasDe(id)).toEqual(antes);
+    expect(await auditoriasDelUsuario(catalogador.id)).toBe(auditorias);
+  });
+
+  it("vuelve a calcular el vector de una pieza editada y cambia solo ese", async () => {
+    const id = await pieza(`Mate burilado de Huancayo ${marca}`);
+    await catalogador.pedir("POST", `/api/ia/piezas/${id}/indice`);
+    const [antes] = await filasDe(id);
+    await catalogador.pedir("PATCH", `/api/piezas/${id}`, { valores: { descripcion: "Con escenas de cosecha" } });
+    await catalogador.pedir("POST", `/api/ia/piezas/${id}/indice`);
+    const [despues] = await filasDe(id);
+    expect(despues!.huella).not.toBe(antes!.huella);
+    expect(despues!.version).not.toBe(antes!.version);
+  });
+
+  it("una pieza que no existe es 404", async () => {
+    expect((await catalogador.pedir("POST", "/api/ia/piezas/2147483000/indice")).status).toBe(404);
+  });
+
+  it("no indexa una pieza dada de baja", async () => {
+    const id = await pieza(`Pieza retirada ${marca}`);
+    await admin.pedir("POST", `/api/piezas/${id}/baja`, { motivo: "Prueba de baja" });
+    const res = await catalogador.pedir("POST", `/api/ia/piezas/${id}/indice`);
+    expect(await res.json()).toEqual({ indexada: false });
+    expect(await filasDe(id)).toHaveLength(0);
+  });
+
+  it("pide piezas:editar y responde 503 si la IA no está habilitada", async () => {
+    const id = await pieza(`Vasija chancay ${marca}`);
+    expect((await consulta.pedir("POST", `/api/ia/piezas/${id}/indice`)).status).toBe(403);
+    habilitar(false);
+    try {
+      expect((await catalogador.pedir("POST", `/api/ia/piezas/${id}/indice`)).status).toBe(503);
+      // Guardar sigue funcionando sin la IA: el índice no es parte de guardar.
+      expect(
+        (await catalogador.pedir("PATCH", `/api/piezas/${id}`, { valores: { descripcion: "Sin IA" } })).status,
+      ).toBe(200);
+    } finally {
+      habilitar(true);
+    }
   });
 });
 

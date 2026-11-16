@@ -10,6 +10,7 @@ import { SalirSinGuardar } from "@/componentes/SalirSinGuardar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { api, leer } from "@/lib/api";
+import { useIndexarPieza } from "@/lib/ia";
 import { useSesion } from "@/lib/sesion";
 import type { DatosDeFicha } from "./FichaPieza";
 
@@ -60,6 +61,7 @@ function Formulario({ ficha, campos }: { ficha: DatosDeFicha; campos: Campo[] })
   });
   const guardada = useRef(false);
   const { isDirty } = form.formState;
+  const indexar = useIndexarPieza();
   const guardar = useMutation({
     mutationFn: (d: DatosFicha) =>
       leer(
@@ -76,6 +78,7 @@ function Formulario({ ficha, campos }: { ficha: DatosDeFicha; campos: Campo[] })
         }),
       ),
     onSuccess: async () => {
+      indexar(ficha.id);
       guardada.current = true;
       await alGuardar();
       void navegar(`/piezas/${ficha.id}`);

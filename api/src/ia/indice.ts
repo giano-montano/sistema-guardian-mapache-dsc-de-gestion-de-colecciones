@@ -9,6 +9,7 @@
 import { createHash } from "node:crypto";
 import { registrarAuditoria } from "../auditoria/registrar";
 import { pool, transaccion } from "../compartido/db";
+import { ErrorDeNegocio } from "../http/errores";
 import { proveedor } from "./proveedores";
 
 const BLOQUE = 50;
@@ -76,61 +77,99 @@ export async function textosDePiezas(ids: number[]) {
 
 const huella = (texto: string) => createHash("md5").update(texto).digest("hex");
 
+interface FilaPendiente {
+  id: number;
+  version: string;
+  huella: string | null;
+  modelo: string | null;
+  firma: string;
+}
+
+/** Lo que hace falta saber de cada pieza para decidir si se recalcula su vector: la versión leída, la huella y la firma. */
+const SELECCION = `select p.id::int, p.modificado_en::text as version, e.huella, e.modelo, ${FIRMA} as firma
+         from pieza p left join embedding_pieza e on e.pieza_id = p.id`;
+
 /**
- * Indexa piezas pendientes durante unos segundos y devuelve el estado. Si el texto de una pieza no cambió (solo cambió
- * otra cosa, como su ubicación), no se vuelve a pedir el vector: se marca al día. Cada vector guarda la versión de la
- * pieza que se leyó (como texto: `Date` perdería los microsegundos): si alguien la edita mientras tanto, vuelve a quedar pendiente. Dos llamadas a la vez repiten
- * trabajo, pero el resultado es el mismo.
+ * Calcula (o marca al día) el índice de un grupo de piezas pendientes y devuelve cuántos vectores nuevos se pidieron.
+ * Si el texto de una pieza no cambió (solo cambió otra cosa, como su ubicación), no se vuelve a pedir el vector.
+ * Cada vector guarda la versión de la pieza que se leyó (como texto: `Date` perdería los microsegundos): si alguien la
+ * edita mientras tanto, vuelve a quedar pendiente. Todo en una transacción con su auditoría.
+ */
+async function indexarFilas(
+  filas: FilaPendiente[],
+  ia: ReturnType<typeof proveedor>,
+  autorId: string,
+  registroId = "indice",
+) {
+  const textos = await textosDePiezas(filas.map((r) => r.id));
+  const cambiadas = filas.filter(
+    (r) => r.modelo !== ia.modeloEmbeddings || r.huella !== huella(textos.get(r.id) ?? ""),
+  );
+  const vectores = cambiadas.length ? await ia.embeddings(cambiadas.map((r) => textos.get(r.id) ?? "")) : [];
+  await transaccion(async (tx) => {
+    for (const [i, r] of cambiadas.entries())
+      await tx.query(
+        `insert into embedding_pieza (pieza_id, vector, modelo, huella, firma, version)
+         values ($1, $2::vector, $3, $4, $5, $6::timestamptz)
+         on conflict (pieza_id) do update
+           set vector = excluded.vector, modelo = excluded.modelo, huella = excluded.huella,
+               firma = excluded.firma, version = excluded.version`,
+        [r.id, JSON.stringify(vectores[i]), ia.modeloEmbeddings, huella(textos.get(r.id) ?? ""), r.firma, r.version],
+      );
+    for (const r of filas.filter((r) => !cambiadas.includes(r)))
+      await tx.query(`update embedding_pieza set firma = $2, version = $3::timestamptz where pieza_id = $1`, [
+        r.id,
+        r.firma,
+        r.version,
+      ]);
+    if (cambiadas.length)
+      await registrarAuditoria(tx, {
+        usuarioId: autorId,
+        entidad: "embedding_pieza",
+        registroId,
+        operacion: "editar",
+        nuevo: { modelo: ia.modeloEmbeddings, piezas: cambiadas.map((r) => r.id) },
+      });
+  });
+  return cambiadas.length;
+}
+
+/**
+ * Indexa piezas pendientes durante unos segundos y devuelve el estado. Dos llamadas a la vez repiten trabajo, pero el
+ * resultado es el mismo.
  */
 export async function actualizarIndice(autorId: string) {
   const inicio = Date.now();
   const ia = proveedor(); // con el plazo total de la respuesta (config.ia().limite)
   let calculadas = 0;
   while (Date.now() - inicio < PRESUPUESTO_MS) {
-    const { rows } = await pool.query<{
-      id: number;
-      version: string;
-      huella: string | null;
-      modelo: string | null;
-      firma: string;
-    }>(
-      `select p.id::int, p.modificado_en::text as version, e.huella, e.modelo, ${FIRMA} as firma
-         from pieza p left join embedding_pieza e on e.pieza_id = p.id
-        where ${PENDIENTE} order by p.id limit ${BLOQUE}`,
-      [ia.modeloEmbeddings],
-    );
+    const { rows } = await pool.query<FilaPendiente>(`${SELECCION} where ${PENDIENTE} order by p.id limit ${BLOQUE}`, [
+      ia.modeloEmbeddings,
+    ]);
     if (!rows.length) break;
-    const textos = await textosDePiezas(rows.map((r) => r.id));
-    const cambiadas = rows.filter(
-      (r) => r.modelo !== ia.modeloEmbeddings || r.huella !== huella(textos.get(r.id) ?? ""),
-    );
-    const vectores = cambiadas.length ? await ia.embeddings(cambiadas.map((r) => textos.get(r.id) ?? "")) : [];
-    await transaccion(async (tx) => {
-      for (const [i, r] of cambiadas.entries())
-        await tx.query(
-          `insert into embedding_pieza (pieza_id, vector, modelo, huella, firma, version)
-           values ($1, $2::vector, $3, $4, $5, $6::timestamptz)
-           on conflict (pieza_id) do update
-             set vector = excluded.vector, modelo = excluded.modelo, huella = excluded.huella,
-                 firma = excluded.firma, version = excluded.version`,
-          [r.id, JSON.stringify(vectores[i]), ia.modeloEmbeddings, huella(textos.get(r.id) ?? ""), r.firma, r.version],
-        );
-      for (const r of rows.filter((r) => !cambiadas.includes(r)))
-        await tx.query(`update embedding_pieza set firma = $2, version = $3::timestamptz where pieza_id = $1`, [
-          r.id,
-          r.firma,
-          r.version,
-        ]);
-      if (cambiadas.length)
-        await registrarAuditoria(tx, {
-          usuarioId: autorId,
-          entidad: "embedding_pieza",
-          registroId: "indice",
-          operacion: "editar",
-          nuevo: { modelo: ia.modeloEmbeddings, piezas: cambiadas.map((r) => r.id) },
-        });
-    });
-    calculadas += cambiadas.length;
+    calculadas += await indexarFilas(rows, ia, autorId);
   }
   return { ...(await estadoIndice(ia.modeloEmbeddings)), calculadas };
+}
+
+/**
+ * Indexa una sola pieza, la que acaba de guardarse (EI-03): una llamada al proveedor como máximo y nada si su vector
+ * ya está al día. `indexada` dice si la pieza quedó al día en el índice (falso si está dada de baja); una pieza que no
+ * existe es 404. La auditoría queda con el id de la pieza como registro, para poder filtrarla.
+ */
+export async function indexarPieza(piezaId: number, autorId: string) {
+  const ia = proveedor();
+  // $1 es el modelo, que usa PENDIENTE; el id va como $2.
+  const pendiente = () =>
+    pool.query<FilaPendiente>(`${SELECCION} where p.id = $2 and ${PENDIENTE}`, [ia.modeloEmbeddings, piezaId]);
+  const { rows } = await pendiente();
+  if (rows.length) await indexarFilas(rows, ia, autorId, String(piezaId));
+  // Lo que cuenta es el estado después: al día solo si está activa y ya no queda pendiente (la leída pudo cambiar).
+  const { rows: activa } = await pool.query(`select 1 from pieza where id = $1 and baja_en is null`, [piezaId]);
+  if (!activa.length) {
+    const { rowCount } = await pool.query(`select 1 from pieza where id = $1`, [piezaId]);
+    if (!rowCount) throw new ErrorDeNegocio(404, "La pieza no existe");
+    return { indexada: false };
+  }
+  return { indexada: (await pendiente()).rows.length === 0 };
 }
