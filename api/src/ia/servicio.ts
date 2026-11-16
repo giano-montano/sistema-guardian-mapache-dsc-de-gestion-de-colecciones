@@ -176,8 +176,15 @@ type Prop = z.infer<typeof Propuesta>;
 /**
  * Propone datos para la ficha a partir de un texto (RIA-01). Solo los campos de la ficha que el usuario ve; cada
  * propuesta trae la frase que la sustenta y lo que la pieza ya tiene. Lo que ya está registrado no se propone.
+ * Con `soloVacios` (EI-04) solo se proponen los campos que están vacíos, y los de texto largo no son destino: son la
+ * fuente del texto.
  */
-export async function extraer(piezaId: number, texto: string, principal: Principal) {
+export async function extraer(
+  piezaId: number,
+  texto: string,
+  principal: Principal,
+  { soloVacios = false }: { soloVacios?: boolean } = {},
+) {
   const ia = proveedor();
   const { rows: piezas } = await pool.query<{ valores: Record<string, unknown> }>(
     `select valores from pieza where id = $1 and baja_en is null`,
@@ -186,11 +193,12 @@ export async function extraer(piezaId: number, texto: string, principal: Princip
   const pieza = piezas[0];
   if (!pieza) throw new ErrorDeNegocio(404, "La pieza no existe");
 
-  const { rows: campos } = await pool.query<CampoExtraible>(
+  const { rows: visibles } = await pool.query<CampoExtraible>(
     `select id::int, clave, etiqueta, tipo, tesauro_id::int as "tesauroId", diccionario_id::int as "diccionarioId"
        from campo_ficha where activo and tipo <> 'sistema' and not clave = any($1::text[]) order by orden, id`,
     [[...principal.ocultos]],
   );
+  const campos = soloVacios ? visibles.filter((c) => c.tipo !== "texto_largo") : visibles;
   const { rows: opciones } = await pool.query<{ campo: number; id: number; etiqueta: string }>(
     `select c.id::int as campo, v.id::int, v.etiqueta
        from campo_ficha c join valor_diccionario v on v.diccionario_id = c.diccionario_id and v.activo
@@ -237,6 +245,7 @@ Si no hay datos que correspondan, devuelve {"items": []}. Responde solo con JSON
     const propuesta = await convertir(campo, valorTexto, opcionesDe(campo));
     if (!propuesta) continue;
     const actual = await valorActual(piezaId, campo, pieza.valores);
+    if (soloVacios && actual?.trim()) continue; // EI-04: lo que ya tiene valor no se toca
     if (actual !== null && paraComparar(actual) === paraComparar(propuesta.mostrado)) continue; // ya registrado
     // Un término que la pieza ya tiene asignado tampoco se propone, aunque tenga otros además.
     if (campo.tipo === "termino" && Array.isArray(propuesta.valor) && propuesta.valor.length) {
@@ -259,6 +268,38 @@ Si no hay datos que correspondan, devuelve {"items": []}. Responde solo con JSON
     });
   }
   return { motor: ia.nombre, propuestas: propuestas.sort((a, b) => b.confianza - a.confianza) };
+}
+
+/** Lo mínimo que tiene que haber escrito en la ficha para que valga la pena leerla, y lo máximo que se manda (EI-04). */
+const MINIMO_TEXTO_FICHA = 40;
+const MAXIMO_TEXTO = 8000;
+
+/**
+ * Propone valores para los campos vacíos a partir de lo que la pieza ya tiene escrito (EI-04), sin que nadie pegue nada.
+ * La fuente son los campos de texto largo de la ficha que el rol ve (descripción, observaciones…): nunca los datos de
+ * origen ni las condiciones de uso (RNF-18), ni un campo que algún rol oculta (RF-57). Con poco texto no llama al modelo.
+ */
+export async function sugerirDesdeLaFicha(piezaId: number, principal: Principal) {
+  const ia = proveedor();
+  const { rows: piezas } = await pool.query<{ valores: Record<string, unknown> }>(
+    `select valores from pieza where id = $1 and baja_en is null`,
+    [piezaId],
+  );
+  const pieza = piezas[0];
+  if (!pieza) throw new ErrorDeNegocio(404, "La pieza no existe");
+  const { rows: fuentes } = await pool.query<{ clave: string; etiqueta: string }>(
+    `select clave, etiqueta from campo_ficha
+      where activo and tipo = 'texto_largo' and not clave = any($1::text[]) order by orden, id`,
+    [[...principal.ocultos]],
+  );
+  const texto = fuentes
+    .map((f) => ({ etiqueta: f.etiqueta, valor: String(pieza.valores[f.clave] ?? "").trim() }))
+    .filter((f) => f.valor)
+    .map((f) => `${f.etiqueta}: ${f.valor}`)
+    .join("\n")
+    .slice(0, MAXIMO_TEXTO);
+  if (texto.length < MINIMO_TEXTO_FICHA) return { motor: ia.nombre, propuestas: [] };
+  return extraer(piezaId, texto, principal, { soloVacios: true });
 }
 
 /** El valor que propone el LLM, listo para la ficha según el tipo del campo. Null si no sirve. */
