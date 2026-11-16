@@ -171,7 +171,16 @@ export function FichaPieza() {
                   <VerFicha ficha={p} campos={campos.data} />
                 </CardContent>
               </Card>
-              {editable && sesion?.ia && <PropuestasIa ficha={p} />}
+              {editable && sesion?.ia && (
+                // EI-04: las sugerencias nacen de la propia ficha (botón al editar); pegar un texto de afuera sigue
+                // disponible, pero plegado. `<details>` es un desplegable nativo: funciona con teclado sin código extra.
+                <details className="rounded-md border bg-card px-4 py-2">
+                  <summary className="cursor-pointer text-sm font-medium">✨ Proponer datos desde otro texto</summary>
+                  <div className="pt-2">
+                    <PropuestasIa ficha={p} />
+                  </div>
+                </details>
+              )}
             </>
           )}
           {activa === "fotos" && <Fotos piezaId={p.id} editable={editable} />}

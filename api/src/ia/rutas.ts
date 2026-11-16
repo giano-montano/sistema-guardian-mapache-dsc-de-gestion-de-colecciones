@@ -19,7 +19,7 @@ import { requierePermiso } from "../http/sesion";
 import type { Entorno } from "../http/tipos";
 import { actualizarIndice, estadoIndice, indexarPieza } from "./indice";
 import { proveedor } from "./proveedores";
-import { buscarPorSignificado, extraer, piezasParecidas } from "./servicio";
+import { buscarPorSignificado, extraer, piezasParecidas, sugerirDesdeLaFicha } from "./servicio";
 
 export const rutasIa = new OpenAPIHono<Entorno>()
   .openapi(
@@ -39,6 +39,24 @@ export const rutasIa = new OpenAPIHono<Entorno>()
       const { id } = c.req.valid("param");
       const { texto } = c.req.valid("json");
       return c.json(await extraer(id, texto, c.var.principal), 200);
+    },
+  )
+  .openapi(
+    createRoute({
+      method: "post",
+      path: "/piezas/{id}/sugerencias",
+      tags: ["ia"],
+      summary: "Propone valores para los campos vacíos a partir de lo que la ficha ya dice; no guarda nada (EI-04)",
+      middleware: [requierePermiso("piezas", "editar")] as const,
+      request: { params: IdEnRuta },
+      responses: {
+        200: { description: "Propuestas", ...json(ResultadoExtraccion) },
+        ...respuestasDeError(401, 403, 404, 503),
+      },
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      return c.json(await sugerirDesdeLaFicha(id, c.var.principal), 200);
     },
   )
   .openapi(
