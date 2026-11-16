@@ -93,8 +93,8 @@ export const rutasIa = new OpenAPIHono<Entorno>()
       },
     }),
     async (c) => {
-      const { q, limite } = c.req.valid("query");
-      return c.json(await buscarPorSignificado(q, limite, c.var.principal), 200);
+      const { q, limite, minimo, ...filtros } = c.req.valid("query");
+      return c.json(await buscarPorSignificado(q, limite, c.var.principal, { minimo, filtros }), 200);
     },
   )
   .openapi(
