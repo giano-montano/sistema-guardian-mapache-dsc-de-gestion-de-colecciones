@@ -22,6 +22,7 @@ import { CambiarEstado, CambiarUbicacion, Curacion, DarDeBaja, Identificadores, 
 import { Documentos, Fotos, useAdjuntos } from "./ficha/Adjuntos";
 import { etiquetasDe, filasDeFicha } from "./ficha/filas";
 import { Historial } from "./ficha/Historial";
+import { PiezasParecidas } from "./ficha/PiezasParecidas";
 import { PropuestasIa } from "./ficha/PropuestasIa";
 
 export type DatosDeFicha = z.infer<typeof Ficha>;
@@ -184,6 +185,7 @@ export function FichaPieza() {
           {ve("estado") && <CambiarEstado ficha={p} editable={editable} />}
           {ve("ubicacion") && <CambiarUbicacion ficha={p} editable={editable} />}
           {p.revision && <Curacion ficha={p} />}
+          <PiezasParecidas piezaId={p.id} modificadoEn={p.modificadoEn} />
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Registro</CardTitle>
