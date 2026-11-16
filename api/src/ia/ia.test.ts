@@ -1,7 +1,7 @@
 // Pruebas de la IA (RIA-01, RIA-02) con el proveedor simulado: sin red, sin cuota y sin datos afuera (RNF-18).
 import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { azar, sesionDe } from "../../test/ayudas";
+import { auditoriaDe, azar, sesionDe } from "../../test/ayudas";
 import { pool } from "../compartido/db";
 import { textosDePiezas } from "./indice";
 
@@ -190,6 +190,8 @@ describe("ia: el índice se mantiene solo (EI-03)", () => {
       [catalogador.id],
     );
     expect(registro.rows[0]!.valor_nuevo.piezas).toEqual([id]);
+    // La auditoría de una sola pieza se puede filtrar por ella.
+    expect((await auditoriaDe("embedding_pieza", id)).length).toBe(1);
 
     const otra = await catalogador.pedir("POST", `/api/ia/piezas/${id}/indice`);
     expect(await otra.json()).toEqual({ indexada: true });
@@ -206,6 +208,10 @@ describe("ia: el índice se mantiene solo (EI-03)", () => {
     const [despues] = await filasDe(id);
     expect(despues!.huella).not.toBe(antes!.huella);
     expect(despues!.version).not.toBe(antes!.version);
+  });
+
+  it("una pieza que no existe es 404", async () => {
+    expect((await catalogador.pedir("POST", "/api/ia/piezas/2147483000/indice")).status).toBe(404);
   });
 
   it("no indexa una pieza dada de baja", async () => {
