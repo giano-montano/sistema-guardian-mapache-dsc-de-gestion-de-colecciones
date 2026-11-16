@@ -5,10 +5,12 @@ import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import {
   BusquedaSemantica,
   EstadoIndice,
+  FiltroParecidas,
   IdEnRuta,
   PedidoExtraccion,
   PiezaIndexada,
   ResultadoExtraccion,
+  ResultadoParecidas,
   ResultadoSemantico,
 } from "@matp/esquemas";
 import { config } from "../config";
@@ -17,7 +19,7 @@ import { requierePermiso } from "../http/sesion";
 import type { Entorno } from "../http/tipos";
 import { actualizarIndice, estadoIndice, indexarPieza } from "./indice";
 import { proveedor } from "./proveedores";
-import { buscarPorSignificado, extraer } from "./servicio";
+import { buscarPorSignificado, extraer, piezasParecidas } from "./servicio";
 
 export const rutasIa = new OpenAPIHono<Entorno>()
   .openapi(
@@ -55,6 +57,26 @@ export const rutasIa = new OpenAPIHono<Entorno>()
     async (c) => {
       const { id } = c.req.valid("param");
       return c.json(await indexarPieza(id, c.var.principal.usuarioId), 200);
+    },
+  )
+  .openapi(
+    createRoute({
+      method: "get",
+      path: "/piezas/{id}/parecidas",
+      tags: ["ia"],
+      summary:
+        "Las piezas más parecidas a esta, con su vector ya calculado y los permisos de la búsqueda normal (EI-02)",
+      middleware: [requierePermiso("consulta", "ver")] as const,
+      request: { params: IdEnRuta, query: FiltroParecidas },
+      responses: {
+        200: { description: "Piezas parecidas", ...json(ResultadoParecidas) },
+        ...respuestasDeError(400, 401, 403, 404, 503),
+      },
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const { limite, minimo } = c.req.valid("query");
+      return c.json(await piezasParecidas(id, limite, minimo, c.var.principal), 200);
     },
   )
   .openapi(

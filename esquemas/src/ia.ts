@@ -67,3 +67,26 @@ export const EstadoIndice = z.object({
 
 /** El resultado de indexar una sola pieza (EI-03): si quedó en el índice. */
 export const PiezaIndexada = z.object({ indexada: z.boolean() });
+
+// ---------------------------------------------------------------- piezas parecidas (EI-02)
+
+export const FiltroParecidas = z.object({
+  limite: z.coerce.number().int().min(1).max(10).default(5),
+  /** Parecido mínimo, de 0 a 1. Sin él, el de la configuración (`IA_UMBRAL_PARECIDAS`). */
+  minimo: z.coerce.number().min(0).max(1).optional(),
+});
+
+export const ResultadoParecidas = z.object({
+  items: z.array(
+    z.object({
+      id: z.number(),
+      denominacion: z.string(),
+      /** Similitud de coseno, de 0 a 1. */
+      similitud: z.number(),
+      /** URL de lectura de corta vida de la imagen principal. Null: sin foto, o el rol no ve las fotos (RF-57). */
+      miniatura: z.string().nullable(),
+    }),
+  ),
+  /** Verdadero si la pieza todavía no tiene su vector al día: la SPA pide indexarla y consulta otra vez. */
+  pendiente: z.boolean(),
+});

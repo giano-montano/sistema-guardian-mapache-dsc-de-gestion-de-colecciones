@@ -1,14 +1,23 @@
 // Componente `ia`: la búsqueda semántica (RIA-02) y la extracción de datos desde texto libre (RIA-01). Solo lee: la IA
 // propone y el usuario guarda con las rutas del núcleo, que validan y auditan (RNF-16).
-import type { Propuesta, ResultadoSemantico } from "@matp/esquemas";
+import type { Propuesta, ResultadoParecidas, ResultadoSemantico } from "@matp/esquemas";
 import { z } from "zod";
-import { pool, transaccion } from "../compartido/db";
+import { pool, type Tx, transaccion } from "../compartido/db";
+import { firmador, mediosConfigurados } from "../compartido/medios";
 import { paraComparar } from "../compartido/normalizar";
+import { config } from "../config";
 import { condicionesDeBusqueda } from "../consulta/servicio";
 import { ErrorDeNegocio } from "../http/errores";
 import type { Principal } from "../http/tipos";
 import { estadoIndice, FIRMA } from "./indice";
 import { proveedor } from "./proveedores";
+
+/**
+ * El HNSW devuelve hnsw.ef_search candidatos (40 por omisión) antes de los filtros: con el escaneo iterativo de pgvector
+ * sigue buscando hasta juntar las piezas pedidas que cumplan las condiciones. Solo vale en la transacción en curso.
+ */
+const ajustarBusquedaVectorial = (tx: Tx) =>
+  tx.query(`select set_config('hnsw.ef_search', '100', true), set_config('hnsw.iterative_scan', 'strict_order', true)`);
 
 // ---------------------------------------------------------------- búsqueda semántica (RIA-02)
 
@@ -26,12 +35,8 @@ export async function buscarPorSignificado(
   const [vector] = await ia.embeddings([q]);
   const { condiciones, params } = await condicionesDeBusqueda({ estado: "activas" }, principal);
   const n = params.length;
-  // El HNSW devuelve hnsw.ef_search candidatos (40 por omisión) antes de los filtros: con el escaneo iterativo de
-  // pgvector sigue buscando hasta juntar `limite` piezas que cumplan las condiciones. Solo en esta transacción.
   const rows = await transaccion(async (tx) => {
-    await tx.query(
-      `select set_config('hnsw.ef_search', '100', true), set_config('hnsw.iterative_scan', 'strict_order', true)`,
-    );
+    await ajustarBusquedaVectorial(tx);
     const r = await tx.query<{
       id: number;
       denominacion: string;
@@ -58,6 +63,75 @@ export async function buscarPorSignificado(
       similitud: Math.round(r.similitud * 1000) / 1000,
     })),
     sinIndexar: (await estadoIndice(ia.modeloEmbeddings)).pendientes,
+  };
+}
+
+// ---------------------------------------------------------------- piezas parecidas (EI-02)
+
+/**
+ * Las piezas más cercanas a una pieza, entre las que el usuario puede ver. Usa el vector que la pieza ya tiene: no llama
+ * al proveedor, así que funciona aunque esté caído. Si la pieza no tiene su vector al día, responde `pendiente` y la SPA
+ * pide indexarla (EI-03). Las condiciones, la visibilidad y las fotos son las de `consulta`.
+ */
+export async function piezasParecidas(
+  piezaId: number,
+  limite: number,
+  minimo: number | undefined,
+  principal: Principal,
+): Promise<z.infer<typeof ResultadoParecidas>> {
+  const ia = proveedor(); // sin la IA habilitada, 503 como el resto
+  const { rows: existe } = await pool.query<{ baja: boolean }>(
+    `select baja_en is not null as baja from pieza where id = $1`,
+    [piezaId],
+  );
+  // Como en la ficha: una pieza dada de baja solo existe para quien puede restaurarla (RF-13).
+  if (!existe[0] || (existe[0].baja && !principal.permisos.has("piezas:aprobar")))
+    throw new ErrorDeNegocio(404, "La pieza no existe");
+  if (existe[0].baja) return { items: [], pendiente: false };
+
+  // El vector de la pieza, solo si es vigente: el mismo modelo y la misma firma, y calculado sobre su última versión.
+  const { rows: origen } = await pool.query<{ vector: string }>(
+    `select e.vector::text as vector from embedding_pieza e join pieza p on p.id = e.pieza_id
+      where e.pieza_id = $1 and e.modelo = $2 and e.firma = ${FIRMA} and e.version >= p.modificado_en`,
+    [piezaId, ia.modeloEmbeddings],
+  );
+  if (!origen[0]) return { items: [], pendiente: true };
+
+  const { condiciones, params } = await condicionesDeBusqueda({ estado: "activas" }, principal);
+  const n = params.length;
+  const distanciaMaxima = 1 - (minimo ?? config.ia().umbralParecidas);
+  const rows = await transaccion(async (tx) => {
+    await ajustarBusquedaVectorial(tx);
+    // Primero las `limite` más cercanas que el usuario puede ver y después el corte por parecido: así el escaneo del
+    // índice se detiene al juntarlas, aunque haya pocas por encima del umbral (una pieza aislada no recorre todo).
+    const r = await tx.query<{ id: number; denominacion: string; distancia: number; claveFoto: string | null }>(
+      `select * from (
+         select p.id::int, p.denominacion, (e.vector <=> $${n + 1}::vector) as distancia,
+                (select coalesce(a.clave_miniatura, a.clave) from adjunto a
+                  where a.pieza_id = p.id and a.principal and a.retirado_en is null) as "claveFoto"
+           from embedding_pieza e join pieza p on p.id = e.pieza_id
+          where ${condiciones.join(" and ")} and p.id <> $${n + 2} and e.modelo = $${n + 3} and e.firma = ${FIRMA}
+          order by e.vector <=> $${n + 1}::vector
+          limit $${n + 4}) cercanas
+        where distancia <= $${n + 5}
+        order by distancia`,
+      [...params, origen[0]!.vector, piezaId, ia.modeloEmbeddings, limite, distanciaMaxima],
+    );
+    return r.rows;
+  });
+  // Sin bucket configurado la lista sigue funcionando: solo no muestra fotos.
+  const firmar =
+    rows.some((r) => r.claveFoto) && !principal.ocultos.has("fotos") && mediosConfigurados() ? firmador() : null;
+  return {
+    items: await Promise.all(
+      rows.map(async ({ claveFoto, distancia, ...r }) => ({
+        ...r,
+        // De 0 a 1: un redondeo o una norma algo distinta no deben dar -0 % ni más de 100 %.
+        similitud: Math.round(Math.min(1, Math.max(0, 1 - distancia)) * 1000) / 1000,
+        miniatura: firmar && claveFoto ? await firmar.lectura(claveFoto) : null,
+      })),
+    ),
+    pendiente: false,
   };
 }
 
