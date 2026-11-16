@@ -74,6 +74,8 @@ export const config = {
       cloudflareCuenta: env.CLOUDFLARE_ACCOUNT_ID ?? "",
       cloudflareToken: env.CLOUDFLARE_API_TOKEN ?? "",
       modeloEmbeddings: "@cf/baai/bge-m3",
+      /** Parecido mínimo (coseno, de 0 a 1) para llamar «parecida» a una pieza (EI-02). Valor inicial: se calibra con datos sintéticos. */
+      umbralParecidas: Math.min(1, Math.max(0, num(env.IA_UMBRAL_PARECIDAS, 0.5))),
       /** Tiempo máximo de cada llamada al proveedor, en ms, y reintentos ante una falla (guía §4). */
       espera: num(env.IA_ESPERA_MS, 20_000),
       reintentos: 2,
