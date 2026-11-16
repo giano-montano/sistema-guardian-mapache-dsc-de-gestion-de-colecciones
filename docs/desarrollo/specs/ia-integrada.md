@@ -1,6 +1,6 @@
 # Especificación: la IA integrada en el trabajo diario
 
-Estado: **aprobada para implementar** · Versión de la especificación: **1.1** · Componente: `ia` (ya existe; no se crea ninguno) · Requisitos de origen: RIA-01, RIA-02
+Estado: **aprobada para implementar** · Versión de la especificación: **1.2** · Componente: `ia` (ya existe; no se crea ninguno) · Requisitos de origen: RIA-01, RIA-02
 
 | Versión | Cambio |
 |---|---|
@@ -8,6 +8,7 @@ Estado: **aprobada para implementar** · Versión de la especificación: **1.1**
 | 0.2 | Se agregan §10 (librerías y costo cero) y §11 (versionado y entregas) y las pruebas de calidad de la IA (§6) |
 | 1.0 | Aprobada por el dev al iniciar la implementación (2026-11-16). Sin cambios de alcance |
 | 1.1 | Ajustes al implementar EI-03 y EI-02: la ruta de indexar pide solo `piezas:editar` (`requierePermiso` admite un permiso); el umbral de EI-02 es `IA_UMBRAL_PARECIDAS` (0.5 inicial), distinto del de EI-01; EI-02 trata una pieza dada de baja como inexistente (404) para quien no puede restaurarla, igual que la ficha; EI-02 recorta por parecido sobre las `limite` más cercanas para no recorrer todo el índice; EI-03 audita con el id de la pieza como registro y la SPA no repite el pedido de indexado al reabrir la misma ficha |
+| 1.2 | Calibrado con los proveedores **reales** (bge-m3 y Groq) y las 60 piezas sintéticas de la semilla: el umbral de EI-02 pasa a 0.7; EI-01 **no usa un umbral absoluto** (en una consulta escrita, un acierto puede puntuar menos que un error) sino el orden, sin mostrar el porcentaje; el modelo de Groq por defecto pasa a `openai/gpt-oss-120b` porque `llama-3.3-70b-versatile` ya no existe |
 
 ## 1. Por qué
 
@@ -59,7 +60,7 @@ Quien cataloga no tiene por qué saber que existe. **La IA tiene que aparecer do
 
 1. Con la IA habilitada y `consulta:ver`, al buscar con `q` de 3 o más caracteres se piden en paralelo la búsqueda normal y la semántica. **La normal no espera a la semántica.**
 2. El bloque excluye las piezas que ya están en los resultados exactos de la página y se oculta si queda vacío.
-3. Se muestra solo por encima de un umbral de similitud, configurable (`IA_UMBRAL_BUSQUEDA`). El valor inicial se calibra con datos sintéticos antes de cerrarse.
+3. **Sin umbral absoluto de relevancia:** con embeddings reales, una consulta escrita puntúa entre 0.37 y 0.62 tanto para aciertos como para errores («objetos de plata» devolvió un textil con 0.62; «máscaras usadas en danzas» acertó con 0.48). Por eso el bloque muestra las 5 más cercanas **en su orden y sin el porcentaje**, descarta solo el ruido evidente (`minimo` bajo, 0.35) y deja que la persona juzgue. El bloque se rotula como sugerencia de la IA.
 4. Respeta los filtros activos de la lista (colección, estado, etc.): son las mismas condiciones de `consulta`.
 5. Si la IA está apagada, falla o tarda más de lo razonable, el bloque no aparece y no hay ningún mensaje de error. La lista exacta no se altera.
 6. `/piezas/significado` redirige a `/piezas?q=…` para no romper marcadores. `Marco.tsx` deja de mostrar el ítem.
@@ -163,7 +164,7 @@ Quien cataloga no tiene por qué saber que existe. **La IA tiene que aparecer do
 
 | Tema | Riesgo | Cómo se maneja |
 |---|---|---|
-| Umbrales de similitud | Con bge-m3 real los valores no son iguales a los del proveedor simulado | Son configuración. Se calibran con datos sintéticos antes de cerrar y se documenta el valor elegido |
+| Umbrales de similitud | Con bge-m3 real los valores no son los del proveedor simulado | **Medido (2026-11-16, semilla sintética):** entre piezas, 0.5 deja pasar el 99 % de los pares y 0.75 aísla casi solo los del mismo tipo (262 de 1770 pares, contra 270 esperados); se elige **0.7** para EI-02 (`IA_UMBRAL_PARECIDAS`). Entre consulta y pieza, el valor absoluto no discrimina: EI-01 usa el orden. La semilla repite ~10 veces cada tipo de pieza, así que **se recalibra con datos reales** cuando el museo los autorice (D-01) |
 | Cuota gratuita de Workers AI y Groq | EI-03 y EI-05 aumentan las llamadas | Una llamada por pieza guardada; el debounce en EI-05; EI-02 no llama |
 | Latencia de EI-03 al guardar | Otra petición después de guardar | La dispara el cliente en segundo plano; el usuario no espera |
 | Datos reales (D-01, RNF-18) | Más texto sale a proveedores externos | Mismo texto que hoy y mismo apagado por omisión. **Con datos reales sigue necesitando la autorización del museo y del arquitecto**; esta especificación no la reemplaza |
@@ -194,7 +195,7 @@ El valor de esta especificación está en el **diseño del flujo** (dónde, cuá
 | Servicio | Plan | Qué cubre | Medida de cuidado |
 |---|---|---|---|
 | Workers AI (embeddings bge-m3) | Gratuito: 10 000 «neuronas» por día, que se reinician a las 00:00 UTC. A ~1 075 neuronas por millón de tokens, alcanzan para millones de tokens diarios | Con 20 000 piezas de ~300 tokens, un índice completo son ~6 M de tokens. Entra en un día, y el uso normal (una pieza por edición) es mínimo | Al pasar el tope la API responde error y el sistema **degrada en silencio** (P3). No se activa el plan de pago |
-| Groq (extracción) | Gratuito, con límites por minuto y por día que cambian con el tiempo | Una llamada por clic en «Sugerir campos vacíos» (EI-04), no por visita | Los límites exactos se **verifican en la consola de Groq** antes de cerrar la entrega 2 (las fuentes consultadas no coinciden). El diseño ya los tolera: reintentos con límite y 503 que no afecta al núcleo |
+| Groq (extracción) | Gratuito, con límites por minuto y por día que cambian con el tiempo | Una llamada por clic en «Sugerir campos vacíos» (EI-04), no por visita | El modelo por defecto es `openai/gpt-oss-120b` (probado con un texto sintético, junto con `gpt-oss-20b` y `qwen3.8-27b`); el catálogo de Groq cambia, y el anterior ya no existe, así que si falla con 404 hay que revisar `GROQ_MODELO`. Los límites exactos se **verifican en la consola de Groq** antes de cerrar la entrega 2 (las fuentes consultadas no coinciden). El diseño ya los tolera: reintentos con límite y 503 que no afecta al núcleo |
 | Proveedor `simulado` | Local, sin red | Desarrollo y pruebas | Nunca en la nube |
 
 Reglas de costo cero:
