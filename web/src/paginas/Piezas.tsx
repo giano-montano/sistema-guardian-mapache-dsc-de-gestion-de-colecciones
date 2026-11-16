@@ -278,10 +278,11 @@ export function Piezas() {
             <TablaPiezas items={data.items} vacio={vacio} />
           ))}
         {data && <Paginador pagina={pagina} total={data.total} tamano={TAMANO} actualizando={isFetching} irA={irA} />}
-        {data && estado === "activas" && pagina === 1 && (
-          // EI-01: la IA completa la búsqueda desde la misma caja; si no hay IA o resultados, no se ve nada.
+        {data && estado === "activas" && data.total <= data.items.length && (
+          // EI-01: la IA completa la búsqueda desde la misma caja; si no hay IA o resultados, no se ve nada. Solo cuando
+          // todos los resultados exactos caben en la página, para poder quitarlos de las sugerencias sin errores.
           <RelacionadasPorSignificado
-            q={filtros.q ?? ""}
+            q={filtros.q ?? filtros.texto ?? ""}
             filtros={filtros}
             campos={campos}
             excluir={data.items.map((p) => p.id)}

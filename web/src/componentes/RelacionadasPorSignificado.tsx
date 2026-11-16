@@ -30,16 +30,18 @@ export function RelacionadasPorSignificado({
   excluir: number[];
 }) {
   const { sesion, puede } = useSesion();
-  const activa = Boolean(sesion?.ia) && puede("consulta:ver") && q.length >= 3;
+  // La API recorta antes de validar el mínimo de 3 caracteres: aquí también, para no pedir lo que va a rechazar.
+  const texto = q.trim();
+  const activa = Boolean(sesion?.ia) && puede("consulta:ver") && texto.length >= 3;
   const relacionadas = useQuery({
-    queryKey: ["relacionadas", q, filtros, campos],
+    queryKey: ["relacionadas", texto, filtros, campos],
     queryFn: () =>
       leer(
         api.ia.busqueda.$get({
           query: {
             ...Object.fromEntries(Object.entries(filtros).filter(([k]) => !SOLO_DE_LA_LISTA.has(k))),
             ...(campos.length ? { campo: campos } : {}),
-            q,
+            q: texto,
             limite: PEDIDAS,
             minimo: MINIMO,
           },
