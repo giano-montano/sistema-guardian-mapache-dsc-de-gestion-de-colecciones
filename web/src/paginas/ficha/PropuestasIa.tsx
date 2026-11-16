@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { api, leer } from "@/lib/api";
+import { useIndexarPieza } from "@/lib/ia";
 import type { DatosDeFicha } from "../FichaPieza";
 
 export function PropuestasIa({ ficha }: { ficha: DatosDeFicha }) {
@@ -21,6 +22,7 @@ export function PropuestasIa({ ficha }: { ficha: DatosDeFicha }) {
     mutationFn: () => leer(api.ia.piezas[":id"].extraccion.$post({ param, json: { texto } })),
     onSuccess: (r) => setElegidas(new Set(r.propuestas.filter((p) => p.aplicable).map((p) => p.clave))),
   });
+  const indexar = useIndexarPieza();
   const aplicar = useMutation({
     mutationFn: () => {
       const propuestas = analizar.data?.propuestas.filter((p) => elegidas.has(p.clave) && p.aplicable) ?? [];
@@ -36,6 +38,7 @@ export function PropuestasIa({ ficha }: { ficha: DatosDeFicha }) {
       return leer(api.piezas[":id"].$patch({ param, json: { valores } }));
     },
     onSuccess: async () => {
+      indexar(ficha.id);
       analizar.reset();
       setTexto("");
       await alGuardar("Datos aplicados a la ficha");

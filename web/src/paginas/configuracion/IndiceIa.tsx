@@ -48,8 +48,9 @@ export function IndiceIa() {
           </p>
         )}
         <p className="text-muted-foreground">
-          Las piezas nuevas o editadas quedan pendientes hasta actualizar el índice. El texto que se envía lleva la
-          denominación y los campos de la ficha que ningún rol tiene ocultos.
+          Cada pieza que se guarda se indexa sola. Este botón es para la primera carga o para recalcular todo cuando
+          cambia lo que un rol tiene oculto. El texto que se envía lleva la denominación y los campos de la ficha que
+          ningún rol tiene ocultos.
         </p>
         {e?.habilitada && puede("configuracion:editar") && (
           <Button onClick={() => actualizar.mutate()} disabled={actualizar.isPending || e.pendientes === 0}>

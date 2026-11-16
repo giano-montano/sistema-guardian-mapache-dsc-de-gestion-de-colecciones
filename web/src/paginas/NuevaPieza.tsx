@@ -23,6 +23,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { api, leer } from "@/lib/api";
+import { useIndexarPieza } from "@/lib/ia";
 
 export function NuevaPieza() {
   const navegar = useNavigate();
@@ -46,6 +47,7 @@ export function NuevaPieza() {
     },
   });
   const identificadores = useFieldArray({ control: form.control, name: "identificadores" });
+  const indexar = useIndexarPieza();
   const crear = useMutation({
     mutationFn: (d: DatosFicha) =>
       leer(
@@ -65,6 +67,7 @@ export function NuevaPieza() {
         }),
       ),
     onSuccess: async ({ id }) => {
+      indexar(id);
       await cliente.invalidateQueries({ queryKey: [CLAVES.piezas] });
       creada.current = true;
       toast.success("Pieza registrada. Ahora puedes agregar sus fotografías");
