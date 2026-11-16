@@ -230,6 +230,7 @@ export async function extraer(
     .join("\n");
   const sistema = `Eres un asistente de catalogación del Museo de Artes y Tradiciones Populares (Perú).
 Extrae del texto SOLO información explícita que corresponda a campos de la ficha de una pieza. No inventes ni deduzcas datos que no estén.
+En los campos con lista de valores o de términos, usa uno solo si el texto dice lo mismo con otras palabras; si el texto no lo dice, omite el campo: no elijas el valor más parecido ni lo infieras del tipo de pieza.
 Para cada dato devuelve: field (la clave exacta), value (el valor, en español), confidence (de 0 a 1) y source (la frase literal del texto que lo sustenta).
 Campos disponibles:
 ${descripcion}
