@@ -25,7 +25,6 @@ import { DocumentacionApi } from "@/paginas/DocumentacionApi";
 import { EditarPieza } from "@/paginas/EditarPieza";
 import { Inicio } from "@/paginas/Inicio";
 import { ListaTrabajo } from "@/paginas/ListaTrabajo";
-import { BusquedaSemantica } from "@/paginas/BusquedaSemantica";
 import { IndiceIa } from "@/paginas/configuracion/IndiceIa";
 import { Piezas } from "@/paginas/Piezas";
 import { Reportes } from "@/paginas/Reportes";
@@ -46,7 +45,8 @@ export function App() {
         <Route index element={<Inicio />} />
         <Route path="/piezas" element={<Piezas />} />
         <Route path="/piezas/nueva" element={<NuevaPieza />} />
-        <Route path="/piezas/significado" element={<BusquedaSemantica />} />
+        {/* La búsqueda por significado ya es parte de la caja de Piezas (EI-01): se conserva el enlace antiguo. */}
+        <Route path="/piezas/significado" element={<Navigate to="/piezas" replace />} />
         <Route path="/piezas/pendientes-de-codigo" element={<ListaTrabajo lista="codigo" />} />
         <Route path="/piezas/incompletas" element={<ListaTrabajo lista="incompletas" />} />
         <Route path="/piezas/sin-fotos" element={<ListaTrabajo lista="fotos" />} />
