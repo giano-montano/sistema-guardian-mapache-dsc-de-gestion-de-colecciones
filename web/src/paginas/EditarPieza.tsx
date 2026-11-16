@@ -13,6 +13,7 @@ import { api, leer } from "@/lib/api";
 import { useIndexarPieza } from "@/lib/ia";
 import { useSesion } from "@/lib/sesion";
 import type { DatosDeFicha } from "./FichaPieza";
+import { SugerenciasDeCampos } from "./ficha/SugerenciasDeCampos";
 
 export function EditarPieza() {
   const id = useParams().id!;
@@ -105,6 +106,7 @@ function Formulario({ ficha, campos }: { ficha: DatosDeFicha; campos: Campo[] })
       <Card>
         <CardContent className="space-y-4">
           <ErrorDe error={guardar.error} />
+          <SugerenciasDeCampos ficha={ficha} campos={campos} form={form} />
           <CamposFicha form={form} campos={campos} />
           {conHistoricos.length > 0 && (
             <p className="text-sm text-muted-foreground">
