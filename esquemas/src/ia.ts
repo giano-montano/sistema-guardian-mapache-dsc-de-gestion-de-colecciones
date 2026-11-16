@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ValorCampo } from "./piezas";
+import { FiltrosPiezas, ValorCampo } from "./piezas";
 
 // ---------------------------------------------------------------- extracción desde texto libre (RIA-01)
 
@@ -36,9 +36,26 @@ export const ResultadoExtraccion = z.object({ motor: z.string(), propuestas: z.a
 
 // ---------------------------------------------------------------- búsqueda semántica (RIA-02)
 
-export const BusquedaSemantica = z.object({
+/**
+ * La consulta y, opcionalmente, los mismos filtros de la lista de piezas (colección, ubicación, estado, campos…): así la
+ * búsqueda por significado de la pantalla de Piezas respeta lo que la persona ya filtró (EI-01). Sin filtros, busca en
+ * todas las activas, como siempre.
+ */
+export const BusquedaSemantica = FiltrosPiezas.omit({
+  pagina: true,
+  tamano: true,
+  q: true,
+  codigo: true,
+  texto: true,
+  estado: true,
+}).extend({
   q: z.string().trim().min(3, "Escribe al menos 3 caracteres").max(500),
   limite: z.coerce.number().int().min(1).max(50).default(20),
+  /**
+   * Descarta lo que se parece menos que esto (de 0 a 1). Sin él, no descarta nada. En una consulta escrita el valor
+   * absoluto no mide la relevancia (un acierto puede puntuar menos que un error): sirve solo para quitar el ruido.
+   */
+  minimo: z.coerce.number().min(0).max(1).optional(),
 });
 
 export const ResultadoSemantico = z.object({

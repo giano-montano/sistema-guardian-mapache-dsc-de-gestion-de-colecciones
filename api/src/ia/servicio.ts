@@ -1,6 +1,6 @@
 // Componente `ia`: la búsqueda semántica (RIA-02) y la extracción de datos desde texto libre (RIA-01). Solo lee: la IA
 // propone y el usuario guarda con las rutas del núcleo, que validan y auditan (RNF-16).
-import type { Propuesta, ResultadoParecidas, ResultadoSemantico } from "@matp/esquemas";
+import type { BusquedaSemantica, Propuesta, ResultadoParecidas, ResultadoSemantico } from "@matp/esquemas";
 import { z } from "zod";
 import { pool, type Tx, transaccion } from "../compartido/db";
 import { firmador, mediosConfigurados } from "../compartido/medios";
@@ -26,41 +26,53 @@ const ajustarBusquedaVectorial = (tx: Tx) =>
  * `consulta` (el C4: `ia → consulta`), así que valen los mismos permisos que en la búsqueda normal. Solo cuentan los
  * vectores con la firma vigente: si un rol pasó a ocultar un campo, los calculados con ese campo no se usan.
  */
+/** Los filtros de la lista de piezas que la búsqueda por significado también respeta (EI-01). */
+export type FiltrosSemanticos = Omit<z.infer<typeof BusquedaSemantica>, "q" | "limite" | "minimo">;
+
 export async function buscarPorSignificado(
   q: string,
   limite: number,
   principal: Principal,
+  { minimo, filtros }: { minimo?: number; filtros?: FiltrosSemanticos } = {},
 ): Promise<z.infer<typeof ResultadoSemantico>> {
   const ia = proveedor();
   const [vector] = await ia.embeddings([q]);
-  const { condiciones, params } = await condicionesDeBusqueda({ estado: "activas" }, principal);
+  // La consulta escrita va al vector, no a las condiciones: aquí solo entran los filtros de la lista. Siempre activas.
+  const { condiciones, params } = await condicionesDeBusqueda({ ...filtros, estado: "activas" }, principal);
   const n = params.length;
+  // Sin `minimo` no se descarta nada: la distancia coseno nunca pasa de 2.
+  const distanciaMaxima = minimo === undefined ? 2 : 1 - minimo;
   const rows = await transaccion(async (tx) => {
     await ajustarBusquedaVectorial(tx);
+    // Primero las `limite` más cercanas que el usuario puede ver y después el corte: así el escaneo del índice se
+    // detiene al juntarlas, aunque pocas pasen el mínimo.
     const r = await tx.query<{
       id: number;
       denominacion: string;
       identificadores: string | null;
-      similitud: number;
+      distancia: number;
     }>(
-      `select p.id::int, p.denominacion,
-            (select string_agg(t.nombre || ': ' || i.valor_original, ' · ' order by t.orden, i.id)
-               from identificador i join tipo_identificador t on t.id = i.tipo_id where i.pieza_id = p.id) as identificadores,
-            1 - (e.vector <=> $${n + 1}::vector) as similitud
-       from embedding_pieza e join pieza p on p.id = e.pieza_id
-      where ${condiciones.join(" and ")} and e.modelo = $${n + 2} and e.firma = ${FIRMA}
-      order by e.vector <=> $${n + 1}::vector
-      limit $${n + 3}`,
-      [...params, JSON.stringify(vector), ia.modeloEmbeddings, limite],
+      `select * from (
+         select p.id::int, p.denominacion,
+                (select string_agg(t.nombre || ': ' || i.valor_original, ' · ' order by t.orden, i.id)
+                   from identificador i join tipo_identificador t on t.id = i.tipo_id where i.pieza_id = p.id) as identificadores,
+                (e.vector <=> $${n + 1}::vector) as distancia
+           from embedding_pieza e join pieza p on p.id = e.pieza_id
+          where ${condiciones.join(" and ")} and e.modelo = $${n + 2} and e.firma = ${FIRMA}
+          order by e.vector <=> $${n + 1}::vector
+          limit $${n + 3}) cercanas
+        where distancia <= $${n + 4}
+        order by distancia`,
+      [...params, JSON.stringify(vector), ia.modeloEmbeddings, limite, distanciaMaxima],
     );
     return r.rows;
   });
   const oculto = principal.ocultos.has("identificadores");
   return {
-    items: rows.map((r) => ({
+    items: rows.map(({ distancia, ...r }) => ({
       ...r,
       identificadores: oculto ? null : r.identificadores,
-      similitud: Math.round(r.similitud * 1000) / 1000,
+      similitud: Math.round((1 - distancia) * 1000) / 1000,
     })),
     sinIndexar: (await estadoIndice(ia.modeloEmbeddings)).pendientes,
   };
