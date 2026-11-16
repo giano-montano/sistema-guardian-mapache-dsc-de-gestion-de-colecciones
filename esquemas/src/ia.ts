@@ -64,3 +64,6 @@ export const EstadoIndice = z.object({
   indexadas: z.number(),
   pendientes: z.number(),
 });
+
+/** El resultado de indexar una sola pieza (EI-03): si quedó en el índice. */
+export const PiezaIndexada = z.object({ indexada: z.boolean() });
