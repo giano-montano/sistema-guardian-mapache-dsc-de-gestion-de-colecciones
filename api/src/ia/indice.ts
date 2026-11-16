@@ -9,6 +9,7 @@
 import { createHash } from "node:crypto";
 import { registrarAuditoria } from "../auditoria/registrar";
 import { pool, transaccion } from "../compartido/db";
+import { ErrorDeNegocio } from "../http/errores";
 import { proveedor } from "./proveedores";
 
 const BLOQUE = 50;
@@ -94,7 +95,12 @@ const SELECCION = `select p.id::int, p.modificado_en::text as version, e.huella,
  * Cada vector guarda la versión de la pieza que se leyó (como texto: `Date` perdería los microsegundos): si alguien la
  * edita mientras tanto, vuelve a quedar pendiente. Todo en una transacción con su auditoría.
  */
-async function indexarFilas(filas: FilaPendiente[], ia: ReturnType<typeof proveedor>, autorId: string) {
+async function indexarFilas(
+  filas: FilaPendiente[],
+  ia: ReturnType<typeof proveedor>,
+  autorId: string,
+  registroId = "indice",
+) {
   const textos = await textosDePiezas(filas.map((r) => r.id));
   const cambiadas = filas.filter(
     (r) => r.modelo !== ia.modeloEmbeddings || r.huella !== huella(textos.get(r.id) ?? ""),
@@ -120,7 +126,7 @@ async function indexarFilas(filas: FilaPendiente[], ia: ReturnType<typeof provee
       await registrarAuditoria(tx, {
         usuarioId: autorId,
         entidad: "embedding_pieza",
-        registroId: "indice",
+        registroId,
         operacion: "editar",
         nuevo: { modelo: ia.modeloEmbeddings, piezas: cambiadas.map((r) => r.id) },
       });
@@ -148,15 +154,22 @@ export async function actualizarIndice(autorId: string) {
 
 /**
  * Indexa una sola pieza, la que acaba de guardarse (EI-03): una llamada al proveedor como máximo y nada si su vector
- * ya está al día. `indexada` dice si la pieza quedó en el índice; una pieza dada de baja o inexistente no se indexa.
+ * ya está al día. `indexada` dice si la pieza quedó al día en el índice (falso si está dada de baja); una pieza que no
+ * existe es 404. La auditoría queda con el id de la pieza como registro, para poder filtrarla.
  */
 export async function indexarPieza(piezaId: number, autorId: string) {
   const ia = proveedor();
-  const { rows } = await pool.query<FilaPendiente>(`${SELECCION} where p.id = $2 and ${PENDIENTE}`, [
-    ia.modeloEmbeddings, // $1 es el modelo, que usa PENDIENTE
-    piezaId,
-  ]);
-  if (rows.length) await indexarFilas(rows, ia, autorId);
-  const { rows: existe } = await pool.query(`select 1 from pieza where id = $1 and baja_en is null`, [piezaId]);
-  return { indexada: existe.length > 0 };
+  // $1 es el modelo, que usa PENDIENTE; el id va como $2.
+  const pendiente = () =>
+    pool.query<FilaPendiente>(`${SELECCION} where p.id = $2 and ${PENDIENTE}`, [ia.modeloEmbeddings, piezaId]);
+  const { rows } = await pendiente();
+  if (rows.length) await indexarFilas(rows, ia, autorId, String(piezaId));
+  // Lo que cuenta es el estado después: al día solo si está activa y ya no queda pendiente (la leída pudo cambiar).
+  const { rows: activa } = await pool.query(`select 1 from pieza where id = $1 and baja_en is null`, [piezaId]);
+  if (!activa.length) {
+    const { rowCount } = await pool.query(`select 1 from pieza where id = $1`, [piezaId]);
+    if (!rowCount) throw new ErrorDeNegocio(404, "La pieza no existe");
+    return { indexada: false };
+  }
+  return { indexada: (await pendiente()).rows.length === 0 };
 }

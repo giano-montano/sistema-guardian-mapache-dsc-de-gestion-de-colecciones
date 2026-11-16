@@ -47,7 +47,10 @@ export const rutasIa = new OpenAPIHono<Entorno>()
       summary: "Indexa esta pieza para la búsqueda por significado; la SPA la pide al guardar (EI-03)",
       middleware: [requierePermiso("piezas", "editar")] as const,
       request: { params: IdEnRuta },
-      responses: { 200: { description: "Resultado", ...json(PiezaIndexada) }, ...respuestasDeError(401, 403, 503) },
+      responses: {
+        200: { description: "Resultado", ...json(PiezaIndexada) },
+        ...respuestasDeError(401, 403, 404, 503),
+      },
     }),
     async (c) => {
       const { id } = c.req.valid("param");
