@@ -295,7 +295,9 @@ describe("ia: piezas parecidas en la ficha (EI-02)", () => {
     expect((await consulta.pedir("GET", "/api/ia/piezas/2147483000/parecidas")).status).toBe(404);
     const baja = await pieza(`Pieza retirada para parecidas ${marca}`);
     await admin.pedir("POST", `/api/piezas/${baja}/baja`, { motivo: "Prueba de baja" });
-    expect(await parecidas(consulta, baja)).toEqual({ items: [], pendiente: false });
+    // Como en la ficha: para quien no puede restaurarla no existe; quien sí puede, la ve sin parecidas.
+    expect((await consulta.pedir("GET", `/api/ia/piezas/${baja}/parecidas`)).status).toBe(404);
+    expect(await parecidas(admin, baja)).toEqual({ items: [], pendiente: false });
     habilitar(false);
     try {
       expect((await consulta.pedir("GET", `/api/ia/piezas/${baja}/parecidas`)).status).toBe(503);

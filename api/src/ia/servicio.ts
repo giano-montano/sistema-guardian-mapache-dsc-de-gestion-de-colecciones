@@ -2,7 +2,7 @@
 // propone y el usuario guarda con las rutas del núcleo, que validan y auditan (RNF-16).
 import type { Propuesta, ResultadoParecidas, ResultadoSemantico } from "@matp/esquemas";
 import { z } from "zod";
-import { pool, transaccion } from "../compartido/db";
+import { pool, type Tx, transaccion } from "../compartido/db";
 import { firmador, mediosConfigurados } from "../compartido/medios";
 import { paraComparar } from "../compartido/normalizar";
 import { config } from "../config";
@@ -11,6 +11,13 @@ import { ErrorDeNegocio } from "../http/errores";
 import type { Principal } from "../http/tipos";
 import { estadoIndice, FIRMA } from "./indice";
 import { proveedor } from "./proveedores";
+
+/**
+ * El HNSW devuelve hnsw.ef_search candidatos (40 por omisión) antes de los filtros: con el escaneo iterativo de pgvector
+ * sigue buscando hasta juntar las piezas pedidas que cumplan las condiciones. Solo vale en la transacción en curso.
+ */
+const ajustarBusquedaVectorial = (tx: Tx) =>
+  tx.query(`select set_config('hnsw.ef_search', '100', true), set_config('hnsw.iterative_scan', 'strict_order', true)`);
 
 // ---------------------------------------------------------------- búsqueda semántica (RIA-02)
 
@@ -28,12 +35,8 @@ export async function buscarPorSignificado(
   const [vector] = await ia.embeddings([q]);
   const { condiciones, params } = await condicionesDeBusqueda({ estado: "activas" }, principal);
   const n = params.length;
-  // El HNSW devuelve hnsw.ef_search candidatos (40 por omisión) antes de los filtros: con el escaneo iterativo de
-  // pgvector sigue buscando hasta juntar `limite` piezas que cumplan las condiciones. Solo en esta transacción.
   const rows = await transaccion(async (tx) => {
-    await tx.query(
-      `select set_config('hnsw.ef_search', '100', true), set_config('hnsw.iterative_scan', 'strict_order', true)`,
-    );
+    await ajustarBusquedaVectorial(tx);
     const r = await tx.query<{
       id: number;
       denominacion: string;
@@ -81,7 +84,9 @@ export async function piezasParecidas(
     `select baja_en is not null as baja from pieza where id = $1`,
     [piezaId],
   );
-  if (!existe[0]) throw new ErrorDeNegocio(404, "La pieza no existe");
+  // Como en la ficha: una pieza dada de baja solo existe para quien puede restaurarla (RF-13).
+  if (!existe[0] || (existe[0].baja && !principal.permisos.has("piezas:aprobar")))
+    throw new ErrorDeNegocio(404, "La pieza no existe");
   if (existe[0].baja) return { items: [], pendiente: false };
 
   // El vector de la pieza, solo si es vigente: el mismo modelo y la misma firma, y calculado sobre su última versión.
@@ -96,19 +101,21 @@ export async function piezasParecidas(
   const n = params.length;
   const distanciaMaxima = 1 - (minimo ?? config.ia().umbralParecidas);
   const rows = await transaccion(async (tx) => {
-    await tx.query(
-      `select set_config('hnsw.ef_search', '100', true), set_config('hnsw.iterative_scan', 'strict_order', true)`,
-    );
-    const r = await tx.query<{ id: number; denominacion: string; similitud: number; claveFoto: string | null }>(
-      `select p.id::int, p.denominacion, 1 - (e.vector <=> $${n + 1}::vector) as similitud,
-              (select coalesce(a.clave_miniatura, a.clave) from adjunto a
-                where a.pieza_id = p.id and a.principal and a.retirado_en is null) as "claveFoto"
-         from embedding_pieza e join pieza p on p.id = e.pieza_id
-        where ${condiciones.join(" and ")} and p.id <> $${n + 2} and e.modelo = $${n + 3} and e.firma = ${FIRMA}
-          and (e.vector <=> $${n + 1}::vector) <= $${n + 4}
-        order by e.vector <=> $${n + 1}::vector
-        limit $${n + 5}`,
-      [...params, origen[0]!.vector, piezaId, ia.modeloEmbeddings, distanciaMaxima, limite],
+    await ajustarBusquedaVectorial(tx);
+    // Primero las `limite` más cercanas que el usuario puede ver y después el corte por parecido: así el escaneo del
+    // índice se detiene al juntarlas, aunque haya pocas por encima del umbral (una pieza aislada no recorre todo).
+    const r = await tx.query<{ id: number; denominacion: string; distancia: number; claveFoto: string | null }>(
+      `select * from (
+         select p.id::int, p.denominacion, (e.vector <=> $${n + 1}::vector) as distancia,
+                (select coalesce(a.clave_miniatura, a.clave) from adjunto a
+                  where a.pieza_id = p.id and a.principal and a.retirado_en is null) as "claveFoto"
+           from embedding_pieza e join pieza p on p.id = e.pieza_id
+          where ${condiciones.join(" and ")} and p.id <> $${n + 2} and e.modelo = $${n + 3} and e.firma = ${FIRMA}
+          order by e.vector <=> $${n + 1}::vector
+          limit $${n + 4}) cercanas
+        where distancia <= $${n + 5}
+        order by distancia`,
+      [...params, origen[0]!.vector, piezaId, ia.modeloEmbeddings, limite, distanciaMaxima],
     );
     return r.rows;
   });
@@ -117,9 +124,10 @@ export async function piezasParecidas(
     rows.some((r) => r.claveFoto) && !principal.ocultos.has("fotos") && mediosConfigurados() ? firmador() : null;
   return {
     items: await Promise.all(
-      rows.map(async ({ claveFoto, ...r }) => ({
+      rows.map(async ({ claveFoto, distancia, ...r }) => ({
         ...r,
-        similitud: Math.round(r.similitud * 1000) / 1000,
+        // De 0 a 1: un redondeo o una norma algo distinta no deben dar -0 % ni más de 100 %.
+        similitud: Math.round(Math.min(1, Math.max(0, 1 - distancia)) * 1000) / 1000,
         miniatura: firmar && claveFoto ? await firmar.lectura(claveFoto) : null,
       })),
     ),
