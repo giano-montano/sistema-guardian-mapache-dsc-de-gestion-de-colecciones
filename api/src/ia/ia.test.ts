@@ -428,3 +428,62 @@ describe("ia: extracción desde texto libre (RIA-01)", () => {
     ).toBe(403);
   });
 });
+
+describe("ia: sugerencias para los campos vacíos (EI-04)", () => {
+  type Sugerencias = { propuestas: { clave: string; valor: unknown; fuente: string; actual: string | null }[] };
+  const sugerir = async (quien: Sesion, id: number) => {
+    const res = await quien.pedir("POST", `/api/ia/piezas/${id}/sugerencias`);
+    expect(res.status, await res.clone().text()).toBe(200);
+    return (await res.json()) as Sugerencias;
+  };
+
+  it("propone solo para los campos vacíos, con la frase de la ficha, y no guarda nada", async () => {
+    const id = await pieza(`Retablo con datos en la descripción ${marca}`, {
+      valores: {
+        descripcion:
+          "Retablo de madera policromada. Autor: Taller Jiménez. Época: siglo XX. Con escenas de la natividad.",
+        autor: "Autor ya registrado",
+      },
+    });
+    const antes = await pool.query(`select valores, modificado_en from pieza where id = $1`, [id]);
+
+    const { propuestas } = await sugerir(catalogador, id);
+    const claves = propuestas.map((p) => p.clave);
+    // El autor ya tiene valor: no se toca. La época está vacía: se propone, con su frase de origen.
+    expect(claves).not.toContain("autor");
+    expect(propuestas).toEqual(
+      expect.arrayContaining([expect.objectContaining({ clave: "epoca", valor: "siglo XX", actual: null })]),
+    );
+    expect(propuestas.find((p) => p.clave === "epoca")!.fuente).toContain("Época: siglo XX");
+    // Los campos de texto largo son la fuente, no el destino.
+    expect(claves).not.toContain("descripcion");
+    expect(claves).not.toContain("observaciones");
+    const despues = await pool.query(`select valores, modificado_en from pieza where id = $1`, [id]);
+    expect(despues.rows[0]).toEqual(antes.rows[0]);
+  });
+
+  it("con poco texto escrito no propone nada", async () => {
+    const id = await pieza(`Pieza casi vacía ${marca}`, { valores: { descripcion: "Autor: X" } });
+    expect((await sugerir(catalogador, id)).propuestas).toEqual([]);
+  });
+
+  it("no lee las condiciones de uso ni los datos de origen: solo lo que la ficha dice en sus campos de texto", async () => {
+    const id = await pieza(`Pieza con datos fuera de la descripción ${marca}`, {
+      condicionesUso: "Época: siglo XVII. Autor: Colección privada reservada.",
+      valores: { descripcion: "Una descripción larga que no menciona ninguna época concreta ni a ningún autor." },
+    });
+    expect((await sugerir(catalogador, id)).propuestas).toEqual([]);
+  });
+
+  it("pide piezas:editar, responde 404 si la pieza no existe y 503 sin IA", async () => {
+    const id = await pieza(`Pieza para permisos de sugerencias ${marca}`);
+    expect((await consulta.pedir("POST", `/api/ia/piezas/${id}/sugerencias`)).status).toBe(403);
+    expect((await catalogador.pedir("POST", "/api/ia/piezas/2147483000/sugerencias")).status).toBe(404);
+    habilitar(false);
+    try {
+      expect((await catalogador.pedir("POST", `/api/ia/piezas/${id}/sugerencias`)).status).toBe(503);
+    } finally {
+      habilitar(true);
+    }
+  });
+});
