@@ -70,7 +70,7 @@ export const config = {
       habilitada: env.IA_HABILITADA === "si" && (proveedor === "simulado" || conClaves),
       proveedor,
       groqClave: env.GROQ_API_KEY ?? "",
-      groqModelo: env.GROQ_MODELO ?? "llama-3.3-70b-versatile",
+      groqModelo: env.GROQ_MODELO ?? "openai/gpt-oss-120b",
       cloudflareCuenta: env.CLOUDFLARE_ACCOUNT_ID ?? "",
       cloudflareToken: env.CLOUDFLARE_API_TOKEN ?? "",
       modeloEmbeddings: "@cf/baai/bge-m3",
