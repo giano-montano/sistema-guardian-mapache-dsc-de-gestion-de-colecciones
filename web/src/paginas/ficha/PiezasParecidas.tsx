@@ -8,6 +8,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
 
+// Las piezas cuyo indexado ya se pidió desde esta pestaña (con la versión que se vio): abrir la ficha otra vez no
+// repite la llamada al proveedor, aunque haya fallado. Se recupera al guardar la pieza (otra versión) o con el botón
+// de Configuración. Es estado de la pestaña del navegador, no de la API.
+const indexadasDesdeAqui = new Set<string>();
+
 export function PiezasParecidas({ piezaId, modificadoEn }: { piezaId: number; modificadoEn: string }) {
   const { sesion, puede } = useSesion();
   const activa = Boolean(sesion?.ia) && puede("consulta:ver");
@@ -18,7 +23,9 @@ export function PiezasParecidas({ piezaId, modificadoEn }: { piezaId: number; mo
     queryFn: async () => {
       const consultar = () => leer(api.ia.piezas[":id"].parecidas.$get({ param, query: {} }));
       const primera = await consultar();
-      if (!primera.pendiente || !puede("piezas:editar")) return primera;
+      const intento = `${piezaId}:${modificadoEn}`;
+      if (!primera.pendiente || !puede("piezas:editar") || indexadasDesdeAqui.has(intento)) return primera;
+      indexadasDesdeAqui.add(intento);
       await api.ia.piezas[":id"].indice.$post({ param }).catch(() => undefined);
       return consultar();
     },
