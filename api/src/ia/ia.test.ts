@@ -238,6 +238,79 @@ describe("ia: el índice se mantiene solo (EI-03)", () => {
   });
 });
 
+describe("ia: piezas parecidas en la ficha (EI-02)", () => {
+  type Parecidas = { items: { id: number; similitud: number; miniatura: string | null }[]; pendiente: boolean };
+  const parecidas = async (quien: Sesion, id: number, consultaQ = "limite=10&minimo=0") => {
+    const res = await quien.pedir("GET", `/api/ia/piezas/${id}/parecidas?${consultaQ}`);
+    expect(res.status, await res.clone().text()).toBe(200);
+    return (await res.json()) as Parecidas;
+  };
+
+  it("trae las más cercanas, ordenadas, sin la propia pieza ni las dadas de baja", async () => {
+    const base = await pieza(`Máscara de diablo danzante ${marca}`, {
+      valores: { descripcion: "Usada en la diablada de Puno" },
+    });
+    const parecida = await pieza(`Máscara de diablo de Oruro ${marca}`, {
+      valores: { descripcion: "Usada en la diablada de Oruro" },
+    });
+    const lejana = await pieza(`Retablo ayacuchano ${marca}`, {
+      valores: { descripcion: "Escena del nacimiento en madera" },
+    });
+    const baja = await pieza(`Máscara de diablo retirada ${marca}`, {
+      valores: { descripcion: "Usada en la diablada de Puno" },
+    });
+    await admin.pedir("POST", `/api/piezas/${baja}/baja`, { motivo: "Prueba de baja" });
+    await indexar();
+
+    const { items, pendiente } = await parecidas(consulta, base);
+    const ids = items.map((i) => i.id);
+    expect(pendiente).toBe(false);
+    expect(ids).not.toContain(base);
+    expect(ids).not.toContain(baja);
+    expect(ids).toContain(parecida);
+    expect(ids.indexOf(parecida)).toBeLessThan(ids.indexOf(lejana) === -1 ? Infinity : ids.indexOf(lejana));
+    expect(items.map((i) => i.similitud)).toEqual([...items.map((i) => i.similitud)].sort((a, b) => b - a));
+  });
+
+  it("respeta el límite y el parecido mínimo", async () => {
+    const base = await pieza(`Vasija mochica ${marca}`, { valores: { descripcion: "Cerámica con asa estribo" } });
+    await pieza(`Vasija mochica retrato ${marca}`, { valores: { descripcion: "Cerámica con asa estribo" } });
+    await pieza(`Vasija mochica zoomorfa ${marca}`, { valores: { descripcion: "Cerámica con asa estribo" } });
+    await indexar();
+    expect((await parecidas(consulta, base, "limite=1&minimo=0")).items).toHaveLength(1);
+    expect((await parecidas(consulta, base, "limite=10&minimo=1")).items).toEqual([]);
+  });
+
+  it("responde pendiente, sin resultados, si la pieza no tiene su vector al día", async () => {
+    const id = await pieza(`Pieza sin indexar ${marca}`);
+    expect(await parecidas(consulta, id)).toEqual({ items: [], pendiente: true });
+    // Indexarla con la ruta de EI-03 la deja lista, y editarla la vuelve a dejar pendiente.
+    await catalogador.pedir("POST", `/api/ia/piezas/${id}/indice`);
+    expect((await parecidas(consulta, id)).pendiente).toBe(false);
+    await catalogador.pedir("PATCH", `/api/piezas/${id}`, { valores: { descripcion: "Cambió" } });
+    expect((await parecidas(consulta, id)).pendiente).toBe(true);
+  });
+
+  it("una pieza que no existe es 404, una dada de baja no tiene parecidas y sin IA responde 503", async () => {
+    expect((await consulta.pedir("GET", "/api/ia/piezas/2147483000/parecidas")).status).toBe(404);
+    const baja = await pieza(`Pieza retirada para parecidas ${marca}`);
+    await admin.pedir("POST", `/api/piezas/${baja}/baja`, { motivo: "Prueba de baja" });
+    expect(await parecidas(consulta, baja)).toEqual({ items: [], pendiente: false });
+    habilitar(false);
+    try {
+      expect((await consulta.pedir("GET", `/api/ia/piezas/${baja}/parecidas`)).status).toBe(503);
+    } finally {
+      habilitar(true);
+    }
+  });
+
+  it("valida el límite y el mínimo", async () => {
+    const id = await pieza(`Pieza para validar ${marca}`);
+    expect((await consulta.pedir("GET", `/api/ia/piezas/${id}/parecidas?limite=0`)).status).toBe(400);
+    expect((await consulta.pedir("GET", `/api/ia/piezas/${id}/parecidas?minimo=2`)).status).toBe(400);
+  });
+});
+
 describe("ia: extracción desde texto libre (RIA-01)", () => {
   it("propone valores con su frase de origen y el valor actual, mapeados a la lista, sin guardar nada", async () => {
     const dicc = await pool.query<{ id: number }>(
