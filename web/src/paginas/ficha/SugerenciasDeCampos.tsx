@@ -13,12 +13,10 @@ import { type Campo, type DatosFicha, type ValorCampo } from "@/componentes/Camp
 import { ErrorDe } from "@/componentes/comunes";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { MINIMO_TEXTO_SUGERENCIAS } from "@matp/esquemas";
 import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
 import type { DatosDeFicha } from "../FichaPieza";
-
-/** Lo mismo que exige la API: con menos texto escrito no hay de dónde sacar nada. */
-const MINIMO_TEXTO = 40;
 
 const vacio = (v: unknown) => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0);
 
@@ -43,11 +41,14 @@ export function SugerenciasDeCampos({
   const hayVacios = campos.some(
     (c) => c.activo && c.tipo !== "sistema" && c.tipo !== "texto_largo" && ve(c.clave) && vacio(valores[c.clave]),
   );
+  // Se arma como lo hace la API (una línea «Etiqueta: valor» por campo con texto), para que los dos cuenten igual.
   const guardado = campos
     .filter((c) => c.activo && c.tipo === "texto_largo" && ve(c.clave))
-    .map((c) => String(ficha.valores[c.clave] ?? "").trim())
-    .join(" ");
-  if (!sesion?.ia || !hayVacios || guardado.length < MINIMO_TEXTO) return null;
+    .map((c) => ({ etiqueta: c.etiqueta, valor: String(ficha.valores[c.clave] ?? "").trim() }))
+    .filter((c) => c.valor)
+    .map((c) => `${c.etiqueta}: ${c.valor}`)
+    .join("\n");
+  if (!sesion?.ia || !hayVacios || guardado.length < MINIMO_TEXTO_SUGERENCIAS) return null;
 
   /** Rellena el campo en el formulario, sin guardar. Un término se suma a los que ya hay. */
   const usar = (p: Propuesta) => {
@@ -55,24 +56,28 @@ export function SugerenciasDeCampos({
     if (!campo || !p.aplicable) return;
     const ruta = `valores.${p.clave}` as const;
     const actuales = form.getValues(ruta);
+    // Si la persona llenó el campo a mano después de pedir las sugerencias, no se pisa (solo campos vacíos).
+    if (campo.tipo !== "termino" && !vacio(actuales)) return;
+    const yaEstan = new Set(Array.isArray(actuales) ? actuales.map((t) => (typeof t === "number" ? t : t.id)) : []);
     const nuevo =
       campo.tipo === "termino" && Array.isArray(p.valor)
         ? [
             ...(Array.isArray(actuales) ? actuales : []),
-            ...p.valor.map((id) => ({ id, etiqueta: p.mostrado, ruta: [] })),
+            // La API propone un término por campo: `mostrado` es su etiqueta.
+            ...p.valor.filter((id) => !yaEstan.has(id)).map((id) => ({ id, etiqueta: p.mostrado, ruta: [] })),
           ]
         : (p.valor as ValorCampo);
     form.setValue(ruta, nuevo as DatosFicha["valores"][string], { shouldDirty: true });
     setUsadas((antes) => new Set(antes).add(p.clave));
   };
 
-  const pendientes = (sugerir.data?.propuestas ?? []).filter((p) => !usadas.has(p.clave));
+  const pendientes = (sugerir.data?.propuestas ?? []).filter((p) => !usadas.has(p.clave) && vacio(valores[p.clave]));
   const aplicables = pendientes.filter((p) => p.aplicable);
   const mensaje = !sugerir.data
     ? ""
     : sugerir.data.propuestas.length === 0
       ? "No encontré nada nuevo en lo que ya está escrito."
-      : `${sugerir.data.propuestas.length} sugerencias para campos vacíos.`;
+      : `${sugerir.data.propuestas.length} ${sugerir.data.propuestas.length === 1 ? "sugerencia" : "sugerencias"} para campos vacíos.`;
 
   return (
     <div className="space-y-3 rounded-md border border-dashed p-3 text-sm">
@@ -87,7 +92,9 @@ export function SugerenciasDeCampos({
           <Sparkles data-icon="inline-start" /> {sugerir.isPending ? "Buscando…" : "Sugerir campos vacíos"}
         </Button>
         <span className="text-muted-foreground">
-          Lee lo que ya escribiste en la ficha. Nada se guarda hasta que guardes.
+          {form.formState.isDirty
+            ? "Lee lo que está guardado: si acabas de escribir un texto, guarda primero. Nada se guarda al usar una sugerencia."
+            : "Lee lo que ya escribiste en la ficha. Nada se guarda hasta que guardes."}
         </span>
       </div>
       <ErrorDe error={sugerir.error} />

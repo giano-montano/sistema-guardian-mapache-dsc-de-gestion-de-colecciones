@@ -174,7 +174,7 @@ export function FichaPieza() {
               {editable && sesion?.ia && (
                 // EI-04: las sugerencias nacen de la propia ficha (botón al editar); pegar un texto de afuera sigue
                 // disponible, pero plegado. `<details>` es un desplegable nativo: funciona con teclado sin código extra.
-                <details className="group rounded-md border bg-card px-4 py-2">
+                <details className="rounded-md border bg-card px-4 py-2">
                   <summary className="cursor-pointer text-sm font-medium">✨ Proponer datos desde otro texto</summary>
                   <div className="pt-2">
                     <PropuestasIa ficha={p} />
