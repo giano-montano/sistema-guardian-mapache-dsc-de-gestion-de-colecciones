@@ -84,6 +84,39 @@ describe("ia: búsqueda semántica (RIA-02)", () => {
     expect(ids.indexOf(mascara)).toBeLessThan(ids.indexOf(retablo) === -1 ? Infinity : ids.indexOf(retablo));
   });
 
+  it("respeta los filtros de la lista y descarta lo que se parece menos que el mínimo (EI-01)", async () => {
+    const res = await admin.pedir("POST", "/api/colecciones", { nombre: `Danzas ${marca}` });
+    const coleccionId = ((await res.json()) as { id: number }).id;
+    const enColeccion = await pieza(`Máscara de diablo en colección ${marca}`, {
+      coleccionId,
+      valores: { descripcion: "Usada en la diablada" },
+    });
+    const fuera = await pieza(`Máscara de diablo sin colección ${marca}`, {
+      valores: { descripcion: "Usada en la diablada" },
+    });
+    await indexar();
+    const buscar = async (consultaQ: string) => {
+      const r = await consulta.pedir(
+        "GET",
+        `/api/ia/busqueda?q=${encodeURIComponent(`diablada ${marca}`)}&${consultaQ}`,
+      );
+      expect(r.status, await r.clone().text()).toBe(200);
+      return ((await r.json()) as { items: { id: number }[] }).items.map((i) => i.id);
+    };
+
+    const todas = await buscar("limite=50");
+    expect(todas).toEqual(expect.arrayContaining([enColeccion, fuera]));
+    // El filtro de colección es el de la lista de piezas: solo las de esa colección.
+    const filtradas = await buscar(`limite=50&coleccionId=${coleccionId}`);
+    expect(filtradas).toContain(enColeccion);
+    expect(filtradas).not.toContain(fuera);
+    // Con un mínimo imposible no queda nada, y las demás peticiones no cambian (sin mínimo no se descarta).
+    expect(await buscar("limite=50&minimo=1")).toEqual([]);
+    expect((await buscar("limite=50&minimo=0")).length).toBe(todas.length);
+    // Un mínimo fuera de rango se rechaza como cualquier parámetro inválido de la API.
+    expect((await consulta.pedir("GET", "/api/ia/busqueda?q=diablada&minimo=2")).status).toBe(400);
+  });
+
   it("una pieza editada queda pendiente hasta volver a indexar", async () => {
     const id = await pieza(`Mate burilado ${marca}`);
     await indexar();
