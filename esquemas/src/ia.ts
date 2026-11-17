@@ -37,6 +37,22 @@ export const MINIMO_TEXTO_SUGERENCIAS = 40;
 
 export const ResultadoExtraccion = z.object({ motor: z.string(), propuestas: z.array(Propuesta) });
 
+// ---------------------------------------------------------------- completar la ficha desde lo escrito (EI-06)
+
+/**
+ * El texto largo tal como está en el formulario (guardado o no) y las claves de los campos que están vacíos en el
+ * formulario: solo para esos se propone y se pregunta.
+ */
+export const PedidoSugerencias = z.object({
+  texto: z.string().trim().max(8000, "El texto pasa de 8 000 caracteres: analiza una parte"),
+  vacios: z.array(z.string().max(100)).max(100),
+});
+
+/** Una pregunta corta sobre un campo vacío que el texto menciona de forma incompleta. No se guarda. */
+export const Pregunta = z.object({ clave: z.string(), etiqueta: z.string(), pregunta: z.string() });
+
+export const ResultadoSugerencias = ResultadoExtraccion.extend({ preguntas: z.array(Pregunta) });
+
 // ---------------------------------------------------------------- búsqueda semántica (RIA-02)
 
 /**
