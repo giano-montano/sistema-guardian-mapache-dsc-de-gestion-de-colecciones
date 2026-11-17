@@ -146,7 +146,10 @@ function simulado(): Proveedor {
             .filter(({ etiqueta }) =>
               new RegExp(`${etiqueta.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\?`, "i").test(usuario),
             )
-            .map(({ clave, etiqueta }) => ({ field: clave, pregunta: `¿Cuál es ${etiqueta.toLowerCase()}?` }))
+            .map(({ clave, etiqueta }) => ({
+              field: clave,
+              pregunta: `El texto dice "${etiqueta}?": ¿cuál es ${etiqueta.toLowerCase()}?`,
+            }))
         : [];
       return { items, preguntas };
     },

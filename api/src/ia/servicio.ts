@@ -258,7 +258,7 @@ Campos disponibles:
 ${descripcion}
 ${
   conPreguntas
-    ? `Además, devuelve en "preguntas" hasta ${MAX_PREGUNTAS} preguntas cortas, en español, SOLO sobre campos de la lista que el texto menciona de forma incompleta o ambigua (por ejemplo, dice «siglo XX» y falta saber la mitad). Cada pregunta lleva field (la clave exacta del campo) y pregunta. No preguntes por campos que el texto no menciona, no pidas datos personales y no afirmes hechos. Si no hay nada que preguntar, devuelve una lista vacía.
+    ? `Además, devuelve en "preguntas" hasta ${MAX_PREGUNTAS} preguntas cortas, en español, SOLO sobre campos de la lista que el texto menciona de forma incompleta o ambigua (por ejemplo, el texto dice «probablemente del siglo XX» y falta saber la mitad del siglo). Cada pregunta lleva field (la clave exacta del campo) y pregunta, y debe citar lo que el texto sí dice y preguntar solo lo que falta, por ejemplo: «El texto dice "probablemente del siglo XX": ¿es de la primera o de la segunda mitad?». No preguntes algo que el texto ya responde, ni por campos sobre los que el texto no dice nada, no pidas datos personales y no afirmes hechos. Si no hay nada que preguntar, devuelve una lista vacía.
 `
     : ""
 }Si no hay datos que correspondan, devuelve {"items": []}. Responde solo con JSON: ${conPreguntas ? '{"items": [...], "preguntas": [...]}' : '{"items": [...]}'}.`;
@@ -303,6 +303,9 @@ ${
       const texto = q.pregunta.trim();
       if (!campo || !texto || texto.length > MAX_LARGO_PREGUNTA || preguntas.some((p) => p.clave === campo.clave))
         continue;
+      // Pertinente a lo escrito: la pregunta tiene que citar, entre comillas, una frase que esté de verdad en el texto.
+      const citas = [...texto.matchAll(/["«“]([^"»”]{3,})["»”]/g)].map((m) => paraComparar(m[1]!));
+      if (!citas.some((c) => textoComparable.includes(c))) continue;
       preguntas.push({ clave: campo.clave, etiqueta: campo.etiqueta, pregunta: texto });
       if (preguntas.length === MAX_PREGUNTAS) break;
     }
