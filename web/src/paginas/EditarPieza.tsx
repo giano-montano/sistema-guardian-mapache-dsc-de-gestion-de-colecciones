@@ -106,7 +106,7 @@ function Formulario({ ficha, campos }: { ficha: DatosDeFicha; campos: Campo[] })
       <Card>
         <CardContent className="space-y-4">
           <ErrorDe error={guardar.error} />
-          <SugerenciasDeCampos ficha={ficha} campos={campos} form={form} />
+          <SugerenciasDeCampos campos={campos} form={form} />
           <CamposFicha form={form} campos={campos} />
           {conHistoricos.length > 0 && (
             <p className="text-sm text-muted-foreground">

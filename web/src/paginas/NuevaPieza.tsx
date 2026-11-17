@@ -10,6 +10,7 @@ import { CamposFicha, type DatosFicha, valoresParaApi } from "@/componentes/Camp
 import { CLAVES, ErrorDe, marcarErrores, useCampos, useDiccionarios } from "@/componentes/comunes";
 import { SalirSinGuardar } from "@/componentes/SalirSinGuardar";
 import { AvisoDuplicado } from "./ficha/AvisoDuplicado";
+import { SugerenciasDeCampos } from "./ficha/SugerenciasDeCampos";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -158,6 +159,7 @@ export function NuevaPieza() {
               <FieldError errors={[errores.estadoId]} />
             </Field>
 
+            <SugerenciasDeCampos campos={campos.data} form={form} />
             <CamposFicha form={form} campos={campos.data} registro bajoDenominacion={<AvisoDuplicado form={form} />} />
 
             <div className="sticky bottom-0 z-10 flex gap-2 border-t bg-card py-3">
