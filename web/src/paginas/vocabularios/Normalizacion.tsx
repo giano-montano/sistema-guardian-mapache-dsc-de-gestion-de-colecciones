@@ -2,7 +2,7 @@
 // Se les asigna un término, uno por uno o en lote, y el texto original sigue consultable en la ficha.
 import { useState } from "react";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
-import { CONFIANZA_SEGURA } from "@matp/esquemas";
+import { CONFIANZA_SEGURA, MAXIMO_VALOR_NORMALIZACION } from "@matp/esquemas";
 import { Sparkles } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { BuscadorTermino, type TerminoElegido } from "@/componentes/BuscadorTermino";
@@ -17,6 +17,9 @@ import { api, leer } from "@/lib/api";
 import { useSesion } from "@/lib/sesion";
 
 const TAMANO = 50;
+
+/** Como la API manda cada valor al modelo: en una línea, sin espacios repetidos (así se emparejan las propuestas). */
+const enUnaLinea = (v: string) => v.replace(/\s+/g, " ").trim();
 
 export function Normalizacion() {
   const campos = useCampos();
@@ -80,18 +83,37 @@ function ValoresDeCampo({ campoId, tesauroId }: { campoId: number; tesauroId: nu
       leer(api.ia.normalizacion.sugerencias.$post({ json: { campoId, valores: pedidos } })),
   });
   const sinExacta = valores.data?.items.filter((v) => !v.sugerido).map((v) => v.valor) ?? [];
+  // Un valor larguísimo suele ser texto pegado por error: no se manda a la IA.
+  const pedibles = sinExacta.filter((v) => v.length <= MAXIMO_VALOR_NORMALIZACION);
   const porValor = new Map(proponer.data?.items.map((i) => [i.valor, i]));
+  const propuestaDe = (valor: string) => porValor.get(enUnaLinea(valor));
+  // Solo cuentan las propuestas de valores que siguen en la lista (al asignar, la lista se renueva).
+  const originales = new Map<string, string[]>();
+  for (const v of sinExacta) originales.set(enUnaLinea(v), [...(originales.get(enUnaLinea(v)) ?? []), v]);
+  const vigentes = (proponer.data?.items ?? []).filter((i) => originales.has(i.valor));
   // Las seguras, agrupadas por término: la normalización asigna un término a varios valores por llamada.
   const seguras = new Map<number, { etiqueta: string; valores: string[] }>();
-  for (const i of proponer.data?.items ?? [])
-    if (i.termino && i.confianza >= CONFIANZA_SEGURA && sinExacta.includes(i.valor)) {
+  for (const i of vigentes)
+    if (i.termino && i.confianza >= CONFIANZA_SEGURA) {
       const grupo = seguras.get(i.termino.id) ?? { etiqueta: i.termino.etiqueta, valores: [] };
-      seguras.set(i.termino.id, { ...grupo, valores: [...grupo.valores, i.valor] });
+      seguras.set(i.termino.id, { ...grupo, valores: [...grupo.valores, ...(originales.get(i.valor) ?? [])] });
     }
   const totalSeguras = [...seguras.values()].reduce((n, g) => n + g.valores.length, 0);
-  const proponibles = proponer.data?.items.filter((i) => i.termino).length ?? 0;
+  const proponibles = vigentes.filter((i) => i.termino).length;
   const asignarSeguras = async () => {
-    for (const [terminoId, g] of seguras) await asignar.mutateAsync({ terminoId, valores: g.valores });
+    const resumen = [...seguras.values()].map((g) => `${g.etiqueta} ← ${g.valores.join(", ")}`).join("\n");
+    // Quien normaliza ve qué se asignará antes de que se escriba: la confianza del modelo no es una garantía.
+    if (
+      !window.confirm(
+        `Se asignarán ${totalSeguras} valor(es):\n${resumen}\n\nEl texto original se conserva. ¿Continuar?`,
+      )
+    )
+      return;
+    try {
+      for (const [terminoId, g] of seguras) await asignar.mutateAsync({ terminoId, valores: g.valores });
+    } catch {
+      // El error ya se muestra en la pantalla; los grupos que faltan se pueden reintentar.
+    }
   };
   const mensajeIa = !proponer.data
     ? ""
@@ -117,7 +139,7 @@ function ValoresDeCampo({ campoId, tesauroId }: { campoId: number; tesauroId: nu
             Todos los valores de este campo ya tienen un término.
           </p>
         )}
-        {sesion?.ia && sinExacta.length > 0 && (
+        {sesion?.ia && pedibles.length > 0 && (
           <div className="space-y-2 rounded-md border border-dashed p-3 text-sm">
             <div className="flex flex-wrap items-center gap-3">
               <Button
@@ -125,7 +147,7 @@ function ValoresDeCampo({ campoId, tesauroId }: { campoId: number; tesauroId: nu
                 size="sm"
                 // `aria-disabled` y no `disabled`: el botón sigue en el orden del teclado mientras trabaja.
                 aria-disabled={proponer.isPending}
-                onClick={() => !proponer.isPending && proponer.mutate(sinExacta)}
+                onClick={() => !proponer.isPending && proponer.mutate(pedibles)}
               >
                 <Sparkles data-icon="inline-start" /> {proponer.isPending ? "Buscando…" : "Sugerir término con IA"}
               </Button>
@@ -144,6 +166,12 @@ function ValoresDeCampo({ campoId, tesauroId }: { campoId: number; tesauroId: nu
             <p role="status" className="text-muted-foreground">
               {mensajeIa}
             </p>
+            {proponer.data?.truncado && (
+              <p className="text-xs text-destructive">
+                El tesauro tiene más términos de los que la IA puede ver: un «ningún término equivalente» puede no ser
+                cierto. Búscalo a mano antes de crear uno nuevo.
+              </p>
+            )}
           </div>
         )}
         {Boolean(valores.data?.total) && (
@@ -172,23 +200,23 @@ function ValoresDeCampo({ campoId, tesauroId }: { campoId: number; tesauroId: nu
                     <TableCell className="font-medium whitespace-normal">{v.valor}</TableCell>
                     <TableCell>{v.piezas}</TableCell>
                     <TableCell>
-                      {!v.sugerido && porValor.get(v.valor)?.termino && (
+                      {!v.sugerido && propuestaDe(v.valor)?.termino && (
                         <div className="flex flex-wrap items-center gap-2">
                           <Button
                             variant="outline"
                             size="sm"
                             disabled={asignar.isPending}
-                            title={porValor.get(v.valor)!.motivo || undefined}
+                            title={propuestaDe(v.valor)!.motivo || undefined}
                             onClick={() =>
-                              asignar.mutate({ terminoId: porValor.get(v.valor)!.termino!.id, valores: [v.valor] })
+                              asignar.mutate({ terminoId: propuestaDe(v.valor)!.termino!.id, valores: [v.valor] })
                             }
                           >
-                            <Sparkles data-icon="inline-start" /> Asignar «{porValor.get(v.valor)!.termino!.etiqueta}»
+                            <Sparkles data-icon="inline-start" /> Asignar «{propuestaDe(v.valor)!.termino!.etiqueta}»
                           </Button>
-                          <Badge variant="outline">{Math.round(porValor.get(v.valor)!.confianza * 100)} %</Badge>
+                          <Badge variant="outline">{Math.round(propuestaDe(v.valor)!.confianza * 100)} %</Badge>
                         </div>
                       )}
-                      {!v.sugerido && porValor.has(v.valor) && !porValor.get(v.valor)!.termino && (
+                      {!v.sugerido && propuestaDe(v.valor) !== undefined && !propuestaDe(v.valor)!.termino && (
                         <span className="text-xs text-muted-foreground">Ningún término equivalente</span>
                       )}
                       {v.sugerido && (
