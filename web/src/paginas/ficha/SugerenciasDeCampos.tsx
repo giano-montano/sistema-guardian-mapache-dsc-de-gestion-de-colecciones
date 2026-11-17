@@ -9,7 +9,7 @@
 // y no `disabled` mientras trabaja, para que el teclado no pierda el foco.
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { MINIMO_TEXTO_SUGERENCIAS } from "@matp/esquemas";
+import { MAXIMO_TEXTO_SUGERENCIAS, MINIMO_TEXTO_SUGERENCIAS } from "@matp/esquemas";
 import { Sparkles } from "lucide-react";
 import { type UseFormReturn, useWatch } from "react-hook-form";
 import { type Campo, type DatosFicha, type ValorCampo } from "@/componentes/CamposFicha";
@@ -44,7 +44,8 @@ export function SugerenciasDeCampos({ campos, form }: { campos: Campo[]; form: U
     .map((c) => ({ etiqueta: c.etiqueta, valor: String(valores[c.clave] ?? "").trim() }))
     .filter((c) => c.valor)
     .map((c) => `${c.etiqueta}: ${c.valor}`)
-    .join("\n");
+    .join("\n")
+    .slice(0, MAXIMO_TEXTO_SUGERENCIAS);
   if (!sesion?.ia || !vacios.length || texto.length < MINIMO_TEXTO_SUGERENCIAS) return null;
 
   /** Rellena el campo en el formulario, sin guardar. Un término se suma a los que ya hay. */
@@ -68,18 +69,20 @@ export function SugerenciasDeCampos({ campos, form }: { campos: Campo[]; form: U
     setPorRevisar((antes) => new Map(antes).set(p.clave, p));
   };
 
-  const propuestas = (sugerir.data?.propuestas ?? []).filter(
-    (p) => !porRevisar.has(p.clave) && vacio(valores[p.clave]),
-  );
+  // El resultado vale solo mientras el texto sea el que se consultó: si la persona lo cambió, ya no tiene sustento.
+  const resultado = sugerir.variables?.texto === texto ? sugerir.data : undefined;
+  const propuestas = (resultado?.propuestas ?? []).filter((p) => vacio(valores[p.clave]));
   const aplicables = propuestas.filter((p) => p.aplicable);
   // Una pregunta deja de valer cuando la persona ya llenó ese campo.
-  const preguntas = (sugerir.data?.preguntas ?? []).filter((q) => vacio(valores[q.clave]));
-  const total = sugerir.data ? sugerir.data.propuestas.length : 0;
-  const mensaje = !sugerir.data
+  const preguntas = (resultado?.preguntas ?? []).filter((q) => vacio(valores[q.clave]));
+  // Lo usado que sigue en el formulario: si la persona borró el campo, ya no hay nada que revisar.
+  const porRevisarAhora = [...porRevisar.values()].filter((p) => !vacio(valores[p.clave]));
+  const total = resultado ? resultado.propuestas.length : 0;
+  const mensaje = !resultado
     ? ""
-    : total === 0 && sugerir.data.preguntas.length === 0
+    : total === 0 && resultado.preguntas.length === 0
       ? "No encontré nada nuevo en lo que escribiste."
-      : `${total} ${total === 1 ? "sugerencia" : "sugerencias"} y ${sugerir.data.preguntas.length} ${sugerir.data.preguntas.length === 1 ? "pregunta" : "preguntas"}.`;
+      : `${total} ${total === 1 ? "sugerencia" : "sugerencias"} y ${resultado.preguntas.length} ${resultado.preguntas.length === 1 ? "pregunta" : "preguntas"}.`;
 
   return (
     <fieldset className="space-y-3 rounded-md border border-dashed p-3 text-sm">
@@ -156,13 +159,13 @@ export function SugerenciasDeCampos({ campos, form }: { campos: Campo[]; form: U
         </section>
       )}
 
-      {porRevisar.size > 0 && (
+      {porRevisarAhora.length > 0 && (
         <section aria-labelledby="revisar-titulo" className="space-y-1">
           <h3 id="revisar-titulo" className="font-medium">
             Sugeridas por la IA, por revisar
           </h3>
           <ul className="space-y-1">
-            {[...porRevisar.values()].map((p) => (
+            {porRevisarAhora.map((p) => (
               <li key={p.clave} className="text-muted-foreground">
                 <span className="font-medium text-foreground">{p.etiqueta}:</span> {p.mostrado} · «{p.fuente}»
               </li>
