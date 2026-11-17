@@ -1,6 +1,7 @@
 // Componente `ia`: la búsqueda semántica (RIA-02) y la extracción de datos desde texto libre (RIA-01). Solo lee: la IA
 // propone y el usuario guarda con las rutas del núcleo, que validan y auditan (RNF-16).
 import {
+  MAXIMO_TEXTO_SUGERENCIAS,
   MINIMO_TEXTO_SUGERENCIAS,
   type BusquedaSemantica,
   type Propuesta,
@@ -300,20 +301,25 @@ ${
   if (conPreguntas)
     for (const q of respuesta.preguntas) {
       const campo = campos.find((c) => c.clave === q.field);
-      const texto = q.pregunta.trim();
-      if (!campo || !texto || texto.length > MAX_LARGO_PREGUNTA || preguntas.some((p) => p.clave === campo.clave))
+      const enunciado = q.pregunta.trim();
+      if (
+        !campo ||
+        !enunciado ||
+        enunciado.length > MAX_LARGO_PREGUNTA ||
+        preguntas.some((p) => p.clave === campo.clave)
+      )
         continue;
       // Pertinente a lo escrito: la pregunta tiene que citar, entre comillas, una frase que esté de verdad en el texto.
-      const citas = [...texto.matchAll(/["«“]([^"»”]{3,})["»”]/g)].map((m) => paraComparar(m[1]!));
+      const citas = [...enunciado.matchAll(/["«“]([^"»”]{3,})["»”]/g)].map((m) => paraComparar(m[1]!));
       if (!citas.some((c) => textoComparable.includes(c))) continue;
-      preguntas.push({ clave: campo.clave, etiqueta: campo.etiqueta, pregunta: texto });
+      preguntas.push({ clave: campo.clave, etiqueta: campo.etiqueta, pregunta: enunciado });
       if (preguntas.length === MAX_PREGUNTAS) break;
     }
   return { motor: ia.nombre, propuestas: propuestas.sort((a, b) => b.confianza - a.confianza), preguntas };
 }
 
 /** Lo máximo que se manda al modelo desde la ficha (EI-04). El mínimo está en el esquema compartido. */
-const MAXIMO_TEXTO = 8000;
+const MAXIMO_TEXTO = MAXIMO_TEXTO_SUGERENCIAS;
 
 /**
  * Propone valores para los campos vacíos a partir de lo que la pieza ya tiene escrito (EI-04), sin que nadie pegue nada.

@@ -34,6 +34,8 @@ export const Propuesta = z.object({
 
 /** Lo mínimo que tiene que haber escrito en la ficha para sugerir campos vacíos (EI-04): la SPA y la API usan el mismo. */
 export const MINIMO_TEXTO_SUGERENCIAS = 40;
+/** Lo máximo que se analiza del texto (el resto se recorta): la SPA y la API usan el mismo. */
+export const MAXIMO_TEXTO_SUGERENCIAS = 8000;
 
 export const ResultadoExtraccion = z.object({ motor: z.string(), propuestas: z.array(Propuesta) });
 
@@ -44,7 +46,8 @@ export const ResultadoExtraccion = z.object({ motor: z.string(), propuestas: z.a
  * formulario: solo para esos se propone y se pregunta.
  */
 export const PedidoSugerencias = z.object({
-  texto: z.string().trim().max(8000, "El texto pasa de 8 000 caracteres: analiza una parte"),
+  // Sin tope aquí: el servidor analiza solo los primeros MAXIMO_TEXTO_SUGERENCIAS caracteres.
+  texto: z.string().trim(),
   vacios: z.array(z.string().max(100)).max(100),
 });
 

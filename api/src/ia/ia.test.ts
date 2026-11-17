@@ -541,6 +541,13 @@ describe("ia: completar la ficha desde lo escrito, con preguntas (EI-06)", () =>
     expect((await completar(catalogador, { texto, vacios: ["autor", "epoca"] })).preguntas).toEqual([]);
   });
 
+  it("un texto de más de 8 000 caracteres no da error: se analiza el principio", async () => {
+    const largo = `${texto} ${"Relleno de la descripción. ".repeat(400)}`;
+    expect(largo.length).toBeGreaterThan(8000);
+    const { propuestas } = await completar(catalogador, { texto: largo, vacios: ["autor", "epoca"] });
+    expect(propuestas.map((p) => p.clave).sort()).toEqual(["autor", "epoca"]);
+  });
+
   it("acepta piezas:crear o piezas:editar, rechaza a quien no tiene ninguno y responde 503 sin IA", async () => {
     expect((await consulta.pedir("POST", "/api/ia/ficha/sugerencias", { texto, vacios: ["autor"] })).status).toBe(403);
     expect((await catalogador.pedir("POST", "/api/ia/ficha/sugerencias", { vacios: ["autor"] })).status).toBe(400);

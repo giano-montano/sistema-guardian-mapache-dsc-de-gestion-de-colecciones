@@ -24,13 +24,12 @@ import { actualizarIndice, estadoIndice, indexarPieza } from "./indice";
 import { proveedor } from "./proveedores";
 import { buscarPorSignificado, completarFicha, extraer, piezasParecidas, sugerirDesdeLaFicha } from "./servicio";
 
-/** Registrar o editar una pieza: cualquiera de los dos permisos sirve (`requierePermiso` admite uno solo). */
-const crearOEditar: MiddlewareHandler<Entorno> = async (c, next) => {
-  const permisos = c.var.principal.permisos;
-  if (!permisos.has("piezas:crear") && !permisos.has("piezas:editar"))
-    return c.json({ error: "No tienes permiso para esta acción" }, 403);
-  await next();
-};
+/**
+ * Registrar o editar una pieza: cualquiera de los dos permisos sirve y `requierePermiso` admite uno solo. Se elige el que
+ * la persona tiene y se delega en `requierePermiso`, así la decisión y el cuerpo del 403 son siempre los de la ruta común.
+ */
+const crearOEditar: MiddlewareHandler<Entorno> = (c, next) =>
+  requierePermiso("piezas", c.var.principal.permisos.has("piezas:crear") ? "crear" : "editar")(c, next);
 
 export const rutasIa = new OpenAPIHono<Entorno>()
   .openapi(
