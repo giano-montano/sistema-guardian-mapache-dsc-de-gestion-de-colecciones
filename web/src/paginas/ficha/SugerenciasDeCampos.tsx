@@ -48,6 +48,15 @@ export function SugerenciasDeCampos({
     .filter((c) => c.valor)
     .map((c) => `${c.etiqueta}: ${c.valor}`)
     .join("\n");
+  // La API lee la ficha guardada: solo importa si el texto largo del formulario ya no es el guardado. No se usa `isDirty`,
+  // que puede marcar «con cambios» apenas se abre la edición, sin haber escrito nada.
+  const textoSinGuardar = campos.some(
+    (c) =>
+      c.activo &&
+      c.tipo === "texto_largo" &&
+      ve(c.clave) &&
+      String(valores[c.clave] ?? "").trim() !== String(ficha.valores[c.clave] ?? "").trim(),
+  );
   if (!sesion?.ia || !hayVacios || guardado.length < MINIMO_TEXTO_SUGERENCIAS) return null;
 
   /** Rellena el campo en el formulario, sin guardar. Un término se suma a los que ya hay. */
@@ -92,8 +101,8 @@ export function SugerenciasDeCampos({
           <Sparkles data-icon="inline-start" /> {sugerir.isPending ? "Buscando…" : "Sugerir campos vacíos"}
         </Button>
         <span className="text-muted-foreground">
-          {form.formState.isDirty
-            ? "Lee lo que está guardado: si acabas de escribir un texto, guarda primero. Nada se guarda al usar una sugerencia."
+          {textoSinGuardar
+            ? "Lee lo que está guardado: cambiaste un texto de la ficha, guarda primero. Nada se guarda al usar una sugerencia."
             : "Lee lo que ya escribiste en la ficha. Nada se guarda hasta que guardes."}
         </span>
       </div>
