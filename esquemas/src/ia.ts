@@ -129,3 +129,27 @@ export const ResultadoParecidas = z.object({
   /** Verdadero si la pieza todavía no tiene su vector al día: la SPA pide indexarla y consulta otra vez. */
   pendiente: z.boolean(),
 });
+
+// ---------------------------------------------------------------- normalización asistida (EI-07)
+
+/** Desde qué confianza una propuesta de término se considera «segura» para aceptarla en lote. */
+export const CONFIANZA_SEGURA = 0.9;
+
+/** Valores históricos (sin coincidencia exacta) de un campo con tesauro, para proponerles un término existente. */
+export const PedidoNormalizacionIa = z.object({
+  campoId: z.number().int().positive(),
+  valores: z.array(z.string().trim().min(1).max(300)).min(1, "Elige al menos un valor").max(50),
+});
+
+export const ResultadoNormalizacionIa = z.object({
+  motor: z.string(),
+  items: z.array(
+    z.object({
+      valor: z.string(),
+      /** El término del tesauro que dice lo mismo, o null si ninguno lo dice: nunca se crea uno. */
+      termino: z.object({ id: z.number(), etiqueta: z.string() }).nullable(),
+      confianza: z.number(),
+      motivo: z.string(),
+    }),
+  ),
+});
