@@ -1,6 +1,6 @@
 # Especificación: la IA integrada en el trabajo diario
 
-Estado: **aprobada para implementar** · Versión de la especificación: **1.2** · Componente: `ia` (ya existe; no se crea ninguno) · Requisitos de origen: RIA-01, RIA-02
+Estado: **aprobada para implementar** · Versión de la especificación: **1.3** · Componente: `ia` (ya existe; no se crea ninguno) · Requisitos de origen: RIA-01, RIA-02
 
 | Versión | Cambio |
 |---|---|
@@ -9,6 +9,7 @@ Estado: **aprobada para implementar** · Versión de la especificación: **1.2**
 | 1.0 | Aprobada por el dev al iniciar la implementación (2026-11-16). Sin cambios de alcance |
 | 1.1 | Ajustes al implementar EI-03 y EI-02: la ruta de indexar pide solo `piezas:editar` (`requierePermiso` admite un permiso); el umbral de EI-02 es `IA_UMBRAL_PARECIDAS` (0.5 inicial), distinto del de EI-01; EI-02 trata una pieza dada de baja como inexistente (404) para quien no puede restaurarla, igual que la ficha; EI-02 recorta por parecido sobre las `limite` más cercanas para no recorrer todo el índice; EI-03 audita con el id de la pieza como registro y la SPA no repite el pedido de indexado al reabrir la misma ficha |
 | 1.2 | Calibrado con los proveedores **reales** (bge-m3 y Groq) y las 60 piezas sintéticas de la semilla: el umbral de EI-02 pasa a 0.7; EI-01 **no usa un umbral absoluto** (en una consulta escrita, un acierto puede puntuar menos que un error) sino el orden, sin mostrar el porcentaje; el modelo de Groq por defecto pasa a `openai/gpt-oss-120b` porque `llama-3.3-70b-versatile` ya no existe |
+| 1.3 | Aprobada por el dev (2026-11-16). Tras probar la interfaz con IA real, EI-04 resultó de poco valor para fichas nuevas (solo lee la ficha **guardada**). Se propone EI-06 (completar la ficha desde lo que se escribe, validando la persona, con preguntas pertinentes) y EI-07 (normalización asistida de valores históricos, RF-21). Sin cambios en EI-01 a EI-05 |
 
 ## 1. Por qué
 
@@ -42,6 +43,8 @@ Quien cataloga no tiene por qué saber que existe. **La IA tiene que aparecer do
 | 1 | EI-03 | Índice que se mantiene solo |
 | 2 | EI-04 | Sugerencias para los campos vacíos al editar |
 | 2 | EI-05 | Aviso de posible duplicado al crear |
+| 3 | EI-06 | Completar la ficha desde lo que se escribe, con validación y preguntas |
+| 3 | EI-07 | Normalización asistida de valores históricos |
 
 **No entra (queda para otra especificación, y algunos puntos necesitan al arquitecto):**
 
@@ -128,6 +131,46 @@ Quien cataloga no tiene por qué saber que existe. **La IA tiene que aparecer do
 
 **Cambios.** Web: `NuevaPieza.tsx` y un componente pequeño. API: solo el parámetro `minimo` de EI-01.
 
+### EI-06 · Completar la ficha desde lo que se escribe, validando y con preguntas
+
+**Por qué.** EI-04 solo lee la ficha **guardada**: no ayuda al registrar una pieza nueva ni con lo que se acaba de teclear, y para una ficha sin texto no hace nada. El valor real está en escribir **una vez** la descripción y que el resto del formulario se complete, **con la persona que transcribe validando cada dato**.
+
+**Qué.** En el formulario de la ficha (registro y edición), el botón «✨ Completar campos vacíos» lee el texto de los campos de texto largo **tal como está en el formulario, guardado o no**, y propone valores solo para los campos **vacíos en el formulario**. Además puede hacer hasta 3 preguntas.
+
+**Criterios de aceptación**
+
+1. **Mismas garantías de EI-04:** solo campos vacíos y visibles para el rol, con la frase de origen y la confianza, sin datos de origen ni condiciones de uso, mínimo 40 caracteres de texto, y **nada se guarda**: «Usar» rellena el formulario y se guarda con el botón de siempre, que valida y audita.
+2. **Valida la persona, siempre.** Lo que se usó queda en una lista «Sugeridas por la IA, por revisar», con su frase de origen, hasta guardar la ficha. Nada se aplica ni se guarda solo, y guardar nunca queda bloqueado.
+3. **Preguntas pertinentes.** Hasta 3, **solo** sobre campos vacíos del formulario que el texto menciona de forma incompleta o ambigua, en español y nombrando el campo (por ejemplo: «Época: el texto dice "siglo XX"; ¿primera o segunda mitad?»). No preguntan por campos ocultos, no piden datos personales y no afirman hechos. Si el texto no da pie, **no hay preguntas**. Se contestan editando el campo en el formulario; las respuestas no se guardan aparte.
+4. **No cuenta lo ya escrito en otro campo:** si el formulario ya tiene un valor, no se propone ni se pregunta por él.
+5. **Sin IA o con falla,** el botón no aparece o da un aviso breve; el formulario sigue igual.
+6. **Aditivo:** la ruta de EI-04 (`POST /api/ia/piezas/{id}/sugerencias`) se conserva un ciclo y después se retira. La SPA pasa a usar la nueva.
+7. **Prueba de valor:** con la semilla sintética se registra una pieza nueva solo escribiendo la descripción y completando el resto con el botón.
+
+**API.** `POST /api/ia/ficha/sugerencias` con `{ texto, vacios: [claves] }` y respuesta `{ motor, propuestas, preguntas }`. No necesita que la pieza exista (sirve al registrar) y el cliente manda qué campos están vacíos en el formulario. La ruta acepta `piezas:crear` o `piezas:editar` (se agrega una ayuda mínima en el módulo `ia`, porque `requierePermiso` admite un solo permiso). **Web:** el componente `SugerenciasDeCampos` pasa a leer el formulario, y se monta también en «Nueva pieza».
+
+### EI-07 · Normalización asistida de valores históricos (RF-21)
+
+**Por qué.** Hoy cada valor histórico sin normalizar («plata (sin normalizar)», «lana de alpaca») se asigna a un término del tesauro **a mano**, uno por uno o en lote (Vocabularios › Normalización). Es un trabajo repetitivo de las fichas importadas, y la IA no inventa nada: el término ya existe en el tesauro.
+
+**Qué.** En esa pantalla, una columna «Sugerido por la IA» con el término que corresponde, o «ninguno parecido», con aceptar o ignorar por valor y «Aceptar las seguras» en lote. Aceptar usa la normalización existente, que valida y audita.
+
+**Criterios de aceptación**
+
+1. Propone **solo** términos activos del tesauro del campo (considera sinónimos). **Nunca crea términos** ni cambia el tesauro.
+2. Si no hay un término equivalente, lo dice; no elige el «más parecido».
+3. **Nada se aplica solo.** Cada propuesta lleva su confianza y un motivo corto; «Aceptar las seguras» solo toma las de confianza alta y muestra cuántas son antes de aplicarlas.
+4. Lotes de hasta 50 valores por llamada, con el mismo plazo y reintentos que el resto de la IA.
+5. Mismo permiso que la normalización actual. Sin IA, la columna no aparece y la pantalla queda igual.
+6. **Prueba de valor:** con valores históricos sintéticos, normalizar un lote pasa de N clics a revisar y aceptar.
+
+**API.** `POST /api/ia/normalizacion/sugerencias` con `{ tesauroId, valores: [texto] }`. **Web:** la pantalla `Normalizacion.tsx`.
+
+### Criterio para sumar más funciones
+
+Una función de IA entra solo si (a) resuelve una tarea repetitiva o una pérdida de tiempo **que ya existe en el flujo**, (b) la persona valida el resultado antes de que se guarde y (c) no obliga a abrir otra pantalla. **Descartado por ahora** por no cumplirlo o por riesgo: chat con el catálogo, generar textos para el público, y describir a partir de fotos (las fotos del museo son datos reales: requiere la autorización del museo, D-01 y RNF-18). La búsqueda en lenguaje natural que se convierte en filtros queda como candidata.
+
+
 ## 5. Contratos que cambian
 
 | Ruta | Cambio | Permiso |
@@ -136,6 +179,8 @@ Quien cataloga no tiene por qué saber que existe. **La IA tiene que aparecer do
 | `GET /api/ia/piezas/{id}/parecidas` | **Nueva** | `consulta:ver` |
 | `POST /api/ia/piezas/{id}/indice` | **Nueva** | `piezas:editar` |
 | `POST /api/ia/piezas/{id}/sugerencias` | **Nueva** | `piezas:editar` |
+| `POST /api/ia/ficha/sugerencias` (EI-06) | **Nueva** | `piezas:crear` o `piezas:editar` |
+| `POST /api/ia/normalizacion/sugerencias` (EI-07) | **Nueva** | el mismo que la normalización actual |
 | `POST /api/ia/piezas/{id}/extraccion` | Sin cambios | `piezas:editar` |
 | `GET` y `POST /api/ia/indice` | Sin cambios de contrato | `configuracion:ver` y `configuracion:editar` |
 
@@ -217,6 +262,8 @@ Reglas de costo cero:
 | 3 | `feature/ia-busqueda-unificada` | EI-01, redirección y menú | La lista exacta no cambia con la IA apagada |
 | 4 | `feature/ia-sugerencias` | EI-04 | Evals con el proveedor simulado en verde |
 | 5 | `feature/ia-duplicados` | EI-05 | Pausa de escritura y umbral probados |
+
+**Entrega 3:** `feature/ia-completar-ficha` (EI-06) y `feature/ia-normalizacion` (EI-07), un PR por requisito hacia `dev`, con su `/code-review`, su prueba con IA real sobre datos sintéticos y la prueba en el navegador.
 
 **Versionado**
 - La especificación lleva su versión (0.x en borrador; **1.0 al aprobarse**) y su tabla de cambios arriba. Un cambio de alcance sube la versión y se anota en el PR que lo provoca.
