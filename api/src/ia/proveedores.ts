@@ -139,7 +139,9 @@ function simulado(): Proveedor {
         const items = [...usuario.matchAll(/^- (.+)$/gm)].map((m) => {
           const valor = m[1]!;
           const v = paraComparar(valor);
-          const t = terminos.find((x) => x.nombres.some((n) => n.length >= 4 && (v.includes(n) || n.includes(v))));
+          const t = terminos.find((x) =>
+            x.nombres.some((n) => n.length >= 4 && v.length >= 4 && (v.includes(n) || n.includes(v))),
+          );
           return {
             valor,
             terminoId: t?.id ?? null,

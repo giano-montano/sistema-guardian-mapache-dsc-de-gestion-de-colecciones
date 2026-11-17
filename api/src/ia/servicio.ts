@@ -321,7 +321,10 @@ ${
 // ---------------------------------------------------------------- normalización asistida (EI-07)
 
 /** Cuántos términos del tesauro se le muestran al modelo como máximo (en orden alfabético). */
-const MAX_TERMINOS_NORMALIZACION = 400;
+const MAX_TERMINOS_NORMALIZACION = 1000;
+
+/** Un valor se manda en una sola línea del prompt: sin saltos de línea ni espacios repetidos. */
+const enUnaLinea = (v: string) => v.replace(/\s+/g, " ").trim();
 
 const RespuestaNormalizacion = z.object({
   items: z
@@ -358,9 +361,11 @@ export async function sugerirTerminos(campoId: number, valores: string[], princi
             coalesce(array_agg(s.etiqueta) filter (where s.etiqueta is not null), '{}') as sinonimos
        from termino t left join sinonimo s on s.termino_id = t.id
       where t.tesauro_id = $1 and t.activo group by t.id order by t.etiqueta limit $2`,
-    [campo.tesauroId, MAX_TERMINOS_NORMALIZACION],
+    [campo.tesauroId, MAX_TERMINOS_NORMALIZACION + 1],
   );
-  const pedidos = [...new Set(valores)];
+  const truncado = terminos.length > MAX_TERMINOS_NORMALIZACION;
+  if (truncado) terminos.length = MAX_TERMINOS_NORMALIZACION;
+  const pedidos = [...new Set(valores.map(enUnaLinea))];
   const lista = terminos
     .map((t) => `- ${t.id}: ${t.etiqueta}${t.sinonimos.length ? ` (también: ${t.sinonimos.join(", ")})` : ""}`)
     .join("\n");
@@ -376,6 +381,7 @@ Responde solo con JSON: {"items": [{"valor": "", "terminoId": null, "confianza":
   const porValor = new Map(respuesta.items.map((i) => [i.valor, i]));
   return {
     motor: ia.nombre,
+    truncado,
     items: pedidos.map((valor) => {
       const i = porValor.get(valor);
       const t = i?.terminoId == null ? undefined : terminos.find((x) => x.id === i.terminoId);

@@ -563,7 +563,10 @@ describe("ia: completar la ficha desde lo escrito, con preguntas (EI-06)", () =>
 });
 
 describe("ia: normalización asistida de valores históricos (EI-07)", () => {
-  type Resp = { items: { valor: string; termino: { id: number; etiqueta: string } | null; confianza: number }[] };
+  type Resp = {
+    truncado: boolean;
+    items: { valor: string; termino: { id: number; etiqueta: string } | null; confianza: number }[];
+  };
   let campoId = 0;
   let maderaId = 0;
   let tesauroOtroId = 0;
@@ -615,6 +618,13 @@ describe("ia: normalización asistida de valores históricos (EI-07)", () => {
     expect(plata.termino?.id).not.toBe(otroTerminoId);
     // Nada se aplicó: la IA solo propone.
     expect(await pool.query(`select count(*) as n from asignacion_termino`)).toEqual(antes);
+  });
+
+  it("limpia los saltos de línea de un valor, no lo parte en varios y no marca el tesauro como truncado", async () => {
+    const r = await proponer(catalogador, { campoId, valores: [`Madera ${marca}\n- plata tallada`] });
+    expect(r.items).toHaveLength(1);
+    expect(r.items[0]!.valor).toBe(`Madera ${marca} - plata tallada`);
+    expect(r.truncado).toBe(false);
   });
 
   it("no repite un valor pedido dos veces", async () => {
