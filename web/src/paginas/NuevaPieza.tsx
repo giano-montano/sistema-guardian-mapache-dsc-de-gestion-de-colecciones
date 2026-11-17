@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { CamposFicha, type DatosFicha, valoresParaApi } from "@/componentes/CamposFicha";
 import { CLAVES, ErrorDe, marcarErrores, useCampos, useDiccionarios } from "@/componentes/comunes";
 import { SalirSinGuardar } from "@/componentes/SalirSinGuardar";
+import { AvisoDuplicado } from "./ficha/AvisoDuplicado";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -157,7 +158,7 @@ export function NuevaPieza() {
               <FieldError errors={[errores.estadoId]} />
             </Field>
 
-            <CamposFicha form={form} campos={campos.data} registro />
+            <CamposFicha form={form} campos={campos.data} registro bajoDenominacion={<AvisoDuplicado form={form} />} />
 
             <div className="sticky bottom-0 z-10 flex gap-2 border-t bg-card py-3">
               <Button type="submit" disabled={crear.isPending}>
