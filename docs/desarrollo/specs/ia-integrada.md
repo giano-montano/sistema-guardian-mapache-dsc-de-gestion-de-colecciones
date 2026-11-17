@@ -1,6 +1,6 @@
 # Especificación: la IA integrada en el trabajo diario
 
-Estado: **aprobada para implementar** · Versión de la especificación: **1.3 (borrador: EI-06 y EI-07 por aprobar)** · Componente: `ia` (ya existe; no se crea ninguno) · Requisitos de origen: RIA-01, RIA-02
+Estado: **aprobada para implementar** · Versión de la especificación: **1.3** · Componente: `ia` (ya existe; no se crea ninguno) · Requisitos de origen: RIA-01, RIA-02
 
 | Versión | Cambio |
 |---|---|
@@ -9,7 +9,7 @@ Estado: **aprobada para implementar** · Versión de la especificación: **1.3 (
 | 1.0 | Aprobada por el dev al iniciar la implementación (2026-11-16). Sin cambios de alcance |
 | 1.1 | Ajustes al implementar EI-03 y EI-02: la ruta de indexar pide solo `piezas:editar` (`requierePermiso` admite un permiso); el umbral de EI-02 es `IA_UMBRAL_PARECIDAS` (0.5 inicial), distinto del de EI-01; EI-02 trata una pieza dada de baja como inexistente (404) para quien no puede restaurarla, igual que la ficha; EI-02 recorta por parecido sobre las `limite` más cercanas para no recorrer todo el índice; EI-03 audita con el id de la pieza como registro y la SPA no repite el pedido de indexado al reabrir la misma ficha |
 | 1.2 | Calibrado con los proveedores **reales** (bge-m3 y Groq) y las 60 piezas sintéticas de la semilla: el umbral de EI-02 pasa a 0.7; EI-01 **no usa un umbral absoluto** (en una consulta escrita, un acierto puede puntuar menos que un error) sino el orden, sin mostrar el porcentaje; el modelo de Groq por defecto pasa a `openai/gpt-oss-120b` porque `llama-3.3-70b-versatile` ya no existe |
-| 1.3 | Borrador. Tras probar la interfaz con IA real, EI-04 resultó de poco valor para fichas nuevas (solo lee la ficha **guardada**). Se propone EI-06 (completar la ficha desde lo que se escribe, validando la persona, con preguntas pertinentes) y EI-07 (normalización asistida de valores históricos, RF-21). Sin cambios en EI-01 a EI-05 |
+| 1.3 | Aprobada por el dev (2026-11-16). Tras probar la interfaz con IA real, EI-04 resultó de poco valor para fichas nuevas (solo lee la ficha **guardada**). Se propone EI-06 (completar la ficha desde lo que se escribe, validando la persona, con preguntas pertinentes) y EI-07 (normalización asistida de valores históricos, RF-21). Sin cambios en EI-01 a EI-05 |
 
 ## 1. Por qué
 
@@ -43,8 +43,8 @@ Quien cataloga no tiene por qué saber que existe. **La IA tiene que aparecer do
 | 1 | EI-03 | Índice que se mantiene solo |
 | 2 | EI-04 | Sugerencias para los campos vacíos al editar |
 | 2 | EI-05 | Aviso de posible duplicado al crear |
-| 3 (propuesta) | EI-06 | Completar la ficha desde lo que se escribe, con validación y preguntas |
-| 3 (propuesta) | EI-07 | Normalización asistida de valores históricos |
+| 3 | EI-06 | Completar la ficha desde lo que se escribe, con validación y preguntas |
+| 3 | EI-07 | Normalización asistida de valores históricos |
 
 **No entra (queda para otra especificación, y algunos puntos necesitan al arquitecto):**
 
@@ -131,7 +131,7 @@ Quien cataloga no tiene por qué saber que existe. **La IA tiene que aparecer do
 
 **Cambios.** Web: `NuevaPieza.tsx` y un componente pequeño. API: solo el parámetro `minimo` de EI-01.
 
-### EI-06 · Completar la ficha desde lo que se escribe, validando y con preguntas (propuesta)
+### EI-06 · Completar la ficha desde lo que se escribe, validando y con preguntas
 
 **Por qué.** EI-04 solo lee la ficha **guardada**: no ayuda al registrar una pieza nueva ni con lo que se acaba de teclear, y para una ficha sin texto no hace nada. El valor real está en escribir **una vez** la descripción y que el resto del formulario se complete, **con la persona que transcribe validando cada dato**.
 
@@ -147,9 +147,9 @@ Quien cataloga no tiene por qué saber que existe. **La IA tiene que aparecer do
 6. **Aditivo:** la ruta de EI-04 (`POST /api/ia/piezas/{id}/sugerencias`) se conserva un ciclo y después se retira. La SPA pasa a usar la nueva.
 7. **Prueba de valor:** con la semilla sintética se registra una pieza nueva solo escribiendo la descripción y completando el resto con el botón.
 
-**API.** `POST /api/ia/ficha/sugerencias` con `{ texto, vacios: [claves], piezaId? }` y respuesta `{ motor, propuestas, preguntas }`. Con `piezaId` se usa para comparar con los términos ya asignados. La ruta acepta `piezas:crear` o `piezas:editar` (se agrega una ayuda mínima en el módulo `ia`, porque `requierePermiso` admite un solo permiso). **Web:** el componente `SugerenciasDeCampos` pasa a leer el formulario, y se monta también en «Nueva pieza».
+**API.** `POST /api/ia/ficha/sugerencias` con `{ texto, vacios: [claves] }` y respuesta `{ motor, propuestas, preguntas }`. No necesita que la pieza exista (sirve al registrar) y el cliente manda qué campos están vacíos en el formulario. La ruta acepta `piezas:crear` o `piezas:editar` (se agrega una ayuda mínima en el módulo `ia`, porque `requierePermiso` admite un solo permiso). **Web:** el componente `SugerenciasDeCampos` pasa a leer el formulario, y se monta también en «Nueva pieza».
 
-### EI-07 · Normalización asistida de valores históricos (RF-21) (propuesta)
+### EI-07 · Normalización asistida de valores históricos (RF-21)
 
 **Por qué.** Hoy cada valor histórico sin normalizar («plata (sin normalizar)», «lana de alpaca») se asigna a un término del tesauro **a mano**, uno por uno o en lote (Vocabularios › Normalización). Es un trabajo repetitivo de las fichas importadas, y la IA no inventa nada: el término ya existe en el tesauro.
 
@@ -263,7 +263,7 @@ Reglas de costo cero:
 | 4 | `feature/ia-sugerencias` | EI-04 | Evals con el proveedor simulado en verde |
 | 5 | `feature/ia-duplicados` | EI-05 | Pausa de escritura y umbral probados |
 
-**Entrega 3 (propuesta):** `feature/ia-completar-ficha` (EI-06) y `feature/ia-normalizacion` (EI-07), un PR por requisito hacia `dev`, con su `/code-review`, su prueba con IA real sobre datos sintéticos y la prueba en el navegador.
+**Entrega 3:** `feature/ia-completar-ficha` (EI-06) y `feature/ia-normalizacion` (EI-07), un PR por requisito hacia `dev`, con su `/code-review`, su prueba con IA real sobre datos sintéticos y la prueba en el navegador.
 
 **Versionado**
 - La especificación lleva su versión (0.x en borrador; **1.0 al aprobarse**) y su tabla de cambios arriba. Un cambio de alcance sube la versión y se anota en el PR que lo provoca.
