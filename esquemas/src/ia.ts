@@ -129,3 +129,35 @@ export const ResultadoParecidas = z.object({
   /** Verdadero si la pieza todavía no tiene su vector al día: la SPA pide indexarla y consulta otra vez. */
   pendiente: z.boolean(),
 });
+
+// ---------------------------------------------------------------- normalización asistida (EI-07)
+
+/**
+ * Desde qué confianza una propuesta de término entra en «Asignar las seguras». Es la confianza que declara el propio modelo
+ * (no está calibrada): con Groq real varía entre 0.95 y 1 para el mismo tipo de caso. Por eso el lote nunca se aplica solo:
+ * pide una confirmación que lista qué valor va a qué término, y lo dudoso se acepta uno por uno.
+ */
+export const CONFIANZA_SEGURA = 0.95;
+/** Un valor histórico más largo que esto no se manda a la IA (suele ser texto pegado por error). */
+export const MAXIMO_VALOR_NORMALIZACION = 300;
+
+/** Valores históricos (sin coincidencia exacta) de un campo con tesauro, para proponerles un término existente. */
+export const PedidoNormalizacionIa = z.object({
+  campoId: z.number().int().positive(),
+  valores: z.array(z.string().trim().min(1).max(MAXIMO_VALOR_NORMALIZACION)).min(1, "Elige al menos un valor").max(50),
+});
+
+export const ResultadoNormalizacionIa = z.object({
+  motor: z.string(),
+  /** Verdadero si el tesauro tiene más términos de los que se le muestran a la IA: «ninguno» puede ser falso. */
+  truncado: z.boolean(),
+  items: z.array(
+    z.object({
+      valor: z.string(),
+      /** El término del tesauro que dice lo mismo, o null si ninguno lo dice: nunca se crea uno. */
+      termino: z.object({ id: z.number(), etiqueta: z.string() }).nullable(),
+      confianza: z.number(),
+      motivo: z.string(),
+    }),
+  ),
+});

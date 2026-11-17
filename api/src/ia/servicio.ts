@@ -318,6 +318,83 @@ ${
   return { motor: ia.nombre, propuestas: propuestas.sort((a, b) => b.confianza - a.confianza), preguntas };
 }
 
+// ---------------------------------------------------------------- normalización asistida (EI-07)
+
+/** Cuántos términos del tesauro se le muestran al modelo como máximo (en orden alfabético). */
+const MAX_TERMINOS_NORMALIZACION = 1000;
+
+/** Un valor se manda en una sola línea del prompt: sin saltos de línea ni espacios repetidos. */
+const enUnaLinea = (v: string) => v.replace(/\s+/g, " ").trim();
+
+const RespuestaNormalizacion = z.object({
+  items: z
+    .array(
+      z.object({
+        valor: z.string(),
+        terminoId: z
+          .union([z.number(), z.string(), z.null()])
+          .transform((v) => (v === null ? null : Number(v)))
+          .catch(null),
+        confianza: z.coerce.number().catch(0.5),
+        motivo: z.string().catch(""),
+      }),
+    )
+    .catch([]),
+});
+
+/**
+ * Propone, para cada valor histórico sin coincidencia exacta, el término del tesauro que dice lo mismo (EI-07, RF-21).
+ * Solo términos activos que ya existen, con sus sinónimos: nunca crea uno ni elige «el más parecido». Nada se aplica
+ * aquí: la SPA muestra la propuesta y quien normaliza la acepta con la normalización de siempre, que valida y audita.
+ */
+export async function sugerirTerminos(campoId: number, valores: string[], principal: Principal) {
+  const ia = proveedor();
+  const { rows: campos } = await pool.query<{ clave: string; tesauroId: number }>(
+    `select clave, tesauro_id::int as "tesauroId" from campo_ficha
+      where id = $1 and activo and tipo = 'termino' and tesauro_id is not null`,
+    [campoId],
+  );
+  const campo = campos[0];
+  if (!campo || principal.ocultos.has(campo.clave)) throw new ErrorDeNegocio(404, "El campo no existe");
+  const { rows: terminos } = await pool.query<{ id: number; etiqueta: string; sinonimos: string[] }>(
+    `select t.id::int, t.etiqueta,
+            coalesce(array_agg(s.etiqueta) filter (where s.etiqueta is not null), '{}') as sinonimos
+       from termino t left join sinonimo s on s.termino_id = t.id
+      where t.tesauro_id = $1 and t.activo group by t.id order by t.etiqueta limit $2`,
+    [campo.tesauroId, MAX_TERMINOS_NORMALIZACION + 1],
+  );
+  const truncado = terminos.length > MAX_TERMINOS_NORMALIZACION;
+  if (truncado) terminos.length = MAX_TERMINOS_NORMALIZACION;
+  const pedidos = [...new Set(valores.map(enUnaLinea))];
+  const lista = terminos
+    .map((t) => `- ${t.id}: ${t.etiqueta}${t.sinonimos.length ? ` (también: ${t.sinonimos.join(", ")})` : ""}`)
+    .join("\n");
+  const sistema = `Eres un asistente de catalogación del Museo de Artes y Tradiciones Populares (Perú).
+Te doy valores históricos escritos a mano y la lista de términos de un tesauro. Para cada valor, indica el término que dice LO MISMO con otras palabras (singular o plural, mayúsculas, tildes, error de escritura o sinónimo). Si ningún término dice lo mismo, devuelve terminoId null: no elijas el más parecido, ni uno más general ni uno más específico.
+Para cada valor devuelve: valor (tal cual), terminoId (el id del término o null), confianza (de 0 a 1) y motivo (una frase corta).
+Términos:
+${lista}
+Responde solo con JSON: {"items": [{"valor": "", "terminoId": null, "confianza": 0, "motivo": ""}]}.`;
+  const respuesta = RespuestaNormalizacion.parse(
+    await ia.json(sistema, `Valores:\n${pedidos.map((v) => `- ${v}`).join("\n")}`),
+  );
+  const porValor = new Map(respuesta.items.map((i) => [i.valor, i]));
+  return {
+    motor: ia.nombre,
+    truncado,
+    items: pedidos.map((valor) => {
+      const i = porValor.get(valor);
+      const t = i?.terminoId == null ? undefined : terminos.find((x) => x.id === i.terminoId);
+      return {
+        valor,
+        termino: t ? { id: t.id, etiqueta: t.etiqueta } : null,
+        confianza: t && i ? Math.round(Math.max(0, Math.min(1, i.confianza)) * 100) / 100 : 0,
+        motivo: t && i ? i.motivo.trim().slice(0, 160) : "",
+      };
+    }),
+  };
+}
+
 /** Lo máximo que se manda al modelo desde la ficha (EI-04). El mínimo está en el esquema compartido. */
 const MAXIMO_TEXTO = MAXIMO_TEXTO_SUGERENCIAS;
 

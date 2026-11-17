@@ -561,3 +561,93 @@ describe("ia: completar la ficha desde lo escrito, con preguntas (EI-06)", () =>
     }
   });
 });
+
+describe("ia: normalización asistida de valores históricos (EI-07)", () => {
+  type Resp = {
+    truncado: boolean;
+    items: { valor: string; termino: { id: number; etiqueta: string } | null; confianza: number }[];
+  };
+  let campoId = 0;
+  let maderaId = 0;
+  let tesauroOtroId = 0;
+  let otroTerminoId = 0;
+
+  beforeAll(async () => {
+    const crear = async (ruta: string, cuerpo: unknown) =>
+      ((await (await admin.pedir("POST", ruta, cuerpo)).json()) as { id: number; clave?: string }).id;
+    const tesauroId = await crear("/api/vocabularios/tesauros", {
+      nombre: `Materiales EI-07 ${marca}`,
+      fuente: "propio",
+    });
+    maderaId = await crear(`/api/vocabularios/tesauros/${tesauroId}/terminos`, {
+      etiqueta: `Madera ${marca}`,
+      padreId: null,
+      sinonimos: [],
+    });
+    // Otro tesauro con un término parecido: nunca debe salir en las propuestas de este campo.
+    tesauroOtroId = await crear("/api/vocabularios/tesauros", { nombre: `Otro EI-07 ${marca}`, fuente: "propio" });
+    otroTerminoId = await crear(`/api/vocabularios/tesauros/${tesauroOtroId}/terminos`, {
+      etiqueta: `Plata ${marca}`,
+      padreId: null,
+      sinonimos: [],
+    });
+    campoId = await crear("/api/configuracion/campos", {
+      grupo: "Catalogación",
+      etiqueta: `Material EI-07 ${marca}`,
+      tipo: "termino",
+      tesauroId,
+    });
+  });
+
+  const proponer = async (quien: Sesion, cuerpo: unknown) => {
+    const res = await quien.pedir("POST", "/api/ia/normalizacion/sugerencias", cuerpo);
+    expect(res.status, await res.clone().text()).toBe(200);
+    return (await res.json()) as Resp;
+  };
+
+  it("propone solo términos del tesauro del campo y dice «ninguno» si no hay equivalente, sin aplicar nada", async () => {
+    const antes = await pool.query(`select count(*) as n from asignacion_termino`);
+    const { items } = await proponer(catalogador, { campoId, valores: [`Madera ${marca} tallada`, "Plata antigua"] });
+    expect(items).toHaveLength(2);
+    const madera = items.find((i) => i.valor === `Madera ${marca} tallada`)!;
+    expect(madera.termino).toEqual({ id: maderaId, etiqueta: `Madera ${marca}` });
+    expect(madera.confianza).toBeGreaterThan(0);
+    // «Plata» existe, pero en otro tesauro: no se propone.
+    const plata = items.find((i) => i.valor === "Plata antigua")!;
+    expect(plata.termino).toBeNull();
+    expect(plata.termino?.id).not.toBe(otroTerminoId);
+    // Nada se aplicó: la IA solo propone.
+    expect(await pool.query(`select count(*) as n from asignacion_termino`)).toEqual(antes);
+  });
+
+  it("limpia los saltos de línea de un valor, no lo parte en varios y no marca el tesauro como truncado", async () => {
+    const r = await proponer(catalogador, { campoId, valores: [`Madera ${marca}\n- plata tallada`] });
+    expect(r.items).toHaveLength(1);
+    expect(r.items[0]!.valor).toBe(`Madera ${marca} - plata tallada`);
+    expect(r.truncado).toBe(false);
+  });
+
+  it("no repite un valor pedido dos veces", async () => {
+    const { items } = await proponer(catalogador, {
+      campoId,
+      valores: [`Madera ${marca} tallada`, `Madera ${marca} tallada`],
+    });
+    expect(items).toHaveLength(1);
+  });
+
+  it("rechaza un campo que no es de términos, valores de más y a quien no puede editar piezas; 503 sin IA", async () => {
+    const pedir = (quien: Sesion, cuerpo: unknown) => quien.pedir("POST", "/api/ia/normalizacion/sugerencias", cuerpo);
+    expect((await pedir(catalogador, { campoId: 2147483000, valores: ["x"] })).status).toBe(404);
+    expect((await pedir(catalogador, { campoId, valores: [] })).status).toBe(400);
+    expect((await pedir(catalogador, { campoId, valores: Array.from({ length: 51 }, (_, i) => `v${i}`) })).status).toBe(
+      400,
+    );
+    expect((await pedir(consulta, { campoId, valores: ["x"] })).status).toBe(403);
+    habilitar(false);
+    try {
+      expect((await pedir(catalogador, { campoId, valores: ["x"] })).status).toBe(503);
+    } finally {
+      habilitar(true);
+    }
+  });
+});

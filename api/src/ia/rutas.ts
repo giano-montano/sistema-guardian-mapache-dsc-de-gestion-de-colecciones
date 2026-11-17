@@ -8,9 +8,11 @@ import {
   FiltroParecidas,
   IdEnRuta,
   PedidoExtraccion,
+  PedidoNormalizacionIa,
   PedidoSugerencias,
   PiezaIndexada,
   ResultadoExtraccion,
+  ResultadoNormalizacionIa,
   ResultadoParecidas,
   ResultadoSemantico,
   ResultadoSugerencias,
@@ -22,7 +24,14 @@ import { requierePermiso } from "../http/sesion";
 import type { Entorno } from "../http/tipos";
 import { actualizarIndice, estadoIndice, indexarPieza } from "./indice";
 import { proveedor } from "./proveedores";
-import { buscarPorSignificado, completarFicha, extraer, piezasParecidas, sugerirDesdeLaFicha } from "./servicio";
+import {
+  buscarPorSignificado,
+  completarFicha,
+  extraer,
+  piezasParecidas,
+  sugerirDesdeLaFicha,
+  sugerirTerminos,
+} from "./servicio";
 
 /**
  * Registrar o editar una pieza: cualquiera de los dos permisos sirve y `requierePermiso` admite uno solo. Se elige el que
@@ -50,6 +59,25 @@ export const rutasIa = new OpenAPIHono<Entorno>()
       const { texto } = c.req.valid("json");
       const { motor, propuestas } = await extraer(id, texto, c.var.principal);
       return c.json({ motor, propuestas }, 200);
+    },
+  )
+  .openapi(
+    createRoute({
+      method: "post",
+      path: "/normalizacion/sugerencias",
+      tags: ["ia"],
+      summary:
+        "Propone el término del tesauro que corresponde a valores históricos sin coincidencia exacta; no aplica nada (EI-07)",
+      middleware: [requierePermiso("piezas", "editar")] as const,
+      request: { body: { required: true, ...json(PedidoNormalizacionIa) } },
+      responses: {
+        200: { description: "Términos propuestos", ...json(ResultadoNormalizacionIa) },
+        ...respuestasDeError(400, 401, 403, 404, 503),
+      },
+    }),
+    async (c) => {
+      const { campoId, valores } = c.req.valid("json");
+      return c.json(await sugerirTerminos(campoId, valores, c.var.principal), 200);
     },
   )
   .openapi(
