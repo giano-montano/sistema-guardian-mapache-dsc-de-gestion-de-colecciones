@@ -140,7 +140,18 @@ function simulado(): Proveedor {
         );
         return m ? [{ field: clave, value: m[1]!.trim(), confidence: 0.9, source: m[0] }] : [];
       });
-      return { items };
+      // Preguntas (EI-06), solo si el prompt las pide: una por cada campo que el texto marca como «Etiqueta?».
+      const preguntas = sistema.includes('"preguntas"')
+        ? campos
+            .filter(({ etiqueta }) =>
+              new RegExp(`${etiqueta.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\?`, "i").test(usuario),
+            )
+            .map(({ clave, etiqueta }) => ({
+              field: clave,
+              pregunta: `El texto dice "${etiqueta}?": ¿cuál es ${etiqueta.toLowerCase()}?`,
+            }))
+        : [];
+      return { items, preguntas };
     },
   };
 }

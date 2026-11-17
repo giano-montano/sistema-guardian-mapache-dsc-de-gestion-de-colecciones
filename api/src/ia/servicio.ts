@@ -1,6 +1,7 @@
 // Componente `ia`: la búsqueda semántica (RIA-02) y la extracción de datos desde texto libre (RIA-01). Solo lee: la IA
 // propone y el usuario guarda con las rutas del núcleo, que validan y auditan (RNF-16).
 import {
+  MAXIMO_TEXTO_SUGERENCIAS,
   MINIMO_TEXTO_SUGERENCIAS,
   type BusquedaSemantica,
   type Propuesta,
@@ -166,7 +167,13 @@ const RespuestaLlm = z.object({
       }),
     )
     .catch([]),
+  // EI-06: preguntas que el modelo propone; si falta o viene mal, no hay preguntas.
+  preguntas: z.array(z.object({ field: z.string(), pregunta: z.string() })).catch([]),
 });
+
+/** Cuántas preguntas como máximo y qué tan largas (EI-06): son una ayuda corta, no un cuestionario. */
+const MAX_PREGUNTAS = 3;
+const MAX_LARGO_PREGUNTA = 200;
 
 interface CampoExtraible {
   id: number;
@@ -184,19 +191,28 @@ type Prop = z.infer<typeof Propuesta>;
  * propuesta trae la frase que la sustenta y lo que la pieza ya tiene. Lo que ya está registrado no se propone.
  * Con `soloVacios` (EI-04) solo se proponen los campos que están vacíos, y los de texto largo no son destino: son la
  * fuente del texto.
+ * EI-06: con `piezaId` nulo no hay pieza (se está registrando una) y nada «ya registrado» que comparar; `claves` limita
+ * los campos destino a los que están vacíos en el formulario; `conPreguntas` pide al modelo hasta 3 preguntas.
  */
 export async function extraer(
-  piezaId: number,
+  piezaId: number | null,
   texto: string,
   principal: Principal,
-  { soloVacios = false }: { soloVacios?: boolean } = {},
+  {
+    soloVacios = false,
+    claves,
+    conPreguntas = false,
+  }: { soloVacios?: boolean; claves?: string[]; conPreguntas?: boolean } = {},
 ) {
   const ia = proveedor();
-  const { rows: piezas } = await pool.query<{ valores: Record<string, unknown> }>(
-    `select valores from pieza where id = $1 and baja_en is null`,
-    [piezaId],
-  );
-  const pieza = piezas[0];
+  let pieza: { valores: Record<string, unknown> } | undefined = { valores: {} };
+  if (piezaId !== null) {
+    const { rows: piezas } = await pool.query<{ valores: Record<string, unknown> }>(
+      `select valores from pieza where id = $1 and baja_en is null`,
+      [piezaId],
+    );
+    pieza = piezas[0];
+  }
   if (!pieza) throw new ErrorDeNegocio(404, "La pieza no existe");
 
   const { rows: visibles } = await pool.query<CampoExtraible>(
@@ -204,7 +220,8 @@ export async function extraer(
        from campo_ficha where activo and tipo <> 'sistema' and not clave = any($1::text[]) order by orden, id`,
     [[...principal.ocultos]],
   );
-  const campos = soloVacios ? visibles.filter((c) => c.tipo !== "texto_largo") : visibles;
+  const sinFuentes = soloVacios ? visibles.filter((c) => c.tipo !== "texto_largo") : visibles;
+  const campos = claves ? sinFuentes.filter((c) => claves.includes(c.clave)) : sinFuentes;
   const { rows: opciones } = await pool.query<{ campo: number; id: number; etiqueta: string }>(
     `select c.id::int as campo, v.id::int, v.etiqueta
        from campo_ficha c join valor_diccionario v on v.diccionario_id = c.diccionario_id and v.activo
@@ -240,7 +257,12 @@ En los campos con lista de valores o de términos, usa uno solo si el texto dice
 Para cada dato devuelve: field (la clave exacta), value (el valor, en español), confidence (de 0 a 1) y source (la frase literal del texto que lo sustenta).
 Campos disponibles:
 ${descripcion}
-Si no hay datos que correspondan, devuelve {"items": []}. Responde solo con JSON: {"items": [...]}.`;
+${
+  conPreguntas
+    ? `Además, devuelve en "preguntas" hasta ${MAX_PREGUNTAS} preguntas cortas, en español, SOLO sobre campos de la lista que el texto menciona de forma incompleta o ambigua (por ejemplo, el texto dice «probablemente del siglo XX» y falta saber la mitad del siglo). Cada pregunta lleva field (la clave exacta del campo) y pregunta, y debe citar lo que el texto sí dice y preguntar solo lo que falta, por ejemplo: «El texto dice "probablemente del siglo XX": ¿es de la primera o de la segunda mitad?». No preguntes algo que el texto ya responde, ni por campos sobre los que el texto no dice nada, no pidas datos personales y no afirmes hechos. Si no hay nada que preguntar, devuelve una lista vacía.
+`
+    : ""
+}Si no hay datos que correspondan, devuelve {"items": []}. Responde solo con JSON: ${conPreguntas ? '{"items": [...], "preguntas": [...]}' : '{"items": [...]}'}.`;
   const respuesta = RespuestaLlm.parse(await ia.json(sistema, `Texto a analizar:\n"""${texto}"""`));
 
   const textoComparable = paraComparar(texto);
@@ -251,11 +273,11 @@ Si no hay datos que correspondan, devuelve {"items": []}. Responde solo con JSON
     if (!campo || !valorTexto || propuestas.some((p) => p.clave === campo.clave)) continue;
     const propuesta = await convertir(campo, valorTexto, opcionesDe(campo));
     if (!propuesta) continue;
-    const actual = await valorActual(piezaId, campo, pieza.valores);
+    const actual = piezaId === null ? null : await valorActual(piezaId, campo, pieza.valores);
     if (soloVacios && actual?.trim()) continue; // EI-04: lo que ya tiene valor no se toca
     if (actual !== null && paraComparar(actual) === paraComparar(propuesta.mostrado)) continue; // ya registrado
     // Un término que la pieza ya tiene asignado tampoco se propone, aunque tenga otros además.
-    if (campo.tipo === "termino" && Array.isArray(propuesta.valor) && propuesta.valor.length) {
+    if (piezaId !== null && campo.tipo === "termino" && Array.isArray(propuesta.valor) && propuesta.valor.length) {
       const { rowCount } = await pool.query(
         `select 1 from asignacion_termino where pieza_id = $1 and campo_id = $2 and termino_id = any($3::bigint[])`,
         [piezaId, campo.id, propuesta.valor],
@@ -274,11 +296,30 @@ Si no hay datos que correspondan, devuelve {"items": []}. Responde solo con JSON
       fuente: item.source,
     });
   }
-  return { motor: ia.nombre, propuestas: propuestas.sort((a, b) => b.confianza - a.confianza) };
+  // Preguntas pertinentes (EI-06): solo de campos destino (vacíos y visibles), sin repetir campo, cortas y con texto.
+  const preguntas: { clave: string; etiqueta: string; pregunta: string }[] = [];
+  if (conPreguntas)
+    for (const q of respuesta.preguntas) {
+      const campo = campos.find((c) => c.clave === q.field);
+      const enunciado = q.pregunta.trim();
+      if (
+        !campo ||
+        !enunciado ||
+        enunciado.length > MAX_LARGO_PREGUNTA ||
+        preguntas.some((p) => p.clave === campo.clave)
+      )
+        continue;
+      // Pertinente a lo escrito: la pregunta tiene que citar, entre comillas, una frase que esté de verdad en el texto.
+      const citas = [...enunciado.matchAll(/["«“]([^"»”]{3,})["»”]/g)].map((m) => paraComparar(m[1]!));
+      if (!citas.some((c) => textoComparable.includes(c))) continue;
+      preguntas.push({ clave: campo.clave, etiqueta: campo.etiqueta, pregunta: enunciado });
+      if (preguntas.length === MAX_PREGUNTAS) break;
+    }
+  return { motor: ia.nombre, propuestas: propuestas.sort((a, b) => b.confianza - a.confianza), preguntas };
 }
 
 /** Lo máximo que se manda al modelo desde la ficha (EI-04). El mínimo está en el esquema compartido. */
-const MAXIMO_TEXTO = 8000;
+const MAXIMO_TEXTO = MAXIMO_TEXTO_SUGERENCIAS;
 
 /**
  * Propone valores para los campos vacíos a partir de lo que la pieza ya tiene escrito (EI-04), sin que nadie pegue nada.
@@ -305,7 +346,21 @@ export async function sugerirDesdeLaFicha(piezaId: number, principal: Principal)
     .join("\n")
     .slice(0, MAXIMO_TEXTO);
   if (texto.length < MINIMO_TEXTO_SUGERENCIAS) return { motor: ia.nombre, propuestas: [] };
-  return extraer(piezaId, texto, principal, { soloVacios: true });
+  const { motor, propuestas } = await extraer(piezaId, texto, principal, { soloVacios: true });
+  return { motor, propuestas }; // la respuesta de EI-04 no cambia: sin preguntas
+}
+
+/**
+ * Completa la ficha desde lo que se acaba de escribir (EI-06), al registrar o al editar, con el texto tal como está en el
+ * formulario (guardado o no). `vacios` son los campos que están vacíos **en el formulario**: solo para esos se propone y
+ * se pregunta. Con poco texto no llama al modelo. Nada se guarda: la persona revisa y guarda con el botón de siempre.
+ */
+export async function completarFicha(texto: string, vacios: string[], principal: Principal) {
+  const ia = proveedor();
+  const fuente = texto.trim().slice(0, MAXIMO_TEXTO);
+  if (fuente.length < MINIMO_TEXTO_SUGERENCIAS || !vacios.length)
+    return { motor: ia.nombre, propuestas: [], preguntas: [] };
+  return extraer(null, fuente, principal, { soloVacios: true, claves: vacios, conPreguntas: true });
 }
 
 /** El valor que propone el LLM, listo para la ficha según el tipo del campo. Null si no sirve. */

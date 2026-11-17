@@ -487,3 +487,77 @@ describe("ia: sugerencias para los campos vacíos (EI-04)", () => {
     }
   });
 });
+
+describe("ia: completar la ficha desde lo escrito, con preguntas (EI-06)", () => {
+  type Resp = {
+    propuestas: { clave: string; valor: unknown; fuente: string }[];
+    preguntas: { clave: string; etiqueta: string; pregunta: string }[];
+  };
+  const completar = async (quien: Sesion, cuerpo: unknown) => {
+    const res = await quien.pedir("POST", "/api/ia/ficha/sugerencias", cuerpo);
+    expect(res.status, await res.clone().text()).toBe(200);
+    return (await res.json()) as Resp;
+  };
+  const texto = "Retablo de madera policromada. Autor: Taller Jiménez. Época: siglo XX. Con escenas de la natividad.";
+  const piezasAhora = async () =>
+    Number((await pool.query<{ n: string }>(`select count(*) as n from pieza`)).rows[0]!.n);
+
+  it("propone solo para los campos vacíos del formulario, sin pieza guardada y sin guardar nada", async () => {
+    const antes = await piezasAhora();
+    const dos = await completar(catalogador, { texto, vacios: ["autor", "epoca"] });
+    expect(dos.propuestas.map((p) => p.clave).sort()).toEqual(["autor", "epoca"]);
+    expect(dos.propuestas.find((p) => p.clave === "epoca")!.fuente).toContain("Época: siglo XX");
+    // El autor ya está lleno en el formulario: no se propone.
+    const uno = await completar(catalogador, { texto, vacios: ["epoca"] });
+    expect(uno.propuestas.map((p) => p.clave)).toEqual(["epoca"]);
+    expect(await piezasAhora()).toBe(antes);
+  });
+
+  it("no toma los campos de texto largo como destino aunque se pidan", async () => {
+    const { propuestas } = await completar(catalogador, { texto, vacios: ["descripcion", "observaciones", "autor"] });
+    expect(propuestas.map((p) => p.clave)).toEqual(["autor"]);
+  });
+
+  it("con poco texto, o sin campos vacíos, no propone ni pregunta", async () => {
+    expect(await completar(catalogador, { texto: "Autor: X", vacios: ["autor"] })).toMatchObject({
+      propuestas: [],
+      preguntas: [],
+    });
+    expect(await completar(catalogador, { texto, vacios: [] })).toMatchObject({ propuestas: [], preguntas: [] });
+  });
+
+  it("pregunta solo por campos vacíos que el texto marca, hasta 3, y nunca por uno ya lleno", async () => {
+    const dudoso =
+      "Retablo de madera con escenas de la natividad, hecho en un taller. Época? Autor? Procedencia? Medidas? Estado de conservación?";
+    const todos = ["epoca", "autor", "procedencia", "medidas", "estado_conservacion"];
+    const muchas = await completar(catalogador, { texto: dudoso, vacios: todos });
+    expect(muchas.preguntas).toHaveLength(3);
+    expect(new Set(muchas.preguntas.map((p) => p.clave)).size).toBe(3);
+    expect(muchas.preguntas.every((p) => todos.includes(p.clave) && p.pregunta.length > 0)).toBe(true);
+    // Si el formulario ya tiene la época y el autor, no se pregunta por ellos.
+    const sin = await completar(catalogador, { texto: dudoso, vacios: ["procedencia", "medidas"] });
+    expect(sin.preguntas.map((p) => p.clave).sort()).toEqual(["medidas", "procedencia"]);
+    // Y sin nada ambiguo no hay preguntas.
+    expect((await completar(catalogador, { texto, vacios: ["autor", "epoca"] })).preguntas).toEqual([]);
+  });
+
+  it("un texto de más de 8 000 caracteres no da error: se analiza el principio", async () => {
+    const largo = `${texto} ${"Relleno de la descripción. ".repeat(400)}`;
+    expect(largo.length).toBeGreaterThan(8000);
+    const { propuestas } = await completar(catalogador, { texto: largo, vacios: ["autor", "epoca"] });
+    expect(propuestas.map((p) => p.clave).sort()).toEqual(["autor", "epoca"]);
+  });
+
+  it("acepta piezas:crear o piezas:editar, rechaza a quien no tiene ninguno y responde 503 sin IA", async () => {
+    expect((await consulta.pedir("POST", "/api/ia/ficha/sugerencias", { texto, vacios: ["autor"] })).status).toBe(403);
+    expect((await catalogador.pedir("POST", "/api/ia/ficha/sugerencias", { vacios: ["autor"] })).status).toBe(400);
+    habilitar(false);
+    try {
+      expect((await catalogador.pedir("POST", "/api/ia/ficha/sugerencias", { texto, vacios: ["autor"] })).status).toBe(
+        503,
+      );
+    } finally {
+      habilitar(true);
+    }
+  });
+});

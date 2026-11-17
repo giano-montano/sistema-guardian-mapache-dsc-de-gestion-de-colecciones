@@ -8,18 +8,28 @@ import {
   FiltroParecidas,
   IdEnRuta,
   PedidoExtraccion,
+  PedidoSugerencias,
   PiezaIndexada,
   ResultadoExtraccion,
   ResultadoParecidas,
   ResultadoSemantico,
+  ResultadoSugerencias,
 } from "@matp/esquemas";
+import type { MiddlewareHandler } from "hono";
 import { config } from "../config";
 import { json, respuestasDeError } from "../http/openapi";
 import { requierePermiso } from "../http/sesion";
 import type { Entorno } from "../http/tipos";
 import { actualizarIndice, estadoIndice, indexarPieza } from "./indice";
 import { proveedor } from "./proveedores";
-import { buscarPorSignificado, extraer, piezasParecidas, sugerirDesdeLaFicha } from "./servicio";
+import { buscarPorSignificado, completarFicha, extraer, piezasParecidas, sugerirDesdeLaFicha } from "./servicio";
+
+/**
+ * Registrar o editar una pieza: cualquiera de los dos permisos sirve y `requierePermiso` admite uno solo. Se elige el que
+ * la persona tiene y se delega en `requierePermiso`, así la decisión y el cuerpo del 403 son siempre los de la ruta común.
+ */
+const crearOEditar: MiddlewareHandler<Entorno> = (c, next) =>
+  requierePermiso("piezas", c.var.principal.permisos.has("piezas:crear") ? "crear" : "editar")(c, next);
 
 export const rutasIa = new OpenAPIHono<Entorno>()
   .openapi(
@@ -38,7 +48,27 @@ export const rutasIa = new OpenAPIHono<Entorno>()
     async (c) => {
       const { id } = c.req.valid("param");
       const { texto } = c.req.valid("json");
-      return c.json(await extraer(id, texto, c.var.principal), 200);
+      const { motor, propuestas } = await extraer(id, texto, c.var.principal);
+      return c.json({ motor, propuestas }, 200);
+    },
+  )
+  .openapi(
+    createRoute({
+      method: "post",
+      path: "/ficha/sugerencias",
+      tags: ["ia"],
+      summary:
+        "Completa los campos vacíos de la ficha desde el texto escrito en el formulario, con preguntas pertinentes; no guarda nada (EI-06)",
+      middleware: [crearOEditar] as const,
+      request: { body: { required: true, ...json(PedidoSugerencias) } },
+      responses: {
+        200: { description: "Propuestas y preguntas", ...json(ResultadoSugerencias) },
+        ...respuestasDeError(400, 401, 403, 503),
+      },
+    }),
+    async (c) => {
+      const { texto, vacios } = c.req.valid("json");
+      return c.json(await completarFicha(texto, vacios, c.var.principal), 200);
     },
   )
   .openapi(
