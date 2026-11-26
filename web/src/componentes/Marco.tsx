@@ -23,7 +23,6 @@ import {
   Search,
   Settings,
   ShieldCheck,
-  Sparkles,
   Sun,
   X,
 } from "lucide-react";
@@ -171,7 +170,6 @@ export function Marco() {
         { a: "/piezas/nueva", texto: "Nueva pieza", icono: <Plus />, ver: puede("piezas:crear") },
         { a: "/colecciones", texto: "Colecciones", icono: <FolderTree />, ver: puede("colecciones:ver") },
         { a: "/ubicaciones", texto: "Mapa de ubicaciones", icono: <MapPinned />, ver: conCatalogo && ve("ubicacion") },
-        { a: "/piezas/significado", texto: "Buscar por significado", icono: <Sparkles />, ver: Boolean(sesion.ia) },
       ],
     },
     {

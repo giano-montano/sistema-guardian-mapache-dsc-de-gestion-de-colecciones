@@ -1,6 +1,7 @@
 // Formulario de la ficha de una pieza, armado con el catálogo de campos vigente (RF-01, RF-54): lo usan el registro y
 // la edición. Los campos de tesauro eligen términos con el buscador (RF-19) y los de diccionario, de su lista (RF-18).
 // La API valida todo contra el catálogo (RF-12) y sus mensajes se marcan en el campo que corresponde.
+import type { ReactNode } from "react";
 import type { ValorCampo as EsquemaValor } from "@matp/esquemas";
 import { Controller, type UseFormReturn } from "react-hook-form";
 import { BuscadorTermino, type TerminoElegido } from "@/componentes/BuscadorTermino";
@@ -147,10 +148,13 @@ export function CamposFicha({
   form,
   campos: todos,
   registro = false,
+  bajoDenominacion,
 }: {
   form: UseFormReturn<DatosFicha>;
   campos: Campo[];
   registro?: boolean;
+  /** Algo que va justo debajo de la denominación (el aviso de posible duplicado al registrar). */
+  bajoDenominacion?: ReactNode;
 }) {
   // Lo que el rol no ve (RF-57) no se muestra: llegaría vacío. La API tampoco deja cambiarlo.
   const { ve } = useSesion();
@@ -174,6 +178,7 @@ export function CamposFicha({
         <FieldLabel htmlFor="denominacion">{etiquetaBase("denominacion", "Denominación")}</FieldLabel>
         <Input id="denominacion" {...form.register("denominacion")} />
         <FieldError errors={[errores.denominacion]} />
+        {bajoDenominacion}
       </Field>
 
       <div className="grid gap-4 sm:grid-cols-2">

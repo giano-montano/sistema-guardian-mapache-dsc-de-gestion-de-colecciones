@@ -10,8 +10,10 @@ import { SalirSinGuardar } from "@/componentes/SalirSinGuardar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { api, leer } from "@/lib/api";
+import { useIndexarPieza } from "@/lib/ia";
 import { useSesion } from "@/lib/sesion";
 import type { DatosDeFicha } from "./FichaPieza";
+import { SugerenciasDeCampos } from "./ficha/SugerenciasDeCampos";
 
 export function EditarPieza() {
   const id = useParams().id!;
@@ -60,6 +62,7 @@ function Formulario({ ficha, campos }: { ficha: DatosDeFicha; campos: Campo[] })
   });
   const guardada = useRef(false);
   const { isDirty } = form.formState;
+  const indexar = useIndexarPieza();
   const guardar = useMutation({
     mutationFn: (d: DatosFicha) =>
       leer(
@@ -76,6 +79,7 @@ function Formulario({ ficha, campos }: { ficha: DatosDeFicha; campos: Campo[] })
         }),
       ),
     onSuccess: async () => {
+      indexar(ficha.id);
       guardada.current = true;
       await alGuardar();
       void navegar(`/piezas/${ficha.id}`);
@@ -102,6 +106,7 @@ function Formulario({ ficha, campos }: { ficha: DatosDeFicha; campos: Campo[] })
       <Card>
         <CardContent className="space-y-4">
           <ErrorDe error={guardar.error} />
+          <SugerenciasDeCampos campos={campos} form={form} />
           <CamposFicha form={form} campos={campos} />
           {conHistoricos.length > 0 && (
             <p className="text-sm text-muted-foreground">

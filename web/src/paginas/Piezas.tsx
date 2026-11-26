@@ -17,6 +17,7 @@ import { Encabezado } from "@/componentes/Encabezado";
 import { Badge } from "@/components/ui/badge";
 import type { PasoRecorrido } from "@/lib/recorrido";
 import { GaleriaPiezas, Paginador, TablaPiezas } from "@/componentes/ListaPiezas";
+import { RelacionadasPorSignificado } from "@/componentes/RelacionadasPorSignificado";
 import {
   CLAVES,
   useCampos,
@@ -92,7 +93,7 @@ const RECORRIDO: PasoRecorrido[] = [
 const FILTRABLES = new Set(["texto", "texto_largo", "medida", "numero", "fecha", "termino", "diccionario", "si_no"]);
 
 export function Piezas() {
-  const { puede, sesion } = useSesion();
+  const { puede } = useSesion();
   const [params, setParams] = useSearchParams();
   const filtros = Object.fromEntries(FILTROS.flatMap((f) => (params.get(f) ? [[f, params.get(f)!]] : [])));
   const q = params.get("q") ?? params.get("codigo") ?? params.get("texto") ?? "";
@@ -218,11 +219,6 @@ export function Piezas() {
                 </Link>
               </Button>
             )}
-            {sesion?.ia && (
-              <Button variant="outline" asChild>
-                <Link to="/piezas/significado">Buscar por significado</Link>
-              </Button>
-            )}
             {puede("consulta:exportar") && (
               // Todas las páginas, con los mismos filtros (RF-48). Los campos ocultos para el rol no salen (RF-57).
               <Button variant="outline" asChild>
@@ -282,6 +278,16 @@ export function Piezas() {
             <TablaPiezas items={data.items} vacio={vacio} />
           ))}
         {data && <Paginador pagina={pagina} total={data.total} tamano={TAMANO} actualizando={isFetching} irA={irA} />}
+        {data && estado === "activas" && data.total <= data.items.length && (
+          // EI-01: la IA completa la búsqueda desde la misma caja; si no hay IA o resultados, no se ve nada. Solo cuando
+          // todos los resultados exactos caben en la página, para poder quitarlos de las sugerencias sin errores.
+          <RelacionadasPorSignificado
+            q={filtros.q ?? filtros.texto ?? ""}
+            filtros={filtros}
+            campos={campos}
+            excluir={data.items.map((p) => p.id)}
+          />
+        )}
       </div>
     </div>
   );

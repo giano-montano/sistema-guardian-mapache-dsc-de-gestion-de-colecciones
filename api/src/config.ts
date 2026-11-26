@@ -70,10 +70,12 @@ export const config = {
       habilitada: env.IA_HABILITADA === "si" && (proveedor === "simulado" || conClaves),
       proveedor,
       groqClave: env.GROQ_API_KEY ?? "",
-      groqModelo: env.GROQ_MODELO ?? "llama-3.3-70b-versatile",
+      groqModelo: env.GROQ_MODELO ?? "openai/gpt-oss-120b",
       cloudflareCuenta: env.CLOUDFLARE_ACCOUNT_ID ?? "",
       cloudflareToken: env.CLOUDFLARE_API_TOKEN ?? "",
       modeloEmbeddings: "@cf/baai/bge-m3",
+      /** Parecido mínimo (coseno, de 0 a 1) para llamar «parecida» a una pieza (EI-02). Calibrado con bge-m3 real y la semilla sintética: con 0.7 pasa un 21 % de los pares, y con 0.75 casi solo los del mismo tipo. Recalibrar con datos reales cuando el museo los autorice. */
+      umbralParecidas: Math.min(1, Math.max(0, num(env.IA_UMBRAL_PARECIDAS, 0.7))),
       /** Tiempo máximo de cada llamada al proveedor, en ms, y reintentos ante una falla (guía §4). */
       espera: num(env.IA_ESPERA_MS, 20_000),
       reintentos: 2,

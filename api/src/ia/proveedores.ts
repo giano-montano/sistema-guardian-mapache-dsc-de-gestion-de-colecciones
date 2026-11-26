@@ -130,6 +130,27 @@ function simulado(): Proveedor {
     modeloEmbeddings: "simulado",
     embeddings: async (textos) => textos.map(vector),
     async json(sistema, usuario) {
+      // Normalización (EI-07): un valor coincide con un término si uno contiene al otro (sin tildes ni mayúsculas).
+      if (sistema.includes('"terminoId"')) {
+        const terminos = [...sistema.matchAll(/^- (\d+): ([^\n(]+?)(?: \(también: ([^)\n]*)\))?$/gm)].map((m) => ({
+          id: Number(m[1]),
+          nombres: [m[2]!, ...(m[3]?.split(", ") ?? [])].map(paraComparar),
+        }));
+        const items = [...usuario.matchAll(/^- (.+)$/gm)].map((m) => {
+          const valor = m[1]!;
+          const v = paraComparar(valor);
+          const t = terminos.find((x) =>
+            x.nombres.some((n) => n.length >= 4 && v.length >= 4 && (v.includes(n) || n.includes(v))),
+          );
+          return {
+            valor,
+            terminoId: t?.id ?? null,
+            confianza: t ? 0.9 : 0,
+            motivo: t ? "Coincide con un término" : "",
+          };
+        });
+        return { items };
+      }
       const campos = [...sistema.matchAll(/^- "([a-z0-9_]+)": ([^.\n]+)\./gm)].map((m) => ({
         clave: m[1]!,
         etiqueta: m[2]!,
@@ -140,7 +161,18 @@ function simulado(): Proveedor {
         );
         return m ? [{ field: clave, value: m[1]!.trim(), confidence: 0.9, source: m[0] }] : [];
       });
-      return { items };
+      // Preguntas (EI-06), solo si el prompt las pide: una por cada campo que el texto marca como «Etiqueta?».
+      const preguntas = sistema.includes('"preguntas"')
+        ? campos
+            .filter(({ etiqueta }) =>
+              new RegExp(`${etiqueta.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\?`, "i").test(usuario),
+            )
+            .map(({ clave, etiqueta }) => ({
+              field: clave,
+              pregunta: `El texto dice "${etiqueta}?": ¿cuál es ${etiqueta.toLowerCase()}?`,
+            }))
+        : [];
+      return { items, preguntas };
     },
   };
 }
